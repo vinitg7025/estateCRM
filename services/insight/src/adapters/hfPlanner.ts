@@ -40,9 +40,22 @@ export interface HfPlannerOptions {
   onError?: (info: { status: number | undefined; reason: string; error: string; attempt: number }) => void;
 }
 
+/** Hugging Face's OpenAI-compatible router. Calling it directly skips the library's Hub lookup of the model's providers. */
+export const HF_ROUTER_URL = 'https://router.huggingface.co/v1';
+
 export function createHfClient(token: string | undefined, baseUrl: string | undefined): ChatCompletionClient | null {
   if (!token) return null;
-  return new InferenceClient(token, baseUrl ? { endpointUrl: baseUrl } : {}) as unknown as ChatCompletionClient;
+  return new InferenceClient(token, { endpointUrl: baseUrl ?? HF_ROUTER_URL }) as unknown as ChatCompletionClient;
+}
+
+/**
+ * The model id sent to the router: a pinned provider goes in the id (`openai/gpt-oss-120b:groq`), not as the library's
+ * `provider` option. That option makes the library look the model up on the Hub first, and the Hub stopped listing
+ * providers for gpt-oss-120b (2026-11-25: every call failed with "not able to find inference provider information").
+ */
+export function routedModel(model: string | null, provider: string | undefined): string | null {
+  if (!model || !provider || model.includes(':')) return model;
+  return `${model}:${provider}`;
 }
 
 /** The provider's reason: the library's message is generic, the HTTP body says why (e.g. an unsupported schema). */
@@ -75,6 +88,7 @@ export function createHfPlanner(o: HfPlannerOptions): Planner {
   // object" rule and parsePlannerOutput's validation carry the format (providers differ per model).
   let structured = true;
   const reasoning = /gpt-oss/i.test(o.model ?? '');
+  const model = routedModel(o.model, o.provider);
 
   const record = (status: number | 'error', started: number, n: number) =>
     o.onCall?.({ name: 'huggingface', method: 'POST', path: '/v1/chat/completions', status, durationMs: Date.now() - started, attempt: n });
@@ -94,9 +108,8 @@ export function createHfPlanner(o: HfPlannerOptions): Planner {
     try {
       const out = await client.chatCompletion(
         {
-          ...(o.model ? { model: o.model } : {}),
+          ...(model ? { model } : {}),
           ...(o.endpointUrl ? { endpointUrl: o.endpointUrl } : {}),
-          ...(o.provider ? { provider: o.provider } : {}),
           messages: req.messages,
           temperature: 0,
           // Reasoning models (gpt-oss) spend tokens thinking first: keep it short and leave room for the JSON.

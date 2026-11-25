@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { uuidv7 } from 'uuidv7';
 import { runtime } from '@/main';
 import { cookieSession } from '@/adapters/supabase';
-import { WebError } from '@/domain/errors';
+import { isWebError } from '@/domain/errors';
 
 export function safeNext(value: string | null | undefined): string {
   return value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\') ? value : '/';
@@ -34,7 +34,7 @@ export async function completeSignIn(
   } catch (err) {
     await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
     const reason =
-      err instanceof WebError && ['not-invited', 'user-deactivated'].includes(err.code)
+      isWebError(err) && ['not-invited', 'user-deactivated'].includes(err.code)
         ? err.code
         : 'auth-failed';
     return redirect(`${rt.config.appOrigin}/sign-in?reason=${reason}`, setCookies);

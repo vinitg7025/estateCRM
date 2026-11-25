@@ -41,3 +41,12 @@ export class WebError extends Error {
     return ERROR_STATUS[this.code];
   }
 }
+
+/**
+ * True for a WebError from any copy of this module. Next.js can bundle this file into both the server-runtime chunk
+ * (where `@/main` throws) and a page's SSR chunk (where the page catches), so `instanceof` fails across them and an
+ * expired session crashed the page instead of redirecting to sign-in.
+ */
+export function isWebError(err: unknown): err is WebError {
+  return err instanceof WebError || (err instanceof Error && err.name === 'WebError' && 'code' in err);
+}

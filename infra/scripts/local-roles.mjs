@@ -4,6 +4,7 @@
 // Usage: node infra/scripts/local-roles.mjs [--env] [--schedules on|off]
 //   --env        print only KEY=value lines
 //   --schedules  enable/disable pg_cron calls into locally running services (default: leave as is; off after a reset)
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { load } from 'js-yaml';
 import pg from 'pg';
@@ -58,6 +59,20 @@ const lines = SERVICES.flatMap((svc) => {
     `${key}_PORT=${localPorts[svc]}`,
   ];
 });
+// Local Storage (intake uploads, insight exports): the local stack's API URL and its service-role key. Without them
+// every upload fails with "storage is not configured".
+try {
+  const status = execFileSync('supabase', ['--workdir', 'infra', 'status', '-o', 'env'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  const get = (k) => status.match(new RegExp(`^${k}="?([^"\\n]*)"?$`, 'm'))?.[1];
+  if (get('API_URL') && get('SERVICE_ROLE_KEY')) {
+    lines.push(`SUPABASE_URL=${get('API_URL')}`, `SUPABASE_SERVICE_ROLE_KEY=${get('SERVICE_ROLE_KEY')}`);
+  }
+} catch {
+  /* supabase CLI not on PATH: storage stays unconfigured locally */
+}
 if (!args.includes('--env')) {
   process.stdout.write(
     `local service roles ready (schedules ${schedulesArg ?? 'unchanged'}). Connection env:\n`,

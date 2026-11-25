@@ -1,7 +1,7 @@
 // Hugging Face planner adapter: providers that reject json_schema structured output (seen on the pilot: Together's
 // Llama 3.1 8B answers 405) get one immediate retry without response_format, and later calls skip it.
 import { describe, expect, it } from 'vitest';
-import { createHfPlanner } from '../src/adapters/hfPlanner.js';
+import { createHfPlanner, routedModel } from '../src/adapters/hfPlanner.js';
 import type { ChatCompletionClient } from '../src/adapters/hfPlanner.js';
 import type { PlannerRequest } from '../src/application/ports.js';
 
@@ -14,7 +14,30 @@ const unsupported = () =>
     },
   });
 
+describe('routedModel', () => {
+  it('puts a pinned provider in the model id, which skips the Hub provider lookup', () => {
+    expect(routedModel('openai/gpt-oss-120b', 'groq')).toBe('openai/gpt-oss-120b:groq');
+    expect(routedModel('openai/gpt-oss-120b:cerebras', 'groq')).toBe('openai/gpt-oss-120b:cerebras');
+    expect(routedModel('meta/llama', undefined)).toBe('meta/llama');
+    expect(routedModel(null, 'groq')).toBeNull();
+  });
+});
+
 describe('createHfPlanner', () => {
+  it('sends model:provider and no separate provider option', async () => {
+    const seen: { model: string | undefined; provider: string | undefined }[] = [];
+    const client: ChatCompletionClient = {
+      chatCompletion: async (args) => {
+        seen.push({ model: args.model, provider: args.provider });
+        return { choices: [{ message: { content: '{"kind":"refusal"}' } }] };
+      },
+    };
+    const planner = createHfPlanner({ model: 'openai/gpt-oss-120b', provider: 'groq', client });
+    expect(await planner.plan(req)).toMatchObject({ ok: true, model: 'openai/gpt-oss-120b' });
+    expect(seen).toEqual([{ model: 'openai/gpt-oss-120b:groq', provider: undefined }]);
+  });
+
+
   it('retries without response_format when the provider rejects json_schema, and keeps it off', async () => {
     const formats: (string | undefined)[] = [];
     const client: ChatCompletionClient = {

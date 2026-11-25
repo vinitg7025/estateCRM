@@ -17,6 +17,9 @@ const config: NextConfig = {
   ...(standalone
     ? { output: 'standalone' as const, outputFileTracingRoot: new URL('../../', import.meta.url).pathname }
     : {}),
+  // Local sign-in only works on 127.0.0.1 (Supabase redirect allow-list), so the dev server must serve its HMR socket
+  // and dev assets to that origin too; without this the page never hydrates and nothing is clickable.
+  allowedDevOrigins: ['127.0.0.1'],
   reactStrictMode: true,
   poweredByHeader: false,
   serverExternalPackages: ['pg', 'pino', 'kysely', '@opentelemetry/api', '@opentelemetry/sdk-node'],
