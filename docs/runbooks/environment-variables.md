@@ -4,7 +4,7 @@ Every variable the deployed pilot uses, one row each: the exact name, what it is
 comes from (a fixed value to copy, a dashboard page, or a terminal command from section 3).
 
 Pilot: Vercel project `estatecrm`, production domain `https://estatecrm-navy.vercel.app`. Supabase project `estatesCRM`,
-ref `tkbaakabwolgjnpdvwjs`, Mumbai. Status as of 2026-10-02.
+ref `tkbaakabwolgjnpdvwjs`, Mumbai. Status as of 2026-10-02 (incl. CR-013 rev b).
 
 ## How to enter a variable in Vercel
 Vercel → project `estatecrm` → **Settings** → **Environment Variables** → **Add New**:
@@ -111,12 +111,12 @@ Copy only the part after `SERVICE_CREDENTIAL=`.
 | 37 | `LISTINGS_STORAGE_URL` | no | Fixed value: `https://tkbaakabwolgjnpdvwjs.supabase.co` |
 | 38 | `RECORDS_STORAGE_SERVICE_KEY` | yes | Dashboard: the `service_role` key (same value as row 5) |
 | 39 | `LISTINGS_STORAGE_SERVICE_KEY` | yes | Dashboard: the `service_role` key (same value as row 5) |
+| 40 | `INTAKE_RECORDS_URL` | no | Fixed value: `https://estatecrm-navy.vercel.app/svc/records` (intake reads micromarkets and vocabulary from records through the public rewrite in `vercel.json`; CR-013 rev b). Keep the `INTAKE_` prefix: a bare `RECORDS_URL` clashes with the binding Vercel injects |
 
 ### 1.7 Do not add these
 | Variable | Why |
 |---|---|
 | `SVC_INTAKE_URL`, `SVC_RECORDS_URL`, `SVC_JOURNEYS_URL`, `SVC_CRM_ENGINE_URL`, `SVC_LISTINGS_URL`, `SVC_INSIGHT_URL`, `RECORDS_URL`, `INTAKE_URL`, `JOURNEYS_URL`, `LISTINGS_URL` | Vercel fills them in from the bindings in `vercel.json` |
-| `INTAKE_RECORDS_URL` | Can't work today: records' API is not public, and the binding would be a cycle (open point in CR-013) |
 | `DATABASE_URL`, `CRON_SECRET`, `SERVICE_CREDENTIAL`, `POOL_MAX`, `HF_MODEL` (without a prefix) | A name without a prefix is read by **every** service and overrides the prefixed ones |
 | `PORT`, `LOCAL_STORAGE_DIR`, `LOCAL_EXPORT_DIR`, `LOCAL_EMAIL_SIGNIN` | Local development only |
 
@@ -130,27 +130,27 @@ must stay within the user's connection cap: records 6, intake 5, journeys/crm-en
 ### 2.1 Scheduler setup (typed in your terminal for `infra/scripts/configure-environment.mjs`; command C7)
 | # | Variable | Value |
 |---|---|---|
-| 40 | `ADMIN_DATABASE_URL` | Dashboard: Supabase → **Connect** → **Direct connection** (or **Session pooler** if your network has no IPv6) → copy the string and replace `[YOUR-PASSWORD]` with the database password chosen when the project was created (reset it under Project Settings → Database if lost) |
-| 41 | `ENVIRONMENT_NAME` | Fixed value: `pilot` |
-| 42 | `WEB_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app` |
-| 43 | `INTAKE_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app/svc/intake` |
-| 44 | `RECORDS_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app/svc/records` |
-| 45 | `JOURNEYS_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app/svc/journeys` |
-| 46 | `CRM_ENGINE_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app/svc/crm-engine` |
-| 47 | `LISTINGS_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app/svc/listings` |
-| 48 | `INSIGHT_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app/svc/insight` |
-| 49–55 | `WEB_CRON_SECRET`, `INTAKE_CRON_SECRET`, `RECORDS_CRON_SECRET`, `JOURNEYS_CRON_SECRET`, `CRM_ENGINE_CRON_SECRET`, `LISTINGS_CRON_SECRET`, `INSIGHT_CRON_SECRET` | The same seven values as rows 14–20 |
-| 56 | `ALARM_WEBHOOK_URL` (optional) | Your chat tool's incoming-webhook URL |
-| 57 | `SCHEDULES` | Fixed value: `on`, only once all services are healthy |
+| 41 | `ADMIN_DATABASE_URL` | Dashboard: Supabase → **Connect** → **Direct connection** (or **Session pooler** if your network has no IPv6) → copy the string and replace `[YOUR-PASSWORD]` with the database password chosen when the project was created (reset it under Project Settings → Database if lost) |
+| 42 | `ENVIRONMENT_NAME` | Fixed value: `pilot` |
+| 43 | `WEB_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app` |
+| 44 | `INTAKE_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app/svc/intake` |
+| 45 | `RECORDS_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app/svc/records` |
+| 46 | `JOURNEYS_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app/svc/journeys` |
+| 47 | `CRM_ENGINE_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app/svc/crm-engine` |
+| 48 | `LISTINGS_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app/svc/listings` |
+| 49 | `INSIGHT_BASE_URL` | Fixed value: `https://estatecrm-navy.vercel.app/svc/insight` |
+| 50–56 | `WEB_CRON_SECRET`, `INTAKE_CRON_SECRET`, `RECORDS_CRON_SECRET`, `JOURNEYS_CRON_SECRET`, `CRM_ENGINE_CRON_SECRET`, `LISTINGS_CRON_SECRET`, `INSIGHT_CRON_SECRET` | The same seven values as rows 14–20 |
+| 57 | `ALARM_WEBHOOK_URL` (optional) | Your chat tool's incoming-webhook URL |
+| 58 | `SCHEDULES` | Fixed value: `on`, only once all services are healthy |
 
 ### 2.2 GitHub → repository → Settings → Secrets and variables → Actions (nightly backups)
 | # | Name | Kind | Value |
 |---|---|---|---|
-| 58 | `BACKUP_DATABASE_URL` | secret | Same as row 40 |
-| 59 | `BACKUP_PASSPHRASE` | secret | Command C1. Keep old passphrases for 14 days (restores need them) |
-| 60 | `SUPABASE_URL` | secret | Same as row 3 |
-| 61 | `SUPABASE_SERVICE_ROLE_KEY` | secret | Same as row 5 |
-| 62 | `BACKUPS_ENABLED` | variable | Fixed value: `true` (switches the nightly backup on) |
+| 59 | `BACKUP_DATABASE_URL` | secret | Same as row 41 |
+| 60 | `BACKUP_PASSPHRASE` | secret | Command C1. Keep old passphrases for 14 days (restores need them) |
+| 61 | `SUPABASE_URL` | secret | Same as row 3 |
+| 62 | `SUPABASE_SERVICE_ROLE_KEY` | secret | Same as row 5 |
+| 63 | `BACKUPS_ENABLED` | variable | Fixed value: `true` (switches the nightly backup on) |
 
 ## 3. Commands
 Run in your own terminal, in the repo folder (`estateCRM`). When a command asks for a value (`…:`), paste it and press
@@ -189,7 +189,7 @@ lines like `intake: SERVICE_CREDENTIAL=…`. Running it again replaces all six (
 printf "WEB_DATABASE_URL: "; read -rs WEB_DATABASE_URL; echo; printf "WEB_KEK: "; read -rs WEB_KEK; echo; printf "WEB_TENANT_ID: "; read -rs WEB_TENANT_ID; echo; printf "WEB_CRON_SECRET: "; read -rs WEB_CRON_SECRET; echo; export WEB_DATABASE_URL WEB_KEK WEB_TENANT_ID WEB_CRON_SECRET; for s in intake records journeys crm-engine listings insight; do pnpm --silent --filter @11e/web service-client "$s"; done
 ```
 
-**C6. The `*_DATABASE_URL` values.** Asks for `ADMIN_DATABASE_URL` (row 40) and the pooler host (see 1.2), sets a new
+**C6. The `*_DATABASE_URL` values.** Asks for `ADMIN_DATABASE_URL` (row 41) and the pooler host (see 1.2), sets a new
 random password on each service's database user, and prints the six finished lines, e.g.
 `INTAKE_DATABASE_URL=postgresql://intake_svc.tkbaakabwolgjnpdvwjs:…@…:6543/postgres?uselibpqcompat=true&sslmode=require`.
 Copy the part after the first `=` into the variable of that name. The old passwords stop working for new connections.
