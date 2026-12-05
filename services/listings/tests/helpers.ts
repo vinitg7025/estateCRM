@@ -274,6 +274,7 @@ export function offerData(
     parking: 1,
     amenities: ['Gym', 'Lift'],
     selectedPhotoIds: [],
+    hasContact: true, // CR-014 step 4: rule L6
     ...over,
   };
 }

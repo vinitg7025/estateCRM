@@ -1,4 +1,5 @@
 // Demands and touches (REC-04, US-04/US-08, A-16): first touch keeps the credit; demand dedup by person/company.
+import { DEMAND_CORE, coreMarks } from '../domain/completeness.js';
 import { PROPERTY_DEAL_TYPES } from '@11e/vocabulary';
 import { DEMAND_THRESHOLDS, demandDecision, scoreDemand } from '../domain/dedup.js';
 import type { DemandFacts } from '../domain/dedup.js';
@@ -89,6 +90,14 @@ export function demandFactsOf(d: Pick<DemandRow, 'segment' | 'deal_types' | 'pro
 
 export function emptyDemand(app: App, tx: Tx, code: string): DemandRow {
   return {
+    side_source: null,
+    tags: [],
+    row_flags: [],
+    in_scope: true,
+    completeness: 0,
+    unknown_fields: [],
+    buyer_type: null,
+    financing: null,
     id: app.ids.next(),
     tenant_id: tx.tenantId,
     code,
@@ -276,6 +285,7 @@ export async function patchDemand(app: App, actor: Actor, idOrCode: string, patc
     }
     const vocab = await vocabularyOf(app, tx);
     const mapped = mapFields(patch, DEMAND_FIELDS, vocab);
+    if (Array.isArray(mapped['unknown_fields'])) mapped['unknown_fields'] = coreMarks(mapped['unknown_fields'], DEMAND_CORE);
     const next = { ...demand, ...mapped } as DemandRow;
     demandRanges({
       budgetInrMin: next.budget_inr_min,

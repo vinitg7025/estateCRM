@@ -674,3 +674,12 @@ vocabulary values, the date and the role. **Never** read-model rows.
 ### Open questions (product owner)
 - **A-I3** Contact columns in exports are allowed for Admin, Manager, Demand agent and Supply agent. **May Data
   operators export contacts?** Currently no.
+
+## CR-014 step 1 delta (approved 2026-12-03)
+- "Data as of" (brief B9) = now minus the age of the oldest waiting `q_insight` message (now when none waits), via
+  `insight.queue_depths()`; quiet periods no longer read as stale. Falls back to the last applied event.
+- `ingested_record.reclassified.v1` and `tenant.settings_changed.v1` are acknowledged without a read-model change.
+
+## CR-014 step 6 delta (approved 2026-12-05)
+- Migration `0005_cr014_step6.sql`: `rm_offer.source_name`, `completeness`, `listable`; `rm_demand.source_name`, `completeness`; index on source. insight now consumes `offer.listability_changed.v1`, and a listing taken down (`publication.changed.v1` from Anonymous or Public to Private) writes the daily fact `offer_taken_down` with its reason.
+- `GET /v1/dashboards/overview?period=today|this_week|this_month` (`application/overview.ts`): four blocks (Stock, Listings, Pipeline, Data health) with the previous period of the same length (`previousRange`), `changeVsPrevious` on every period tile, a funnel over demand records (Records, Called, Matched, Proposal, Site visit, In process, Closed) and Source quality per newspaper. Each block carries `dataAsOf` (how far the read model is behind, B9) and `stale` when that is over 60 minutes. Commission tiles read "Step 11". Results are memoised 30 s per tenant and period; about 35 aggregates run in parallel, each over a read model table.

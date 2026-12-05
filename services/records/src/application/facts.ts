@@ -1,7 +1,11 @@
 // Event payloads built from stored records (records LLD §4.17, events catalogue v0.2). Payloads never carry contact
 // PII: people travel as ids (contactPersonIds), buildings as an opaque buildingKey.
+import { demandReadiness, offerReadiness } from './completeness.js';
 import type { EventDataMap } from '@11e/contracts/events';
 import type { DemandView, OfferView, ProjectView } from './queries.js';
+
+/** Review codes that mean the side is not known yet (CR-014 step 2: Unsure). */
+const SIDE_CODES: ReadonlySet<string> = new Set(['side_defaulted', 'side_unclear']);
 
 type OfferFacts = EventDataMap['offer.created.v1'];
 type DemandFacts = EventDataMap['demand.created.v1'];
@@ -50,12 +54,27 @@ export function offerFacts(v: OfferView): OfferFacts {
     unitCount: o.unit_count,
     recordStage: o.record_stage as OfferFacts['recordStage'],
     photoCount: p.photo_count,
-    hasRealPhotos: p.has_real_photos,
-    selectedPhotoIds: v.photoIds,
+    // CR-014 step 4 (§32.6): only checked photos can go public; with details needs at least one
+    hasRealPhotos: v.checkedPhotoIds.length > 0,
+    selectedPhotoIds: v.checkedPhotoIds,
+    // Rule L9: a person confirmed the record (side set by a person, or called and verified), or the ad read well
+    confirmedByPerson: o.side_source === 'User' || ['Contacted', 'Verified', 'Qualified'].includes(o.record_stage ?? ''),
+    extractionConfidence: v.extractionConfidence,
+    sourceUnwilling: o.source_unwilling,
     sourceType: o.source_type,
+    sourceName: v.sourceName,
     sourcedForDemandId: o.sourced_for_demand_id,
     ownerUserId: o.owner_user_id,
     contactPersonIds: v.contactPersonIds,
+    hasContact: v.hasContact,
+    sideConfirmed: !(o.needs_review && SIDE_CODES.has(o.review_reason_code ?? '')),
+    inScope: o.in_scope && !p.outside_launch_area,
+    // CR-014 step 3 (§14): score and ready to match
+    completeness: offerReadiness(v).completeness,
+    readyToMatch: offerReadiness(v).matchGap === null,
+    matchGap: offerReadiness(v).matchGap,
+    advertiserType: v.partyType,
+    tags: o.tags,
     buildingKey: p.building_key,
     floorBand: p.floor_band,
     totalFloors: p.total_floors,
@@ -66,6 +85,7 @@ export function offerFacts(v: OfferView): OfferFacts {
     isJodi: o.is_jodi,
     priceSheetDate: v.project?.latestPriceSheetDate ?? null,
     lastSeenDate: day(o.last_seen_at ?? p.last_seen_at),
+    firstSeenDate: o.first_seen_date ? String(o.first_seen_date).slice(0, 10) : null,
     // G-R11: the offer id when a description exists; listings fetches and sanitises the text via GET /v1/offers/{id}.
     publicDescriptionSource: o.description ? o.id : null,
     projectCode: v.project?.code ?? null,
@@ -103,8 +123,16 @@ export function demandFacts(v: DemandView): DemandFacts {
     outsideLaunchArea: d.outside_launch_area,
     recordStage: d.record_stage as DemandFacts['recordStage'],
     sourceType: d.source_type,
+    sourceName: v.sourceName,
     ownerUserId: d.owner_user_id,
     contactPersonIds: v.contactPersonIds,
+    hasContact: v.hasContact,
+    sideConfirmed: !(d.needs_review && SIDE_CODES.has(d.review_reason_code ?? '')),
+    inScope: d.in_scope && !d.outside_launch_area,
+    completeness: demandReadiness(v).completeness,
+    readyToMatch: demandReadiness(v).matchGap === null,
+    matchGap: demandReadiness(v).matchGap,
+    tags: d.tags,
     moveInFrom: d.move_in_from,
     lastSeenDate: day(d.last_seen_at),
   }) as DemandFacts;

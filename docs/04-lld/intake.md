@@ -672,3 +672,25 @@ G-I2/G-I3 (`uploadId`, `action` incl. `discard`), G-I5 (R-2 service tokens), G-I
   `IntakeRow.buildingName/floor`, never public, and redacted (UNIT/NAME) before any AI call. The anonymiser leaves them as they are (not contact data).
 - `crm_notes`: stored with the raw row (PII-sensitive), flagged as `IntakeRow.hasCrmNotes`, and served only by
   `GET /internal/v1/uploads/{uploadId}/rows/{rowNo}/note` (x-callers journeys). Purged with raw rows (retention).
+
+## CR-014 step 1 delta (approved 2026-12-03)
+- **Migration 0004**: `tenant_settings` copy (from `tenant.settings_changed.v1`) and index `review_items_ref`
+  (open items by external ref).
+- `anonymise` / `importCrmNotes` default from that copy (before any: the deployment's pilot policy, crm_notes off); a
+  value against the setting needs Admin (403 otherwise). The CR-005 `anonymise-required` refusal is retired.
+- `ingested_record.reclassified.v1` closes the row's open review item (resolution `inbox`).
+
+## CR-014 step 2 delta (approved 2026-12-04)
+- Header: 8 optional columns (`groups_seen`, `senders_seen`, `source_time`, `floor_number`, `floor_band`, `parking_count`, `mandate`, `is_forwarded`), 99 standard columns in all. A header is strict when it holds the 89 required columns and nothing outside the standard set (the 97-column master file). The new columns are kept in the raw row store; `parking_count` and `mandate` also feed tags.
+- `domain/enrich.ts` runs after normalisation (strict and mapped): side source (File when the file's side was not defaulted; Rule from the §15.1 words for files without a side column), prices and areas from text (`domain/price.ts`, §15.8) when the numbers are blank, tags (Starting price, Auction, Tenanted, Parking, Vastu, Sea view, Mandate, Under construction), localities (§15.5 variant table; "Mumbai" alone → Unclear; several kept), Other opportunities hint (JV, BusinessSale, e-auction, Investor Required/Equity, business type or sector, outside MMR).
+- Row flags: `low_confidence` (< 0.8), `phone_incomplete` (phone cell unreadable, or a 5 to 9 digit number after a contact word in the ad), `price_truncated` (a bare "Rs 5", or blank price with notes saying truncated), `price_uncertain` (~, approx, or the notes say so), `location_unclear`, `deal_conflict`. They travel on `rows.classified.v1` with `sideSource` and `tags`.
+- Built-in mapping for the 38-column daily CSV (`DAILY_38_MAP`, brief §16.1): used as the suggested mapping when the header is exactly that set and no saved template matches; the user still confirms it.
+- Upload defaults `anonymise` and `importCrmNotes` come from the tenant settings copy (step 1).
+
+## CR-014 step 3 delta (approved 2026-12-04)
+- `domain/split-units.ts` (pure): units from an unsplit supply ad (each with its own price and a distinct config, locality or area; rates per sq ft never split); flag `several_units`; `isBrokerAdvert`; `unitFromSiblings` (T12). `domain/localities.ts` holds the spelling table.
+- Enrichment stores units as `normalised.splits`; the internal batch endpoint expands them into one row per unit (`<ref>~u<k>`, parent `<ref>`, "k of n"), so raw rows stay one per file line. Chunk pass `unitsFromSiblings` fills a missing price unit across rows of one parent.
+- Strict mode: side "None" on a desk scope (Business, Capital, Equipment, …) is taken as blank instead of rejecting the row (master file of 2026-12-04). Mapping suggestions never offer `lead_status` / `follow_up_date`.
+
+## CR-014 step 5 delta (approved 2026-12-05)
+- `POST /v1/notes/parse` (`domain/call-note.ts`, `application/call-note.ts`): fixed rules only, no model, nothing stored or logged. It reads price or rent, deposit, budget (one amount = maximum, two = min and max), area (sq ft, sq m, sq yd, acre, gunta), BHK, available from or move in (a month name means its next occurrence), ready now, parking, floor and total floors, furnishing, negotiable, and owner or broker only when said about the person (never "owner wants …"). Each proposal names the words it came from. The web gateway routes `/v1/notes/parse` here before `/v1/notes` (journeys).

@@ -236,6 +236,58 @@ paths:
         '422': { $ref: '#/components/responses/PublicationBlocked' }
         '429': { $ref: './_common.yaml#/components/responses/TooMany' }
         '500': { $ref: './_common.yaml#/components/responses/ServerError' }
+  /v1/publications/bulk:
+    post:
+      operationId: bulkOfferPublication
+      summary: List anonymously, take down or upgrade many offers at once (CR-014 step 4, brief T32 and §11.3)
+      tags: [publication]
+      description: Each offer is handled on its own, exactly like PUT /v1/offers/{idOrCode}/publication. Offers that cannot take the level are skipped with the first failing rule in words (e.g. "Add price to list").
+      security:
+      - staffViaWeb: []
+      parameters:
+      - {$ref: './_common.yaml#/components/parameters/CorrelationId'}
+      - {$ref: './_common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, offerIds]
+              properties:
+                action: { type: string, enum: [list_anonymous, take_down, upgrade] }
+                offerIds: { type: array, minItems: 1, maxItems: 200, items: { type: string } }
+      responses:
+        '200':
+          description: Offers done and skipped
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [done, skipped]
+                properties:
+                  done: { type: array, items: { type: string } }
+                  skipped:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [offerId, reason]
+                      properties:
+                        offerId: { type: string }
+                        reason: { type: string }
+        '400': {$ref: './_common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './_common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './_common.yaml#/components/responses/Forbidden'}
+        '429': {$ref: './_common.yaml#/components/responses/TooMany'}
+        '500': {$ref: './_common.yaml#/components/responses/ServerError'}
+      x-roles: [Admin, Manager, Supply agent]
+      x-rate-limit: 2/s per user (each call up to 200 offers)
+      x-timeout-ms: 30000
+      x-idempotency: Naturally idempotent (a level already set is a no-op).
+      x-emits: [publication.changed.v1, audit.recorded.v1]
   /v1/publications:
     get:
       operationId: listPublications
@@ -767,8 +819,9 @@ components:
           type: string
           enum: [commercial_closed, commercial_inactive, retired_unwilling, life_expired, life_stale, life_paused, outside_launch_area,
                  not_verified, no_real_photos, project_rera_missing, agent_rera_missing, demand_not_sourcing, demand_exited, project_no_live_configuration,
-                 merged, voided]
+                 merged, voided, side_unconfirmed, out_of_scope, no_locality, no_config, no_area, no_price, no_contact, low_confidence, source_unwilling]
         message: { type: string, description: Plain-English reason shown on C-12 }
+        short: { type: string, description: 'Words for the greyed List button, e.g. "Add price to list" (CR-014 step 4)' }
     PublicationBase:
       type: object
       required: [subjectType, subjectId, code, level, ceiling, ceilingReasons, allowedLevels, version, updatedAt]
@@ -850,6 +903,12 @@ components:
         lifeStage: { type: [string, 'null'] }
         publicId: { type: [string, 'null'] }
         updatedAt: { type: string, format: date-time }
+        publishedAt: { type: [string, 'null'], format: date-time, description: 'CR-014 step 4: when it went live' }
+        lastChangedBy: { type: [string, 'null'], description: Who listed it or changed it last }
+        views: { type: integer, description: 'Detail views through the listing API (S4-9)' }
+        showPrice: { type: boolean }
+        showPhotos: { type: boolean, description: The effective switch (the level's default when not set) }
+        verified: { type: boolean, description: The offer is Verified by a call }
     SetPublicationRequest:
       type: object
       additionalProperties: false
@@ -859,7 +918,10 @@ components:
         publicDescription:
           type: [string, 'null']
           maxLength: 2000
-          description: Staff-edited public description (offers only). Omit to keep the current text; null resets to the generated one.
+          deprecated: true
+          description: 'Ignored since CR-014 step 4 (brief §17.4): the public text is generated from the fields only.'
+        showPrice: { type: boolean, description: 'CR-014 step 4 (§17.4): off = no price in the text or the API (rule L5 then needs no price). Omit to keep.' }
+        showPhotos: { type: [boolean, 'null'], description: 'CR-014 step 4 (§32.6): checked photos at either level; null = the default (on at With details, off at Anonymous). Omit to keep.' }
     PrivacyScanRequest:
       type: object
       additionalProperties: false
@@ -945,6 +1007,8 @@ components:
       description: Anonymous shape (PRD §8.3). Every field is generated or copied from stored fields; unknown = absent/null.
       required: [publicId, level, label, dealType, segment, agentReraNumber, publishedAt, updatedAt]
       properties:
+        description: { type: string, description: 'Generated public text (CR-014 step 4, brief §17.4 template and honest wording rule); never staff-typed' }
+        photos: { type: array, maxItems: 20, description: 'Checked photos, only when Show photos is on (brief §32.6)', items: { $ref: '#/components/schemas/Photo' } }
         publicId: { type: string }
         level: { type: string, enum: [Anonymous, Public] }
         label: { type: string, description: 'Generated, e.g. "For Rent", "New Project, For Sale"' }
@@ -977,17 +1041,15 @@ components:
         publishedAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     PublicOffer:
-      description: 'Anonymous items carry only PublicOfferBase fields; Public items add photos, floorBand, parking, amenities, possessionStatus, description.'
+      description: 'Anonymous items carry only PublicOfferBase fields; Public (With details) items add floorBand, parking, amenities, possessionStatus.'
       allOf:
         - $ref: '#/components/schemas/PublicOfferBase'
         - type: object
           properties:
-            photos: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/Photo' } }
             floorBand: { type: [string, 'null'], enum: [Low, Mid, High, null] }
             parking: { type: [integer, 'null'], description: Number of parking spaces }
             amenities: { type: array, items: { type: string } }
             possessionStatus: { type: [string, 'null'], x-vocabulary: possession_status }
-            description: { type: [string, 'null'], description: 'Sanitised public description (generated or staff-edited, privacy-scanned)' }
     PublicProjectConfiguration:
       type: object
       required: [propertyType]

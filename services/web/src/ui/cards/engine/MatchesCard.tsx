@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import type { operations as engineOps } from '@11e/contracts/crm-engine';
 import type { operations as journeysOps } from '@11e/contracts/journeys';
 import { call, useResource } from '../../lib/api';
+import { ApiError } from '../../lib/api';
 import type { Ok } from '../../lib/contract';
 import { inr, sqft } from '../../lib/format';
 import type { CardProps, ShellActions } from '../../shell/types';
@@ -268,7 +269,17 @@ function MatchList({ side, subject, shell }: { side: 'demand' | 'offer'; subject
   return (
     <>
       {list.loading && items.length === 0 && <Loading label="Loading matches" />}
-      {list.error !== undefined && <ErrorNote error={list.error} onRetry={() => void list.reload()} />}
+      {list.error !== undefined &&
+        (list.error instanceof ApiError && list.error.status === 404 ? (
+          <p className="small muted">
+            Matching has not processed this record yet. It usually catches up within a minute.{' '}
+            <button type="button" className="linkbtn" onClick={() => void list.reload()}>
+              Check again
+            </button>
+          </p>
+        ) : (
+          <ErrorNote error={list.error} onRetry={() => void list.reload()} />
+        ))}
       {!list.loading && !list.error && items.length === 0 && (
         <p className="small muted">
           No live matches.{' '}

@@ -54,6 +54,7 @@ export interface OfferMxTable {
   floor_band: string | null;
   total_floors: number | null;
   price_sheet_date: DateCol;
+  source_unwilling: Generated<boolean>;
   last_seen_date: DateCol;
   available_from: DateCol;
   available_to: DateCol;

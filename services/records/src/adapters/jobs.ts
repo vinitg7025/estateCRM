@@ -1,5 +1,5 @@
 // Scheduled jobs (infra/schedules.yaml). Contract enum: activate-vocabulary, recompute-launch-area,
-// resolve-pending-repeats, retention-purge, expire-idempotency-keys, reconcile-counters.
+// resolve-pending-repeats, retention-purge, expire-idempotency-keys, reconcile-counters, republish-offer-facts (on demand).
 // Each run is bounded (time budget + batch sizes) and reports `remaining` so the scheduler can continue.
 import { randomUUID } from 'node:crypto';
 import { expireIdempotencyKeys } from '@11e/db';
@@ -10,7 +10,7 @@ import { SCHEMA } from '../config.js';
 import { systemActor, tenantsOf } from '../application/context.js';
 import { resolvePendingRepeats } from '../application/ingest.js';
 import { activateVocabulary } from '../application/reference.js';
-import { recomputeLaunchAreaStep } from '../application/recompute.js';
+import { recomputeLaunchAreaStep, republishOfferFactsStep } from '../application/recompute.js';
 import type { AppDeps } from '../deps.js';
 
 const BUDGET_MS = 45_000;
@@ -62,6 +62,14 @@ export function jobs(deps: AppDeps): Record<string, () => Promise<JobResult>> {
       return { processed: n, remaining: n >= 5000 ? 1 : 0 };
     },
     'reconcile-counters': () => perTenant(deps, (tenantId, cid) => reconcileCountersStep(app, systemActor(tenantId, cid))),
+    'republish-offer-facts': () => {
+      const cursors = new Map<string, string | null>();
+      return perTenant(deps, async (tenantId, cid) => {
+        const r = await republishOfferFactsStep(app, systemActor(tenantId, cid), cursors.get(tenantId) ?? null);
+        cursors.set(tenantId, r.last);
+        return { processed: r.processed, more: r.more };
+      });
+    },
   };
 }
 

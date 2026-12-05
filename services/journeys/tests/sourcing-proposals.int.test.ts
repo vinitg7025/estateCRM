@@ -198,7 +198,9 @@ describe('proposals (JOU-07)', () => {
     expect(row?.snapshot.agentRera).toBe(RERA_PENDING);
     expect(row?.snapshot.options[1]).toMatchObject({ bundleOf: 2, buildingName: 'Marol Business Park', carpetAreaSqft: 2000 });
     const text = JSON.stringify(row?.snapshot);
-    for (const leak of ['Owner Name', '12345', '1204', '"wing"', '"unit"']) expect(text).not.toContain(leak);
+    for (const leak of ['Owner Name', '12345', '"wing"', '"unit"']) expect(text).not.toContain(leak);
+    // the unit number as a value; a bare substring also matches inside random ids
+    expect(text).not.toMatch(/\b1204\b/);
     expect(h.storage.files.has(`${h.tenantId}/${proposalId}/1-1.jpg`)).toBe(true);
   });
 

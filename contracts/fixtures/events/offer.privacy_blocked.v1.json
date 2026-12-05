@@ -1,0 +1,19 @@
+{
+  "eventId": "d2875df6-7f4c-48b9-8e32-e58ba303c03a",
+  "eventType": "offer.privacy_blocked.v1",
+  "schemaVersion": 1,
+  "occurredAt": "2026-01-01T00:00:00.000Z",
+  "correlationId": "fixture-offer.privacy_blocked.v1",
+  "producer": "listings",
+  "tenantId": "00000000-0000-4000-8000-000000000001",
+  "aggregateType": "offer",
+  "aggregateId": "64311f6c-01ac-47f9-823e-bbb0d1f8b75a",
+  "aggregateVersion": 1,
+  "data": {
+    "offerId": "87e4fbfd-8a1b-48da-9bdc-71a4d9e58af1",
+    "found": [
+      "link",
+      "phone"
+    ]
+  }
+}

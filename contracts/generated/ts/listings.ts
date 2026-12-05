@@ -101,6 +101,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publications/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List anonymously, take down or upgrade many offers at once (CR-014 step 4, brief T32 and §11.3)
+         * @description Each offer is handled on its own, exactly like PUT /v1/offers/{idOrCode}/publication. Offers that cannot take the level are skipped with the first failing rule in words (e.g. "Add price to list").
+         */
+        post: operations["bulkOfferPublication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/publications": {
         parameters: {
             query?: never;
@@ -406,9 +426,11 @@ export interface components {
     schemas: {
         CeilingReason: {
             /** @enum {string} */
-            code: "commercial_closed" | "commercial_inactive" | "retired_unwilling" | "life_expired" | "life_stale" | "life_paused" | "outside_launch_area" | "not_verified" | "no_real_photos" | "project_rera_missing" | "agent_rera_missing" | "demand_not_sourcing" | "demand_exited" | "project_no_live_configuration" | "merged" | "voided";
+            code: "commercial_closed" | "commercial_inactive" | "retired_unwilling" | "life_expired" | "life_stale" | "life_paused" | "outside_launch_area" | "not_verified" | "no_real_photos" | "project_rera_missing" | "agent_rera_missing" | "demand_not_sourcing" | "demand_exited" | "project_no_live_configuration" | "merged" | "voided" | "side_unconfirmed" | "out_of_scope" | "no_locality" | "no_config" | "no_area" | "no_price" | "no_contact" | "low_confidence" | "source_unwilling";
             /** @description Plain-English reason shown on C-12 */
             message: string;
+            /** @description Words for the greyed List button, e.g. "Add price to list" (CR-014 step 4) */
+            short?: string;
         };
         PublicationBase: {
             /** @enum {string} */
@@ -488,11 +510,32 @@ export interface components {
             publicId?: string | null;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: date-time
+             * @description CR-014 step 4: when it went live
+             */
+            publishedAt?: string | null;
+            /** @description Who listed it or changed it last */
+            lastChangedBy?: string | null;
+            /** @description Detail views through the listing API (S4-9) */
+            views?: number;
+            showPrice?: boolean;
+            /** @description The effective switch (the level's default when not set) */
+            showPhotos?: boolean;
+            /** @description The offer is Verified by a call */
+            verified?: boolean;
         };
         SetPublicationRequest: {
             level: components["schemas"]["PublicationLevel"];
-            /** @description Staff-edited public description (offers only). Omit to keep the current text; null resets to the generated one. */
+            /**
+             * @deprecated
+             * @description Ignored since CR-014 step 4 (brief §17.4): the public text is generated from the fields only.
+             */
             publicDescription?: string | null;
+            /** @description CR-014 step 4 (§17.4): off = no price in the text or the API (rule L5 then needs no price). Omit to keep. */
+            showPrice?: boolean;
+            /** @description CR-014 step 4 (§32.6): checked photos at either level; null = the default (on at With details, off at Anonymous). Omit to keep. */
+            showPhotos?: boolean | null;
         };
         PrivacyScanRequest: {
             /** @description Proposed public description; omit to scan the current effective text */
@@ -585,6 +628,10 @@ export interface components {
         };
         /** @description Anonymous shape (PRD §8.3). Every field is generated or copied from stored fields; unknown = absent/null. */
         PublicOfferBase: {
+            /** @description Generated public text (CR-014 step 4, brief §17.4 template and honest wording rule); never staff-typed */
+            description?: string;
+            /** @description Checked photos, only when Show photos is on (brief §32.6) */
+            photos?: components["schemas"]["Photo"][];
             publicId: string;
             /** @enum {string} */
             level: "Anonymous" | "Public";
@@ -626,17 +673,14 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        /** @description Anonymous items carry only PublicOfferBase fields; Public items add photos, floorBand, parking, amenities, possessionStatus, description. */
+        /** @description Anonymous items carry only PublicOfferBase fields; Public (With details) items add floorBand, parking, amenities, possessionStatus. */
         PublicOffer: components["schemas"]["PublicOfferBase"] & {
-            photos?: components["schemas"]["Photo"][];
             /** @enum {string|null} */
             floorBand?: "Low" | "Mid" | "High" | null;
             /** @description Number of parking spaces */
             parking?: number | null;
             amenities?: string[];
             possessionStatus?: string | null;
-            /** @description Sanitised public description (generated or staff-edited, privacy-scanned) */
-            description?: string | null;
         };
         PublicProjectConfiguration: {
             listingPublicId?: string | null;
@@ -1154,6 +1198,49 @@ export interface operations {
             };
             412: components["responses"]["PreconditionFailed"];
             422: components["responses"]["PublicationBlocked"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    bulkOfferPublication: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+                /** @description UUID; 24 h replay window per user+route. Same key with a different body → 409 idempotency-key-reused. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "list_anonymous" | "take_down" | "upgrade";
+                    offerIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Offers done and skipped */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        done: string[];
+                        skipped: {
+                            offerId: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooMany"];
             500: components["responses"]["ServerError"];
         };

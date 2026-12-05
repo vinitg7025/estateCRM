@@ -34,6 +34,9 @@ export const LOCATION_UNCLEAR_REASON = 'location unclear';
 export const INITIAL_LAUNCH_CITIES: readonly string[] = [
   'Mumbai',
   'Navi Mumbai',
+  // CR-014 step 2 (brief §15.5 MMR list, owner approved 2026-12-04)
+  'Vasai Virar',
+  'Virar',
   'Thane',
   'Kalyan',
   'Dombivli',

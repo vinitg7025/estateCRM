@@ -253,14 +253,14 @@ export type PartView =
 
 /** PRD §5.4 panels → UI panel kinds (P-02…P-05 need a record code). */
 const PANEL_KINDS: Record<string, { kind: string; title: string } | 'record'> = {
-  'P-01': { kind: 'queue', title: 'My queue' },
+  'P-01': { kind: 'queue', title: 'Calls' },
   'P-02': 'record',
   'P-03': 'record',
   'P-04': 'record',
   'P-05': 'record',
   'P-06': { kind: 'dashboards', title: 'Dashboards' },
   'P-07': { kind: 'table', title: 'Table' },
-  'P-08': { kind: 'desks', title: 'Desks & Watchlist' },
+  'P-08': { kind: 'desks', title: 'Other opportunities' },
 };
 
 const RECORD_PANEL: Record<string, string> = {

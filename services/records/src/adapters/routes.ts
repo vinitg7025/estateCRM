@@ -6,6 +6,7 @@ import { EXPECTED_MIGRATION } from '../config.js';
 import type { AppDeps } from '../deps.js';
 import { registerDemandRoutes } from './http/demand.js';
 import { registerDeskRoutes } from './http/desks.js';
+import { registerInboxRoutes } from './http/inbox.js';
 import { registerMergeRoutes } from './http/merges.js';
 import { registerPrivacyRoutes } from './http/privacy.js';
 import { registerReferenceRoutes } from './http/reference.js';
@@ -18,6 +19,7 @@ export function registerRoutes(svc: Service<operations>, deps: AppDeps): void {
   registerMergeRoutes(svc, deps);
   registerPrivacyRoutes(svc, deps);
   registerDeskRoutes(svc, deps);
+  registerInboxRoutes(svc, deps);
   // /health/live and /health/ready are answered by libs/http before any operation route (same contract shapes);
   // registering the operations keeps the contract fully implemented (svc.unimplemented() is empty).
   svc.op('recordsHealthLive', (c) => c.json({ status: 'ok' }));

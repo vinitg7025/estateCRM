@@ -552,3 +552,10 @@ Still open:
 ## Amendments: CR-011 and CR-012 (approved 2026-09-30)
 - CR-011: residential hard filter on BHK within ±1 of the demand's BHK (exact scores highest). The single-match area rule is confirmed.
 - Matches of Expired/Paused demands close with reason `demand_expired` / `demand_paused` (was `demand_exited`). A `maybe` proposal verdict is neutral.
+
+## CR-014 step 5 delta (approved 2026-12-05)
+- Migration `0003_cr014_step5.sql`: `offer_mx.source_unwilling` (from the offer facts). Unwilling supply is matched as before; `GET /v1/matches/{id}/explanation` gains `notes` ("Owner not willing to work with us: speak to the supply team before offering this one.").
+
+## CR-014 step 6 delta (approved 2026-12-05)
+- Default weights (`DEFAULT_WEIGHTS`, used until an Admin saves a version): micromarket 0.40, price 0.40, area 0.10, timing 0.10, BHK 0.05, furnishing 0. The brief names four weights; the small BHK weight keeps the exact BHK ahead of ±1 (CR-011) and is reported to the owner as a deviation. BHK stays a hard filter and furnishing a note. The next nightly full rescore (03:00 IST) or a saved weights version rescores every match; scores change.
+

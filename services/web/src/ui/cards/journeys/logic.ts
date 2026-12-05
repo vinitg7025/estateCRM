@@ -269,7 +269,9 @@ export const OUTCOME_LABEL: Record<CallOutcome, string> = {
   confirmed: 'Confirmed',
   no_answer: 'No answer',
   already_gone: 'Already gone',
-  unwilling: 'Unwilling',
+  unwilling: 'Not interested',
+  price_changed: 'Price changed',
+  wrong_number: 'Wrong number',
 };
 
 /** Offers take all four outcomes; demands only Confirmed / No answer (400 outcome-not-allowed otherwise: use exit). */
@@ -284,14 +286,14 @@ export function subjectOfCode(code: string): CallSubject | null {
 }
 
 /** Which outcomes allow a next call date: retiring outcomes close the offer, so no next call. */
-export const takesNextCallDate = (o: CallOutcome): boolean => o === 'confirmed' || o === 'no_answer';
+export const takesNextCallDate = (o: CallOutcome): boolean => o === 'confirmed' || o === 'no_answer' || o === 'price_changed' || o === 'wrong_number';
 
 /**
  * Prefill for the next call date: No answer is rescheduled to the next working day (journeys does the same when the
  * date is left empty); Confirmed has none (the life curve decides the next reconfirm).
  */
 export function defaultNextCallDate(outcome: CallOutcome, today: string): string | null {
-  return outcome === 'no_answer' ? nextWorkingDay(today) : null;
+  return outcome === 'no_answer' || outcome === 'wrong_number' ? nextWorkingDay(today) : null;
 }
 
 /** What each outcome does (shown on the card before saving). */
@@ -306,7 +308,11 @@ export function outcomeEffect(outcome: CallOutcome, subject: CallSubject, attemp
     case 'already_gone':
       return 'The offer becomes Inactive and is unpublished; a known price is kept as market data. Matched demands are notified.';
     case 'unwilling':
-      return 'The offer becomes Inactive: kept for matching intelligence and never published.';
+      return 'The source is marked not interested: the offer is never listed and leaves Calls, but stays in matching.';
+    case 'price_changed':
+      return 'The new price is saved with the old one kept in the history, then it acts as Confirmed.';
+    case 'wrong_number':
+      return 'The number is flagged invalid. It does not count as an attempt; the record comes back the next working day.';
   }
 }
 

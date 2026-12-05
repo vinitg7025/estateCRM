@@ -104,3 +104,24 @@ async function step(app: App, tx: Tx, cursor: Cursor): Promise<{ count: number; 
     }
   }
 }
+
+/**
+ * Job republish-offer-facts (CR-014 step 2, brief §15.6 back fill): re-emits offer.updated.v1 with the current facts
+ * for every active offer, so consumers pick up fields added later (firstSeenDate starts the life curve clock).
+ * One bounded batch per call; the caller keeps the cursor for the run.
+ */
+export async function republishOfferFactsStep(
+  app: App,
+  actor: Actor,
+  after: string | null,
+): Promise<{ processed: number; more: boolean; last: string | null }> {
+  return app.uow.run(
+    actor,
+    async (tx) => {
+      const rows = await tx.store.scan('offers', after, 500, { status: 'active' });
+      await bumpOffersUpdated(tx, rows.map((o) => o.id));
+      return { processed: rows.length, more: rows.length === 500, last: rows.at(-1)?.id ?? null };
+    },
+    { timeoutMs: 30_000 },
+  );
+}

@@ -944,6 +944,271 @@
         }
       }
     },
+    "/v1/me/record-views": {
+      "post": {
+        "operationId": "recordView",
+        "tags": [
+          "audit"
+        ],
+        "summary": "Access log (CR-014 step 1) - the record screen was opened; one audit entry record_viewed (who, which record, when)",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "x-roles": [
+          "Admin",
+          "Manager",
+          "Demand agent",
+          "Supply agent",
+          "Data operator"
+        ],
+        "x-rate-limit": "api bucket",
+        "x-timeout-ms": 2000,
+        "x-idempotency": "Not idempotent by design: every open is one access-log entry",
+        "x-emits": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "subjectType",
+                  "subjectId"
+                ],
+                "properties": {
+                  "subjectType": {
+                    "type": "string",
+                    "enum": [
+                      "offer",
+                      "demand",
+                      "person"
+                    ]
+                  },
+                  "subjectId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Recorded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/v1/settings/tenant": {
+      "get": {
+        "operationId": "getTenantSettings",
+        "tags": [
+          "settings"
+        ],
+        "summary": "Tenant settings (CR-014 step 1) - Pilot mode and Keep crm_notes as notes",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "x-roles": [
+          "Admin",
+          "Manager",
+          "Demand agent",
+          "Supply agent",
+          "Data operator"
+        ],
+        "x-rate-limit": "api bucket",
+        "x-timeout-ms": 2000,
+        "x-idempotency": "safe (read-only)",
+        "x-emits": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putTenantSettings",
+        "tags": [
+          "settings"
+        ],
+        "summary": "Change tenant settings (Admin). Emits tenant.settings_changed.v1 and an audit entry.",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "x-roles": [
+          "Admin"
+        ],
+        "x-rate-limit": "api bucket",
+        "x-timeout-ms": 2000,
+        "x-idempotency": "If-Match (version) required; a replay with the same body and version returns 200 unchanged",
+        "x-emits": [
+          "tenant.settings_changed.v1",
+          "audit.recorded.v1"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantSettingsPut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/v1/export-log": {
+      "get": {
+        "operationId": "listExportLog",
+        "tags": [
+          "audit"
+        ],
+        "summary": "Export log (CR-014 step 1) - every Download Excel with user, time, row count and filters, newest first",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "x-roles": [
+          "Admin"
+        ],
+        "x-rate-limit": "api bucket",
+        "x-timeout-ms": 2000,
+        "x-idempotency": "safe (read-only)",
+        "x-emits": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of export log entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ExportLogEntry"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
     "/.well-known/jwks.json": {
       "get": {
         "operationId": "getJwks",
@@ -1394,6 +1659,103 @@
       }
     },
     "schemas": {
+      "TenantSettings": {
+        "type": "object",
+        "required": [
+          "pilotMode",
+          "keepCrmNotes",
+          "version",
+          "updatedAt"
+        ],
+        "properties": {
+          "pilotMode": {
+            "type": "boolean",
+            "description": "ON: contacts masked on every screen, dial and WhatsApp disabled, pilot notice shown, imports anonymised"
+          },
+          "keepCrmNotes": {
+            "type": "boolean",
+            "description": "Import the crm_notes column as notes on the record (CR-012)"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "TenantSettingsPut": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pilotMode",
+          "keepCrmNotes"
+        ],
+        "properties": {
+          "pilotMode": {
+            "type": "boolean"
+          },
+          "keepCrmNotes": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ExportLogEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "userName",
+          "at",
+          "rowCount",
+          "screen",
+          "filters"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rowCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "inbox",
+              "chat",
+              "other"
+            ]
+          },
+          "filters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Query filters used (no PII values; q is replaced by its length)"
+          }
+        }
+      },
       "RoleCode": {
         "type": "string",
         "enum": [
@@ -1491,7 +1853,7 @@
               },
               "pilot": {
                 "type": "boolean",
-                "description": "Phase 1a: shows the \"sample/anonymised data only\" banner (CR-005)"
+                "description": "Tenant Pilot mode (CR-014 step 1): contacts masked and the pilot notice shown"
               },
               "vocabularyVersion": {
                 "type": [
@@ -1975,6 +2337,21 @@
         "service": "web"
       },
       {
+        "prefix": "/v1/settings/tenant",
+        "service": "web",
+        "note": "CR-014 step 1"
+      },
+      {
+        "prefix": "/v1/export-log",
+        "service": "web",
+        "note": "CR-014 step 1"
+      },
+      {
+        "prefix": "/v1/inbox",
+        "service": "records",
+        "note": "CR-014 step 1; GET with export=true writes an Export log entry at web"
+      },
+      {
         "prefix": "/v1/offers/*/publication",
         "service": "listings"
       },
@@ -2017,6 +2394,11 @@
       {
         "prefix": "/v1/demands/*/matching-runs",
         "service": "crm-engine"
+      },
+      {
+        "prefix": "/v1/match-list",
+        "service": "records",
+        "note": "CR-014 step 6: one row per match with names and phones (records); the actions stay on /v1/matches (crm-engine)"
       },
       {
         "prefix": "/v1/matches",
@@ -2071,8 +2453,23 @@
         "service": "journeys"
       },
       {
+        "prefix": "/v1/calls-list",
+        "service": "journeys",
+        "note": "CR-014 step 1"
+      },
+      {
         "prefix": "/v1/calls",
         "service": "journeys"
+      },
+      {
+        "prefix": "/v1/notes/parse",
+        "service": "intake",
+        "note": "CR-014 step 5: call note reader; before /v1/notes (journeys notes)"
+      },
+      {
+        "prefix": "/v1/notes",
+        "service": "journeys",
+        "note": "CR-015"
       },
       {
         "prefix": "/v1/life-curves",

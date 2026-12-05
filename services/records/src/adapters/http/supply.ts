@@ -1,4 +1,5 @@
 // Supply routes (REC-03): offers, properties, projects, sightings, second sources, property photos.
+import { adTexts } from './adtext.js';
 import { requireStaff } from '@11e/auth';
 import type { operations } from '@11e/contracts/records';
 import type { Service } from '@11e/http';
@@ -160,6 +161,32 @@ export function registerSupplyRoutes(svc: Service<Ops>, deps: AppDeps): void {
     }),
   );
 
+  svc.op(
+    'listOfferPriceHistory',
+    wrap(async (c, { params, query }) => {
+      const actor = actorOf(c);
+      const { limit, after } = page(query);
+      const rows = await app.uow.run(actor, async (tx) => {
+        const offer = await mustFind(tx, 'offers', params.idOrCode);
+        return tx.q.listPriceHistory(offer.id, { after, limit: limit + 1 });
+      });
+      return json(
+        c,
+        await pageOf(rows, limit, (r) => ({ k: isoKey(r.changed_at), id: r.id }), (items) =>
+          items.map((r) => ({
+            id: r.id,
+            field: r.field,
+            previousInr: r.previous_inr,
+            currentInr: r.current_inr,
+            source: r.source,
+            changedBy: r.changed_by,
+            changedAt: r.changed_at.toISOString(),
+          })),
+        ),
+      );
+    }),
+  );
+
   // --- properties -----------------------------------------------------------------------------------------
   svc.op(
     'listProperties',
@@ -249,7 +276,7 @@ export function registerSupplyRoutes(svc: Service<Ops>, deps: AppDeps): void {
     wrap(async (c, { params, query }) => {
       const actor = actorOf(c);
       const { limit, after } = page(query);
-      const { rows, codes } = await guard(() =>
+      const { rows, codes, texts } = await guard(() =>
         app.uow.run(actor, async (tx) => {
           const property = await mustFind(tx, 'properties', params.idOrCode);
           const offers = await tx.store.find('offers', { property_id: property.id }, { limit: 100 });
@@ -258,10 +285,10 @@ export function registerSupplyRoutes(svc: Service<Ops>, deps: AppDeps): void {
             { after, limit: limit + 1 },
           );
           const ads = await tx.store.getMany('source_ads', rows.map((r) => r.source_ad_id).filter((x): x is string => !!x));
-          return { rows, codes: new Map(ads.map((a) => [a.id, a.code])) };
+          return { rows, codes: new Map(ads.map((a) => [a.id, a.code])), texts: await adTexts(app, tx, actor, ads) };
         }),
       );
-      return json(c, await pageOf(rows, limit, (r) => ({ k: r.seen_on, id: r.id }), (items) => items.map((s) => sightingDto(s, codes))));
+      return json(c, await pageOf(rows, limit, (r) => ({ k: r.seen_on, id: r.id }), (items) => items.map((s) => sightingDto(s, codes, texts))));
     }),
   );
 
@@ -286,7 +313,7 @@ export function registerSupplyRoutes(svc: Service<Ops>, deps: AppDeps): void {
       const actor = actorOf(c);
       const { limit, after } = page(query);
       const { rows, urls } = await guard(() => listPhotos(app, actor, params.idOrCode, { after, limit: limit + 1 }));
-      return json(c, await pageOf(rows, limit, (r) => ({ k: isoKey(r.created_at), id: r.id }), (items) => items.map((p) => photoDto(p, urls.get(p.id) ?? null))));
+      return json(c, await pageOf(rows, limit, (r) => ({ k: isoKey(r.created_at), id: r.id }), (items) => items.map((p, i) => ({ ...photoDto(p, urls.get(p.id) ?? null), isCover: i === 0 && !after }))));
     }),
   );
 

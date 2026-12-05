@@ -12,6 +12,9 @@ try {
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Sign-in works only on 127.0.0.1 (APP_ORIGIN); without this the dev server blocks its own scripts and hot reload
+  // for that host, so pages never become interactive. Development only; production builds ignore it.
+  allowedDevOrigins: ['127.0.0.1'],
   serverExternalPackages: ['pg', 'pino', 'kysely', '@opentelemetry/api', '@opentelemetry/sdk-node'],
   typescript: { tsconfigPath: './tsconfig.json' },
   async headers() {

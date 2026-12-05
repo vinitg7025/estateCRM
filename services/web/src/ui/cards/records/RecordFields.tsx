@@ -42,7 +42,7 @@ export function RecordFields({
   return (
     <>
       <p className="small muted">
-        Classification order (BRD §4.2): side first, then deal type → market (Sale only) → segment → property type.
+        Fill in this order: side first, then deal type → market (Sale only) → segment → property type.
         Controlled values only.
       </p>
       <div className="form-grid">

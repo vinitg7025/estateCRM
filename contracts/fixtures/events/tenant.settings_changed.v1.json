@@ -1,0 +1,17 @@
+{
+  "eventId": "30360606-7072-4dcb-8586-bf33b43963e7",
+  "eventType": "tenant.settings_changed.v1",
+  "schemaVersion": 1,
+  "occurredAt": "2026-01-01T00:00:00.000Z",
+  "correlationId": "fixture-tenant.settings_changed.v1",
+  "producer": "web",
+  "tenantId": "00000000-0000-4000-8000-000000000001",
+  "aggregateType": "tenant",
+  "aggregateId": "f75bc929-3060-4a20-8637-91780175ef15",
+  "aggregateVersion": 1,
+  "data": {
+    "pilotMode": false,
+    "keepCrmNotes": true,
+    "changedBy": "93dfbce1-8751-4cc5-a3d6-720876640ff0"
+  }
+}

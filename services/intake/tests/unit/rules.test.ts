@@ -256,6 +256,12 @@ describe('strict rows (§4.4, R-11)', () => {
     ]);
   });
 
+  it('a desk row with side "None" is taken as no side, not rejected (master file of 2026-12-04)', () => {
+    const row = normaliseStrict(getter({ ...STRICT_OK, record_scope: 'Business', side: 'None', deal_type: null, market: null, segment: null, property_type: null, route_to: 'Business Desk' }), opts);
+    expect(rejected(row)).toBe(false);
+    expect(row.fields['side']).toBeNull();
+  });
+
   it('rejects the second occurrence of a record_id', () => {
     const row = normaliseStrict(getter(STRICT_OK), { ...opts, duplicate: true });
     expect(row.issues.map((i) => i.code)).toEqual(['duplicate-external-ref']);
@@ -289,6 +295,24 @@ describe('mapping rows (§4.7, D-15)', () => {
       routeTo: 'Supply Team',
     });
     expect(row.needsModel).toBe(false);
+  });
+
+  it('T7: without a side column the text rule decides and the extractor\'s "side defaulted" note is dropped', () => {
+    const row = normaliseMapping(
+      getter({
+        deal_type: 'Sale',
+        property_type: 'Apartment',
+        raw_text: '3BHK FOR SALE in Khar West',
+        needs_review: 'true',
+        review_reason: 'side defaulted to Supply',
+        phones: '9000011111',
+      }),
+      table,
+      opts,
+    );
+    expect(row.fields['side']).toBe('Supply');
+    expect(row.fields['sideSource']).toBe('Rule');
+    expect(row.reasons.map((r) => r.code)).not.toContain('side_defaulted');
   });
 
   it('blanks an untranslatable value with value_not_translatable (+ deal_type_missing) and asks the model', () => {

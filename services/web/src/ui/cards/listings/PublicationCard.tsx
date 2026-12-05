@@ -12,9 +12,10 @@ import { call, useResource } from '../../lib/api';
 import type { Body, Ok } from '../../lib/contract';
 import { inr, relative, sqft } from '../../lib/format';
 import type { CardProps } from '../../shell/types';
-import { ActionButton, Card, Chip, Done, ErrorNote, Field, Loading, useAction } from '../Card';
+import { ActionButton, Card, Chip, Done, ErrorNote, Loading, useAction } from '../Card';
 import {
   canSetPublication,
+  levelWord,
   ceilingWhy,
   findingLabel,
   highlightSpans,
@@ -115,7 +116,7 @@ function PublicationBody({
   const groupId = useId();
   const original = state.publicDescription ?? '';
   const [level, setLevel] = useState<PublicationLevel>(state.level);
-  const [text, setText] = useState(original);
+  const [text] = useState(original);
   const [scan, setScan] = useState<{ result: PrivacyScanResult; text: string } | null>(
     state.lastScan ? { result: state.lastScan, text: original } : null,
   );
@@ -163,7 +164,7 @@ function PublicationBody({
       chips={
         <>
           <Chip tone={state.level === 'Public' ? 'good' : state.level === 'Anonymous' ? 'supply' : 'plain'}>
-            Now: {state.level}
+            Now: {levelWord(state.level)}
           </Chip>
           {state.publicId && <span className="small faint mono">{state.publicId}</span>}
         </>
@@ -171,12 +172,12 @@ function PublicationBody({
       footer={
         canSet ? (
           <>
-            {saved && <Done>Set to {state.level}</Done>}
+            {saved && <Done>Set to {levelWord(state.level)}</Done>}
             {save.error !== undefined && <ErrorNote error={save.error} />}
             <span className="grow" />
             {blocked && <span className="small bd">Blocked until the red check is fixed</span>}
             <ActionButton primary onClick={save.run} pending={save.pending} disabled={blocked || unchanged}>
-              {level === state.level ? 'Save description' : `Set to ${level}`}
+              {level === state.level ? 'Saved' : `Set to ${levelWord(level)}`}
             </ActionButton>
           </>
         ) : (
@@ -210,7 +211,7 @@ function PublicationBody({
                   onChange={() => setLevel(o.level)}
                 />
                 <label htmlFor={`${groupId}-${o.level}`} className={o.enabled ? '' : 'faint'}>
-                  {o.level}
+                  {levelWord(o.level)}
                   {o.current ? ' (current)' : ''}
                   {!o.enabled ? ' (locked)' : ''}
                 </label>
@@ -223,23 +224,8 @@ function PublicationBody({
             ))}
           </fieldset>
 
-          <Field label="Public description" hint={`${text.length} / 2,000 · ${state.descriptionSource === 'staff' ? 'edited by staff' : 'generated'}`}>
-            {(id) => (
-              <textarea
-                id={id}
-                value={text}
-                maxLength={2000}
-                rows={4}
-                readOnly={!canSet}
-                onChange={(e) => setText(e.target.value)}
-              />
-            )}
-          </Field>
-          {canSet && text !== original && (
-            <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => setText(original)}>
-              Undo text changes
-            </button>
-          )}
+          {/* CR-014 step 4 (brief §17.4): the public text is generated from the fields; nobody types it */}
+          <p className="small muted">The public text is written by the CRM from the details, so no phone number or name can slip in.</p>
         </div>
 
         <Preview state={state} level={level} offer={offer} text={text} reraLine={rera.preview} publicPhotos={publicPhotos} />
@@ -338,7 +324,7 @@ function Preview({
       )}
       <div className="c" style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 3, fontSize: 13 }}>
         <span className="small muted">
-          {level === 'Private' ? 'Private: not shown on the website' : `${level} listing preview · generated label`}
+          {level === 'Private' ? 'Private: not shown on the website' : `${levelWord(level)} listing preview · generated text`}
         </span>
         {level !== 'Private' && (
           <>

@@ -81,7 +81,8 @@ export async function applyOfferFacts(store: Store, meta: EventMeta, f: OfferFac
     locality,
     mmPath,
     zone,
-    outsideLaunchArea: f.outsideLaunchArea ?? false,
+    // CR-014 step 2: Unsure (sideConfirmed false) and Other opportunities (inScope false) are treated as outside
+    outsideLaunchArea: (f.outsideLaunchArea ?? false) || f.inScope === false || f.sideConfirmed === false || f.readyToMatch === false, // CR-014 step 3: §14.4
     tenancyStatus: nn(f.tenancyStatus),
     saleMode: nn(f.saleMode),
     possessionStatus: nn(f.possessionStatus),
@@ -94,6 +95,7 @@ export async function applyOfferFacts(store: Store, meta: EventMeta, f: OfferFac
     floorBand: nn(f.floorBand),
     totalFloors: nn(f.totalFloors),
     priceSheetDate: nn(f.priceSheetDate),
+    sourceUnwilling: f.sourceUnwilling === true,
     lastSeenDate: nn(f.lastSeenDate),
     furnishing: nn(f.furnishing),
     recordStage: nn(f.recordStage),
@@ -192,7 +194,8 @@ export async function applyDemandFacts(store: Store, meta: EventMeta, f: DemandF
     moveInFrom: nn(f.moveInFrom),
     moveInBy: nn(f.moveInBy),
     statedTags: f.statedTags ?? {},
-    outsideLaunchArea: f.outsideLaunchArea ?? false,
+    // CR-014 step 2: Unsure (sideConfirmed false) and Other opportunities (inScope false) are treated as outside
+    outsideLaunchArea: (f.outsideLaunchArea ?? false) || f.inScope === false || f.sideConfirmed === false || f.readyToMatch === false, // CR-014 step 3: §14.4
     recordStage: nn(f.recordStage),
     qualified: prev?.qualified ?? f.recordStage === 'Qualified',
     ownerUserId: nn(f.ownerUserId),

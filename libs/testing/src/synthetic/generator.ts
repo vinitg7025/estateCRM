@@ -870,11 +870,12 @@ export class SyntheticGenerator {
       sqyd: [200, 5000],
       gunta: [5, 40],
       bigha: [1, 20],
+      hectare: [0.5, 20],
     };
     const [lo, hi] = ranges[unit];
     let value = Math.exp(rng.float(Math.log(lo), Math.log(hi)));
     value =
-      unit === 'acre'
+      unit === 'acre' || unit === 'hectare'
         ? Math.round(value * 2) / 2
         : unit === 'gunta' || unit === 'bigha'
           ? Math.round(value)

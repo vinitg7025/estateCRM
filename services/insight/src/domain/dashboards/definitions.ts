@@ -35,6 +35,11 @@ export interface Tile {
   unit: 'count' | 'inr' | 'pct' | 'days';
   breakdown?: Breakdown[];
   drillDown?: QueryPlan;
+  /** CR-014 step 6 (Overview): the same figure for the previous period, and the change. */
+  previousValue?: number | null;
+  changeVsPrevious?: number | null;
+  note?: string;
+  link?: 'inbox' | 'calls' | 'listings' | 'matches' | 'rejected-rows' | 'other-opportunities';
 }
 
 export interface GridTile {
@@ -173,7 +178,8 @@ export function gridColumns(side: 'Supply' | 'Demand') {
   ];
   return cols.map((c) => ({
     ...c,
-    label: c.dealType === 'Sale' ? `Sale${c.market ? ` · ${c.market === 'Secondary' ? 'Resale' : c.market === 'Primary' ? 'New project' : 'Any'}` : ' · market not set'}` : c.dealType,
+    // Brief §15.7 words: Resale, New project, Lease or Rent; stored values unchanged.
+    label: c.dealType === 'Sale' ? (c.market === 'Secondary' ? 'Resale' : c.market === 'Primary' ? 'New project' : c.market ? 'Resale or new project' : 'Sale, market not stated') : c.dealType === 'Lease' ? 'Lease or Rent' : c.dealType,
   }));
 }
 

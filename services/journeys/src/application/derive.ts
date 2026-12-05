@@ -83,7 +83,7 @@ async function syncInSourcing(tx: Tx, demandId: string, status: DemandStatus) {
     return;
   }
   const view = await tx.rows.get('demand_view', demandId);
-  if (!view || view.outside_launch_area) return;
+  if (!view || view.outside_launch_area || view.side_confirmed === false) return;
   const srqs = await tx.q.openSourcingRequestsOfDemand(demandId);
   const due = srqs.map((s) => s.due_date).sort()[0];
   await openItem(tx, {

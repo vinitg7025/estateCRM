@@ -144,9 +144,24 @@ export function createCatalogueRepo(db: Kysely<InsightDb>): CatalogueRepo {
 
 export function createReadModelInfo(db: Kysely<InsightDb>): ReadModelInfo {
   return {
+    /**
+     * Developer brief B9 (CR-014 step 1): "data as of" = how far the read model is behind, not when the last event
+     * arrived. With nothing waiting in q_insight the dashboards are current (now); otherwise they reflect everything
+     * before the oldest waiting message. Quiet periods no longer read as stale data.
+     */
     async dataAsOf(tenantId) {
-      const row = await tenantScope(db, tenantId).selectFrom('rm_state').select('last_event_at').executeTakeFirst();
-      return row?.last_event_at ?? null;
+      try {
+        const r = await sql<{ queue_name: string; queue_length: string | number; oldest_msg_age_sec: number | null }>`
+          select queue_name, queue_length, oldest_msg_age_sec from insight.queue_depths()`.execute(db);
+        const q = r.rows.find((x) => x.queue_name === 'q_insight');
+        const waiting = q ? Number(q.queue_length) : 0;
+        const age = q?.oldest_msg_age_sec ?? 0;
+        return new Date(Date.now() - (waiting > 0 ? age * 1000 : 0));
+      } catch {
+        // No access to the queue metrics (tests without the platform bootstrap): the last applied event.
+        const row = await tenantScope(db, tenantId).selectFrom('rm_state').select('last_event_at').executeTakeFirst();
+        return row?.last_event_at ?? null;
+      }
     },
   };
 }

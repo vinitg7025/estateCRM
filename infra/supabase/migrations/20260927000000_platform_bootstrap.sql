@@ -204,12 +204,12 @@ select pgmq.create('q_insight_exports_dlq') where not exists (select 1 from pgmq
 -- Queue wrappers: the only way service roles touch pgmq (data-hosting §3). ---------------------------------
 -- Owned by the bootstrap role (SECURITY DEFINER), executable only by that service's runtime role.
 
--- web: owns q_web (+ DLQs); sends to q_insight, q_journeys, q_web
+-- web: owns q_web (+ DLQs); sends to q_insight, q_intake, q_journeys, q_records, q_web
 create or replace function web.queue_send(p_queue text, p_msg jsonb, p_delay integer default 0) returns bigint
 language plpgsql security definer set search_path = '' as $$
 declare v_id bigint;
 begin
-  if not (p_queue = any (array['q_insight', 'q_journeys', 'q_web', 'q_web_dlq']::text[])) then
+  if not (p_queue = any (array['q_insight', 'q_intake', 'q_journeys', 'q_records', 'q_web', 'q_web_dlq']::text[])) then
     raise exception 'queue % is not a queue writable by web', p_queue using errcode = '42501';
   end if;
   select * into v_id from pgmq.send(p_queue, p_msg, p_delay);
@@ -464,12 +464,12 @@ grant execute on function journeys.queue_archive(text, bigint) to journeys_svc;
 revoke all on function journeys.queue_depths() from public, anon, authenticated;
 grant execute on function journeys.queue_depths() to journeys_svc;
 
--- crm-engine: owns q_crm_engine, q_crm_engine_rescore (+ DLQs); sends to q_insight, q_journeys, q_listings, q_web
+-- crm-engine: owns q_crm_engine, q_crm_engine_rescore (+ DLQs); sends to q_insight, q_journeys, q_listings, q_records, q_web
 create or replace function crm_engine.queue_send(p_queue text, p_msg jsonb, p_delay integer default 0) returns bigint
 language plpgsql security definer set search_path = '' as $$
 declare v_id bigint;
 begin
-  if not (p_queue = any (array['q_crm_engine', 'q_crm_engine_dlq', 'q_crm_engine_rescore', 'q_crm_engine_rescore_dlq', 'q_insight', 'q_journeys', 'q_listings', 'q_web']::text[])) then
+  if not (p_queue = any (array['q_crm_engine', 'q_crm_engine_dlq', 'q_crm_engine_rescore', 'q_crm_engine_rescore_dlq', 'q_insight', 'q_journeys', 'q_listings', 'q_records', 'q_web']::text[])) then
     raise exception 'queue % is not a queue writable by crm-engine', p_queue using errcode = '42501';
   end if;
   select * into v_id from pgmq.send(p_queue, p_msg, p_delay);

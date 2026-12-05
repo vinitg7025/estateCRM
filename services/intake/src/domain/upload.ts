@@ -119,13 +119,14 @@ export function checkFileType(fileName: string, contentType: string): void {
   }
 }
 
-/** Pilot policy (§4.9): anonymise defaults to true and cannot be turned off until the paid-plan gate. */
-export function resolveAnonymise(requested: boolean | undefined, pilotMode: boolean): boolean {
-  if (!pilotMode) return requested ?? false;
-  if (requested === false) {
-    throw new IntakeError('anonymise-required', 'the pilot accepts anonymised or sample data only (CR-005)');
-  }
-  return true;
+/**
+ * Anonymise switch (CR-014 step 1): defaults to the tenant's Pilot mode; only an Admin may set it against the setting.
+ * (Replaces the CR-005 rule that refused anonymise=false in the pilot: the owner now controls it in Settings.)
+ */
+export function resolveAnonymise(requested: boolean | undefined, tenantPilotMode: boolean, isAdmin: boolean): boolean {
+  if (requested === undefined || requested === tenantPilotMode) return tenantPilotMode;
+  if (!isAdmin) throw new IntakeError('forbidden', 'only an Admin may change anonymise against the Pilot mode setting');
+  return requested;
 }
 
 /** Uploader, Admin and Manager may change or cancel an upload (§9 row-level re-checks). */

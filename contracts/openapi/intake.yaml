@@ -22,8 +22,8 @@ paths:
       operationId: createUpload
       summary: Create an upload and get a signed storage URL
       tags: [Uploads]
-      description: Validates name, type and size (≤ 50 MB). Anonymise defaults to true in pilot mode (CR-006 Z-9); anonymise=false in
-        pilot → 409 anonymise-required.
+      description: Validates name, type and size (≤ 50 MB). anonymise and importCrmNotes are optional and default from the tenant
+        settings (CR-014 step 1, Pilot mode and Keep crm_notes); the upload form no longer shows them.
       security:
       - staffViaWeb: []
       parameters:
@@ -144,8 +144,8 @@ paths:
       operationId: patchUpload
       summary: Change pre-start options (anonymise switch, source detail, sheet)
       tags: [Uploads]
-      description: Only the uploader, Admin or Manager. 409 upload-not-editable after start; 409 anonymise-required when turning anonymise
-        off in pilot mode.
+      description: Only the uploader, Admin or Manager. 409 upload-not-editable after start. Changing anonymise or importCrmNotes
+        needs Admin (CR-014 step 1).
       security:
       - staffViaWeb: []
       parameters:
@@ -886,6 +886,41 @@ paths:
       x-idempotency: Stateless and side-effect free; Idempotency-Key not required (nothing is stored).
       x-emits: []
       x-paginated: false
+  /v1/notes/parse:
+    post:
+      operationId: parseCallNote
+      summary: Read a call note and propose field values (CR-014 step 5, brief 8.2 block 4)
+      tags: [Parse]
+      description: Fixed rules only (S5-1; no model, nothing leaves the service). Reads price, rent, deposit, budget, area, BHK,
+        available from / move in (month names take their next occurrence; "ready", "immediate" → ready now), parking, floor,
+        furnishing, negotiable, owner or broker. Words it cannot place are left in the note. The text is never stored or
+        logged. The caller shows each proposal with Keep or Undo; nothing is saved here.
+      security:
+      - staffViaWeb: []
+      parameters:
+      - {$ref: ./_common.yaml#/components/parameters/CorrelationId}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NoteParseRequest'}
+      responses:
+        '200':
+          description: Proposals (never stored)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NoteParseResult'}
+        '400': {$ref: ./_common.yaml#/components/responses/BadRequest}
+        '401': {$ref: ./_common.yaml#/components/responses/Unauthenticated}
+        '403': {$ref: ./_common.yaml#/components/responses/Forbidden}
+        '500': {$ref: ./_common.yaml#/components/responses/ServerError}
+        '429': {$ref: ./_common.yaml#/components/responses/TooMany}
+      x-roles: [Admin, Manager, Demand agent, Supply agent, Data operator]
+      x-rate-limit: 20 req/s per user, burst 40 (enforced at web, conventions §4)
+      x-timeout-ms: 2000
+      x-idempotency: Stateless and side-effect free; Idempotency-Key not required (nothing is stored).
+      x-emits: []
+      x-paginated: false
   /internal/v1/uploads/{uploadId}/rows:
     get:
       operationId: internalGetUploadRows
@@ -1304,9 +1339,9 @@ components:
         templateId:
           type: [string, 'null']
           format: uuid
-        anonymise: {type: boolean, description: Default true while the tenant is in pilot mode; false is refused with 409 anonymise-required
-            until the paid-plan gate.}
-        importCrmNotes: {type: boolean, default: false}
+        anonymise: {type: boolean, description: 'Optional; defaults to the tenant Pilot mode (CR-014 step 1). Only Admin may set it against
+            the setting.'}
+        importCrmNotes: {type: boolean, description: 'Optional; defaults to the tenant setting Keep crm_notes as notes (CR-014 step 1)'}
       required: [fileName, contentType, sizeBytes, sourceType]
       additionalProperties: false
     UploadCreated:
@@ -1335,7 +1370,8 @@ components:
           additionalProperties:
             type: [string, 'null']
             enum: [route_to, needs_review, review_reason, record_id, parent_record_id, split_index, record_scope, deal_type, market,
-              segment, property_type, property_detail, building_name, floor, crm_notes, land_use, side, side_evidence, sale_mode, deadline_date, tenancy_status, tenure,
+              segment, property_type, property_detail, building_name, floor, groups_seen, senders_seen, source_time, floor_number, floor_band,
+              parking_count, mandate, is_forwarded, crm_notes, land_use, side, side_evidence, sale_mode, deadline_date, tenancy_status, tenure,
               agreement_form, is_jodi, possession_status, possession_date, furnishing, sector, includes_property, business_description,
               participant_role, signal_type, project_name, developer_name, bhk_min, bhk_max, features, locality, city, state, landmark,
               location_text, area_sqft_min, area_sqft_max, area_basis, land_area_value, land_area_unit, land_area_sqft, area_text, price_text,
@@ -1492,7 +1528,8 @@ components:
           additionalProperties:
             type: [string, 'null']
             enum: [route_to, needs_review, review_reason, record_id, parent_record_id, split_index, record_scope, deal_type, market,
-              segment, property_type, property_detail, building_name, floor, crm_notes, land_use, side, side_evidence, sale_mode, deadline_date, tenancy_status, tenure,
+              segment, property_type, property_detail, building_name, floor, groups_seen, senders_seen, source_time, floor_number, floor_band,
+              parking_count, mandate, is_forwarded, crm_notes, land_use, side, side_evidence, sale_mode, deadline_date, tenancy_status, tenure,
               agreement_form, is_jodi, possession_status, possession_date, furnishing, sector, includes_property, business_description,
               participant_role, signal_type, project_name, developer_name, bhk_min, bhk_max, features, locality, city, state, landmark,
               location_text, area_sqft_min, area_sqft_max, area_basis, land_area_value, land_area_unit, land_area_sqft, area_text, price_text,
@@ -1621,6 +1658,45 @@ components:
               id: {type: string, format: uuid}
               code: {type: string}
       required: [resolved, failed]
+    NoteParseRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        text: {type: string, minLength: 1, maxLength: 2000}
+        subjectType:
+          type: string
+          enum: [offer, demand]
+        dealType:
+          type: [string, 'null']
+          x-vocabulary: deal_type
+          description: The record's deal type; a lease or rent deal reads a bare amount as monthly rent
+        today:
+          type: [string, 'null']
+          format: date
+          description: Reference date for month names (default today, IST)
+      required: [text, subjectType]
+    NoteParseField:
+      type: object
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+          enum: [salePriceInr, rentMonthlyInr, depositInr, budgetInrMin, budgetInrMax, areaSqft, bhk, availableFrom, readyNow, moveInBy,
+            parking, floor, totalFloors, furnishing, negotiable, ownerBroker]
+        value:
+          type: [string, number, boolean]
+        display: {type: string, maxLength: 80, description: 'As shown, e.g. "3.2 Cr", "January 2027", "1"'}
+        matched: {type: string, maxLength: 200, description: The words of the note that gave this value}
+      required: [key, value, display, matched]
+    NoteParseResult:
+      type: object
+      additionalProperties: false
+      properties:
+        fields:
+          type: array
+          maxItems: 20
+          items: {$ref: '#/components/schemas/NoteParseField'}
+      required: [fields]
     ParseRequest:
       type: object
       properties:
@@ -1976,6 +2052,31 @@ components:
         photoUrls:
           type: array
           items: {type: string, format: uri}
+        sideSource:
+          type: [string, 'null']
+          enum: [File, Rule, null]
+          description: CR-014 step 2 - File = the file's side column; Rule = brief 15.1 text rules; null = unknown (Unsure)
+        tags:
+          type: array
+          items:
+            type: string
+            enum: [Starting price, Auction, Tenanted, Under construction, Mandate, Broker advert, Sea view, Vastu, Parking]
+          description: CR-014 step 2 (brief 15.7, 15.8, 16.1)
+        flags:
+          type: array
+          items:
+            type: string
+            enum: [low_confidence, phone_incomplete, price_truncated, price_uncertain, location_unclear, deal_conflict]
+          description: CR-014 step 2 row flags shown as the Inbox Flag
+        otherOpportunity:
+          type: boolean
+          description: CR-014 step 2 (brief 13.2) - JV, Equity, Partnership, e-auction or business row
+        localities:
+          type: array
+          items: {type: string}
+          description: CR-014 step 2 (brief 15.5) - every locality the ad names, cleaned; the first is the primary
+        parkingCount:
+          type: [integer, 'null']
         anonymised: {type: boolean}
       required: [rowId, rowNo, externalSource, externalRef, contentHash, needsReview, sourceType, captureMode, anonymised]
       description: One normalised row in the Appendix C field set (camelCase). lead_status and follow_up_date are never included (CR-006

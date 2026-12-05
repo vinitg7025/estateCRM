@@ -1,5 +1,8 @@
 // Composition root (CLAUDE.md §3.1): the only place concrete adapters are created. One runtime per server instance,
 // shared by the route handlers, the proxy and server-rendered pages.
+import { randomUUID } from 'node:crypto';
+import { Settings } from './application/settings';
+import { DbSettingsStore } from './adapters/db/settings';
 import 'server-only';
 import { createDb } from '@11e/db';
 import { observe, setupTelemetry } from '@11e/observability';
@@ -43,6 +46,8 @@ export interface Runtime {
   svc: WebService;
   keyring: Keyring;
   environment: EnvironmentInfo;
+  /** Tenant settings (CR-014 step 1): Pilot mode drives the pilot notice on server-rendered pages too. */
+  settings?: Settings;
   /** Entry point for every API route handler (own endpoints, gateway, internal, health, JWKS). */
   handle(req: Request): Promise<Response>;
 }
@@ -142,7 +147,10 @@ export function createRuntime(env: NodeJS.ProcessEnv = process.env): Runtime {
       return { processed: 1 };
     },
   };
+  // CR-014 step 1: Pilot mode defaults ON only in the pilot environment (owner decision S1-1).
+  const settings = new Settings(new DbSettingsStore(db), config.environment === 'pilot', randomUUID, clock.now);
   const svc = buildApi({
+    settings,
     users: userAdmin,
     audit,
     platform: { db, obs, audit, jobs },
@@ -167,6 +175,7 @@ export function createRuntime(env: NodeJS.ProcessEnv = process.env): Runtime {
     svc,
     keyring,
     environment,
+    settings,
     handle: async (req) => svc.app.fetch(withCorrelationId(req)),
   };
 }

@@ -187,6 +187,8 @@ export const SQFT_PER_UNIT: { readonly [U in LandAreaUnit]: number } = {
   sqyd: 9,
   gunta: 1089,
   bigha: 27000,
+  // CR-014 step 2: vocabulary v0.6.1 added the hectare (107,639 sq ft); the generator does not draw it
+  hectare: 107639,
 };
 
 export const TIMES_SEEN_WEIGHTS: Weighted<number> = [

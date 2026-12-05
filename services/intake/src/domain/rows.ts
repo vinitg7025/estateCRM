@@ -1,5 +1,6 @@
 // Row normalisation (LLD §4.4 strict validation, §4.7 mapping translation + rules): one sheet row → the IntakeRow
 // fields, row errors / warnings, review reasons, and whether the model should look at the leftovers.
+import { enrichRow } from './enrich.js';
 import {
   RECORD_SCOPE_RULES,
   isValidValue,
@@ -283,6 +284,7 @@ function finishCommon(
     sqyd: 9,
     gunta: 1_089,
     bigha: 27_000,
+    hectare: 107_639,
   };
   if (
     fields['landAreaSqft'] === null &&
@@ -315,6 +317,16 @@ function setClassification(f: Record<string, unknown>, c: Classification): void 
 // ---- strict mode -------------------------------------------------------------------------------------------------
 
 /** LLD §4.4 (R-11): controlled values in the list, cross-field rules, types, ranges; any error rejects the row. */
+/**
+ * CR-014 step 2 rule S2-2, applied to desk scopes (master file of 2026-12-04): a side written as "None" means no side.
+ * Property rows keep "None" (they become Unsure, as before); Business, Capital, Equipment and the other desk scopes
+ * take it as blank instead of rejecting the row.
+ */
+function sideCell(side: string | null, scope: string | null): string | null {
+  if (side && /^none$/i.test(side.trim()) && scope && !/^property$/i.test(scope.trim())) return null;
+  return side;
+}
+
 export function normaliseStrict(
   get: (f: TargetField) => string | null,
   options: NormaliseOptions,
@@ -358,7 +370,7 @@ export function normaliseStrict(
     segment: get('segment'),
     propertyType: get('property_type'),
     landUse: get('land_use'),
-    side: get('side'),
+    side: sideCell(get('side'), get('record_scope')),
   });
   if (result.ok) {
     setClassification(fields, {
@@ -387,6 +399,14 @@ export function normaliseStrict(
   const crmNote = finishCommon(fields, options, get);
   fields['reviewReason'] = reviewText;
   const extractorNeedsReview = flag.ok && flag.value === true;
+  // CR-014 step 2: side source, tags, flags, localities, Other opportunities, blank prices from the text.
+  enrichRow(fields, {
+    strict: true,
+    fileSide: !!cell.text(get('side')) && cell.text(get('side'))!.toLowerCase() !== 'none',
+    fileSideDefaulted: /side defaulted/i.test(reviewText ?? ''),
+    get: (n) => get(n as TargetField),
+  });
+  if (fields['floor'] == null && cell.text(get('floor_number'))) fields['floor'] = cell.text(get('floor_number'));
   if (extractorNeedsReview) {
     const fromText = extractorReasons(reviewText);
     reasons.push(
@@ -519,6 +539,20 @@ export function normaliseMapping(
     reasons.push(
       ...(fromText.length ? fromText : [{ code: 'other' as const, detail: 'extractor_flag' as const }]),
     );
+  }
+  // CR-014 step 2: side by the brief's text rules when the file has no side, plus tags, flags, localities, scope.
+  const fileSide = !!cell.text(get('side')) && cell.text(get('side'))!.toLowerCase() !== 'none';
+  const sideBefore = fields['side'];
+  enrichRow(fields, { strict: false, fileSide, fileSideDefaulted: /side defaulted/i.test(reviewText ?? ''), get: (n) => get(n as TargetField) });
+  if (fileSide) fields['sideSource'] = 'File';
+  // No side column: the extractor's "side defaulted" note refers to a side this file does not carry; the text rule
+  // decided instead (brief §15.1 steps 3 to 5, T7).
+  if (!fileSide && fields['sideSource'] === 'Rule' && fields['side']) {
+    for (let i = reasons.length - 1; i >= 0; i--) if (reasons[i]!.code === 'side_defaulted') reasons.splice(i, 1);
+  }
+  if (!sideBefore && fields['side']) {
+    for (let i = reasons.length - 1; i >= 0; i--) if (reasons[i]!.code === 'side_unclear') reasons.splice(i, 1);
+    c.side = fields['side'] as typeof c.side;
   }
   const recordId = cell.text(get('record_id'));
   const externalId = cell.text(get('external_id'));

@@ -1,5 +1,6 @@
 // Supply records (REC-03): properties with 1–4 offers (one per deal type), property-level dedup (US-07),
 // offers (US-13), record axis, photo selection, second sources and price gaps (A-39).
+import { SUPPLY_CORE, coreMarks } from '../domain/completeness.js';
 import { normalisePhone } from '../domain/phone.js';
 import { askingPrice, floorBand, possessionDateStart } from '../domain/property.js';
 import { rankProperties } from '../domain/dedup.js';
@@ -43,18 +44,26 @@ export async function deriveProperty(
   if (micromarketId && !tree.byId(micromarketId)) {
     throw new RecordsError('validation-failed', 'unknown micromarket', { errors: [{ field: 'micromarketId', code: 'not-found' }] });
   }
-  if (!options.micromarketGiven && row.locality) micromarketId = tree.resolve(row.locality)?.id ?? null;
+  let locality = row.locality;
+  if (!options.micromarketGiven && row.locality) {
+    const hit = tree.resolve(row.locality);
+    micromarketId = hit?.id ?? null;
+    // Brief §15.5 (CR-014 step 2, T25): a typed variant ("Khar (W)") that matches a place by name or alias shows the
+    // clean name; text that matches nothing is kept as typed.
+    if (hit?.name && hit.level !== 'zone') locality = hit.name;
+  }
   const node = micromarketId ? tree.byId(micromarketId) : undefined;
   const verdict = launchAreaVerdict(
     { city: row.city, sourceEdition: options.sourceEdition ?? null, resolvedInLaunchArea: node?.in_launch_area },
     cities,
   );
   const bNorm = buildingNorm(row.building_name);
-  const localityNorm = norm(row.locality);
+  const localityNorm = norm(locality);
   const place = micromarketId ?? localityNorm ?? norm(row.city) ?? '';
   return {
     row: {
       ...row,
+      locality,
       locality_norm: localityNorm,
       city_norm: norm(row.city),
       micromarket_id: micromarketId,
@@ -69,6 +78,7 @@ export async function deriveProperty(
 
 export function emptyProperty(app: App, tx: Tx, code: string): PropertyRow {
   return {
+    extra_localities: [],
     id: app.ids.next(),
     tenant_id: tx.tenantId,
     code,
@@ -93,6 +103,8 @@ export function emptyProperty(app: App, tx: Tx, code: string): PropertyRow {
     parking: null,
     building_key: null,
     total_floors: null,
+    facing: null,
+    building_age_years: null,
     area_sqft_min: null,
     area_sqft_max: null,
     area_basis: null,
@@ -120,6 +132,17 @@ export function emptyProperty(app: App, tx: Tx, code: string): PropertyRow {
 
 export function emptyOffer(app: App, tx: Tx, code: string, propertyId: string, dealType: string): OfferRow {
   return {
+    side_source: null,
+    tags: [],
+    row_flags: [],
+    in_scope: true,
+    completeness: 0,
+    unknown_fields: [],
+    source_unwilling: false,
+    listable: null,
+    with_details_allowed: null,
+    list_block_reason: null,
+    listability_version: 0,
     id: app.ids.next(),
     tenant_id: tx.tenantId,
     code,
@@ -464,6 +487,7 @@ export async function patchOffer(app: App, actor: Actor, idOrCode: string, patch
     offerRanges({ ...offerPriceView(offer), ...patch }, '');
     const vocab = await vocabularyOf(app, tx);
     const mapped = mapFields(patch, OFFER_FIELDS, vocab);
+    if (Array.isArray(mapped['unknown_fields'])) mapped['unknown_fields'] = coreMarks(mapped['unknown_fields'], SUPPLY_CORE);
     assertOfferDealType(offer.deal_type, mapped['market'] !== undefined ? mapped['market'] : offer.market, '');
     if (mapped['possession_date'] !== undefined) mapped['possession_date_start'] = possessionDateStart(mapped['possession_date'] as string | null);
     const changed = changedColumns(offer as unknown as Dto, mapped);
@@ -472,7 +496,7 @@ export async function patchOffer(app: App, actor: Actor, idOrCode: string, patch
       ...(mapped as Partial<OfferRow>),
       staff_edited_fields: mergeEdited(offer.staff_edited_fields, changed.filter((c) => c !== 'possession_date_start')),
     });
-    await emitPriceChanged(tx, offer, 'edit');
+    await emitPriceChanged(tx, offer, 'edit', actor.userId);
     await bumpOffersUpdated(tx, [offer.id]);
     return offer.id;
   });

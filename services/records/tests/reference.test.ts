@@ -14,15 +14,15 @@ beforeAll(async () => {
 afterAll(() => h.close());
 
 describe('vocabulary', () => {
-  it('activates v0.6 once per tenant and publishes vocabulary.released.v1', async () => {
+  it('activates the shipped release once per tenant and publishes vocabulary.released.v1', async () => {
     const t = newTenant();
     const first = await activateVocabulary(h.appCtx, systemActor(t, 'test'));
-    expect(first.activated).toBe('v0.6');
+    expect(first.activated).toBe('v0.6.1');
     const again = await activateVocabulary(h.appCtx, systemActor(t, 'test'));
     expect(again.activated).toBeNull();
     const events = await h.events(t, 'vocabulary.released.v1');
     expect(events).toHaveLength(1);
-    expect(events[0]?.data).toEqual({ version: 'v0.6', checksum: releaseChecksum(releaseContent()) });
+    expect(events[0]?.data).toEqual({ version: 'v0.6.1', checksum: releaseChecksum(releaseContent()) });
   });
 
   it('GET /v1/vocabulary returns the active release (lazy bootstrap), ETag and 304', async () => {
@@ -30,7 +30,7 @@ describe('vocabulary', () => {
     const headers = await h.staff(t, 'Supply agent');
     const r = await h.call('GET', '/v1/vocabulary', headers);
     expect(r.status).toBe(200);
-    expect(r.body['version']).toBe('v0.6');
+    expect(r.body['version']).toBe('v0.6.1');
     expect(r.body['status']).toBe('active');
     expect((r.body['fields'] as Record<string, unknown>)['deal_type']).toBeTruthy();
     const etag = r.headers.get('etag') ?? '';
@@ -45,7 +45,7 @@ describe('vocabulary', () => {
     expect(r.status).toBe(200);
     const list = await h.call('GET', '/v1/vocabulary/versions', await h.staff(t));
     expect(list.status).toBe(200);
-    expect(list.body.items?.map((i) => i['version'])).toEqual(['v0.6']);
+    expect(list.body.items?.map((i) => i['version'])).toEqual(['v0.6.1']);
   });
 
   it('the job endpoint activates for configured tenants', async () => {

@@ -43,7 +43,7 @@ async function demands(count: number, micromarket: string, dealType: string, bud
 }
 const items = (subjectId: string) =>
   h.rows<{ section: string; reason: string; rank_score: number; rank_factors: Record<string, number> }>(
-    sql`select * from queue_items where tenant_id = ${h.tenantId} and subject_id = ${subjectId} and status = 'open'`,
+    sql`select * from queue_items where tenant_id = ${h.tenantId} and subject_id = ${subjectId} and status = 'open' and reason <> 'call_back'`,
   );
 const journey = async (id: string) => (await (await h.as(supply, 'Supply agent')).get(`/v1/offers/${id}/journey`)).body;
 

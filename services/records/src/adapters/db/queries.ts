@@ -7,6 +7,8 @@ import type {
   DeskItemRow,
   EnquiryRow,
   MarketDataRow,
+  PriceHistoryRow,
+  InboxMatchRow,
   MergeCandidateRow,
   MergeRow,
   MicromarketRow,
@@ -51,6 +53,8 @@ import type {
 } from '../../application/queries.js';
 import { buildingNorm as normBuilding, norm } from '../../domain/text.js';
 import { SCHEMA } from '../../config.js';
+import { inboxContacts, inboxTiles, listInbox } from './inbox.js';
+import type { InboxFilter, InboxSort } from '../../application/inbox-model.js';
 import type { RecordsDb } from './schema.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic joins/aliases on a loosely typed builder
@@ -104,6 +108,29 @@ export class KyselyQueries implements Queries {
     return (await q.limit(5000).execute()) as T[];
   }
 
+  /** People among `ids` with at least one phone, WhatsApp or email. */
+  async #reachable(ids: readonly string[]): Promise<Set<string>> {
+    const [phones, emails] = await Promise.all([
+      this.#in<{ person_id: string }>('person_phones', 'person_id', ids),
+      this.#in<{ person_id: string }>('person_emails', 'person_id', ids),
+    ]);
+    return new Set([...phones, ...emails].map((r) => r.person_id));
+  }
+
+  // --- Inbox (CR-014 step 1) ------------------------------------------------------------------------------------
+
+  listInbox(now: Date, filter: InboxFilter, sort: InboxSort, page: { offset: number; limit: number }) {
+    return listInbox(this.#db as never, this.#t, now, filter, sort, page);
+  }
+
+  inboxTiles(now: Date, matchesSeenAt: Date) {
+    return inboxTiles(this.#db as never, this.#t, now, matchesSeenAt);
+  }
+
+  inboxContacts(personIds: readonly string[]) {
+    return inboxContacts(this.#db as never, this.#t, personIds);
+  }
+
   // --- views ---------------------------------------------------------------------------------------------------
 
   async micromarketRefs(ids: readonly string[]): Promise<MicromarketRef[]> {
@@ -123,16 +150,20 @@ export class KyselyQueries implements Queries {
     if (!ids.length) return [];
     const offers = byIdOrder(ids, await this.#in<OfferRow>('offers', 'id', ids));
     const propertyIds = offers.map((o) => o.property_id);
-    const [properties, photos, parties, projects, demands, ingested] = await Promise.all([
+    const [properties, photos, parties, projects, demands, ingested, ads] = await Promise.all([
       this.#in<PropertyRow>('properties', 'id', propertyIds),
-      this.#in<{ offer_id: string; photo_id: string; sort: number }>('offer_photos', 'offer_id', ids, (q) =>
-        q.orderBy('sort').orderBy('photo_id'),
+      // CR-014 step 4 (§32.6): photos belong to the property; every offer shows the same visible photos, cover first
+      this.#in<PhotoRow>('photos', 'property_id', propertyIds, (q) =>
+        q.where('photos.status', '=', 'ready').where('photos.hidden_at', 'is', null).orderBy('sort').orderBy('created_at').orderBy('id'),
       ),
       this.#in<{ subject_id: string; person_id: string }>('record_parties', 'subject_id', [...ids, ...propertyIds]),
       this.#in<ProjectRow>('projects', 'id', offers.map((o) => o.project_id)),
       this.#in<DemandRow>('demands', 'id', offers.map((o) => o.sourced_for_demand_id)),
       this.#in<{ id: string; external_ref: string }>('ingested_records', 'id', offers.map((o) => o.ingested_record_id)),
+      this.#in<{ id: string; extraction_confidence: number | null; source_name: string | null }>('source_ads', 'id', offers.map((o) => o.source_ad_id)),
     ]);
+    const confidence = new Map(ads.map((a) => [a.id, a.extraction_confidence === null ? null : Number(a.extraction_confidence)]));
+    const sourceNames = new Map(ads.map((a) => [a.id, a.source_name]));
     const props = new Map(properties.map((p) => [p.id, p]));
     const mms = new Map(
       (await this.micromarketRefs(properties.map((p) => p.micromarket_id).filter((x): x is string => !!x))).map((m) => [m.id, m]),
@@ -140,6 +171,8 @@ export class KyselyQueries implements Queries {
     const projectMap = new Map(projects.map((p) => [p.id, p]));
     const demandCodes = new Map(demands.map((d) => [d.id, d.code]));
     const refs = new Map(ingested.map((i) => [i.id, i.external_ref]));
+    const reachable = await this.#reachable(parties.map((p) => p.person_id));
+    const heads = await this.#personHeads(parties.map((p) => p.person_id));
     return offers.flatMap((o) => {
       const property = props.get(o.property_id);
       if (!property) return [];
@@ -152,11 +185,17 @@ export class KyselyQueries implements Queries {
           offer: o,
           property,
           micromarket: property.micromarket_id ? (mms.get(property.micromarket_id) ?? null) : null,
-          photoIds: photos.filter((p) => p.offer_id === o.id).map((p) => p.photo_id),
+          photoIds: photos.filter((p) => p.property_id === o.property_id).map((p) => p.id),
+          checkedPhotoIds: photos.filter((p) => p.property_id === o.property_id && p.checked_at !== null).map((p) => p.id),
+          extractionConfidence: o.source_ad_id ? (confidence.get(o.source_ad_id) ?? null) : null,
           contactPersonIds: contact,
+          hasContact: contact.some((id) => reachable.has(id)),
           project: project ? { code: project.code, latestPriceSheetDate: project.latest_price_sheet_date } : null,
           sourcedForDemandCode: o.sourced_for_demand_id ? (demandCodes.get(o.sourced_for_demand_id) ?? null) : null,
           externalRef: o.ingested_record_id ? (refs.get(o.ingested_record_id) ?? null) : null,
+          contactName: contact.map((id) => heads.get(id)?.name).find((n) => !!n) ?? null,
+          partyType: contact.map((id) => heads.get(id)?.party_type).find((t) => !!t && t !== 'Unknown') ?? null,
+          sourceName: o.source_ad_id ? (sourceNames.get(o.source_ad_id) ?? null) : null,
         },
       ];
     });
@@ -209,7 +248,13 @@ export class KyselyQueries implements Queries {
       q.where('record_parties.subject_type', '=', 'demand'),
     );
     const people = await this.#personHeads(demands.map((d) => d.person_id).filter((x): x is string => !!x));
+    const ads = await this.#in<{ id: string; source_name: string | null }>('source_ads', 'id', demands.map((d) => d.source_ad_id));
+    const sourceNames = new Map(ads.map((a) => [a.id, a.source_name]));
     const mms = new Map((await this.micromarketRefs(demands.flatMap((d) => d.micromarket_ids))).map((m) => [m.id, m]));
+    const reachable = await this.#reachable([
+      ...parties.map((p) => p.person_id),
+      ...demands.map((d) => d.person_id).filter((x): x is string => !!x),
+    ]);
     return demands.map((demand) => {
       const person = demand.person_id ? people.get(demand.person_id) : undefined;
       const contacts = new Set(parties.filter((p) => p.subject_id === demand.id).map((p) => p.person_id));
@@ -219,6 +264,9 @@ export class KyselyQueries implements Queries {
         person: person ? { code: person.code, initials: person.name_initials } : null,
         micromarkets: demand.micromarket_ids.map((id) => mms.get(id)).filter((m): m is MicromarketRef => !!m),
         contactPersonIds: [...contacts],
+        hasContact: [...contacts].some((id) => reachable.has(id)),
+        personName: person?.name ?? null,
+        sourceName: demand.source_ad_id ? (sourceNames.get(demand.source_ad_id) ?? null) : null,
       };
     });
   }
@@ -515,9 +563,9 @@ export class KyselyQueries implements Queries {
   }
 
   async listPhotos(propertyId: string, page: PageRequest): Promise<PhotoRow[]> {
-    let q = this.#from('photos').selectAll().where('property_id', '=', propertyId);
-    q = keyset(q, 'created_at', 'id', 'asc', page.after, 'timestamptz');
-    return (await order(q, 'created_at', 'id', 'asc').limit(page.limit).execute()) as PhotoRow[];
+    // CR-014 step 4: in the property's order (cover first); a property holds at most 20 photos, so one page
+    const q = this.#from('photos').selectAll().where('property_id', '=', propertyId).orderBy('sort').orderBy('created_at').orderBy('id');
+    return (await q.limit(Math.max(page.limit, 100)).execute()) as PhotoRow[];
   }
 
   async listPriceSheets(projectId: string, page: PageRequest): Promise<PriceSheetRow[]> {
@@ -599,6 +647,39 @@ export class KyselyQueries implements Queries {
     if (!f.includeVoided) q = q.where('voided_at', 'is', null);
     q = keyset(q, 'observed_on', 'id', 'desc', page.after, 'date');
     return (await order(q, 'observed_on', 'id', 'desc').limit(page.limit).execute()) as MarketDataRow[];
+  }
+
+  async listPriceHistory(offerId: string, page: PageRequest): Promise<PriceHistoryRow[]> {
+    let q = this.#from('offer_price_history').selectAll().where('offer_id', '=', offerId);
+    q = keyset(q, 'changed_at', 'id', 'desc', page.after, 'timestamptz');
+    return (await order(q, 'changed_at', 'id', 'desc').limit(page.limit).execute()) as PriceHistoryRow[];
+  }
+
+  async listMatchRows(
+    f: { status?: 'Suggested' | 'Confirmed' | undefined; bundle?: boolean | undefined; demandId?: string | undefined; offerId?: string | undefined },
+    page: { offset: number; limit: number },
+  ): Promise<InboxMatchRow[]> {
+    let q = this.#from('inbox_matches').selectAll().where('status', '=', 'open');
+    if (f.status) q = q.where('match_status', '=', f.status);
+    if (f.bundle !== undefined) q = q.where('is_bundle', '=', f.bundle);
+    if (f.demandId) q = q.where('demand_id', '=', f.demandId);
+    if (f.offerId) q = q.where(sql<boolean>`${f.offerId}::uuid = any (offer_ids)`);
+    return (await q
+      .orderBy(sql`score desc nulls last`)
+      .orderBy('suggested_at', 'desc')
+      .orderBy('id')
+      .offset(page.offset)
+      .limit(page.limit)
+      .execute()) as InboxMatchRow[];
+  }
+
+  async recentPriceChanges(offerId: string, since: Date): Promise<PriceHistoryRow[]> {
+    return (await this.#from('offer_price_history')
+      .selectAll()
+      .where('offer_id', '=', offerId)
+      .where('changed_at', '>=', since)
+      .limit(20)
+      .execute()) as PriceHistoryRow[];
   }
 
   // --- dedup and reference lookups -------------------------------------------------------------------------------

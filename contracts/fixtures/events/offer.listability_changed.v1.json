@@ -1,0 +1,19 @@
+{
+  "eventId": "7a60fef4-4aa9-420e-8825-2f270b8bcb33",
+  "eventType": "offer.listability_changed.v1",
+  "schemaVersion": 1,
+  "occurredAt": "2026-01-01T00:00:00.000Z",
+  "correlationId": "fixture-offer.listability_changed.v1",
+  "producer": "listings",
+  "tenantId": "00000000-0000-4000-8000-000000000001",
+  "aggregateType": "offer",
+  "aggregateId": "0d1e1c44-d428-4183-893e-4326929af4a3",
+  "aggregateVersion": 1,
+  "data": {
+    "offerId": "0908879f-9069-4c09-972f-ab8e3d553b0d",
+    "listable": false,
+    "withDetailsAllowed": false,
+    "reasonCode": "3WgS3kMOg",
+    "reason": "tPONGlujnl"
+  }
+}

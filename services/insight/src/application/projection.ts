@@ -60,6 +60,7 @@ const STREAM: Partial<Record<EventType, string>> = {
   'offer.commercial_status_changed.v1': 'offer.commercial',
   'demand.status_changed.v1': 'demand.status',
   'publication.changed.v1': 'publication',
+  'offer.listability_changed.v1': 'offer.listability',
   'queue.counts_changed.v1': 'queue.counts',
   'user.changed.v1': 'user',
 };
@@ -266,6 +267,13 @@ export const handlers: HandlerMap = {
     if (!(await fresh(s, e))) return;
     await saveOffer(s, e.data.offerId, { void_reason: e.data.reason });
   },
+  // CR-014 step 1: an Inbox side change or Not relevant reaches the read model through offer/demand voided and
+  // created events; this one only says the row's review item closed in intake, which the review counts do not track
+  // by external ref. Tenant settings (Pilot mode) do not change any dashboard number. Both are acknowledged.
+  'ingested_record.reclassified.v1': async () => undefined,
+  'tenant.settings_changed.v1': async () => undefined,
+  // CR-015: note counts are not reported yet; the event carries no text.
+  'note.added.v1': async () => undefined,
   'demand.created.v1': async (s, e) => {
     if (!(await fresh(s, e))) return;
     const before = await s.get('rm_demand', e.data.demandId);
@@ -809,9 +817,17 @@ export const handlers: HandlerMap = {
     if (d.subjectType === 'offer') {
       const after = await saveOffer(s, d.subjectId, { publication_level: d.to, public_id: d.publicId ?? null });
       if (d.to === 'Public' && d.from !== 'Public') await fact(s, e, 'offer_published_public', offerFactDims(after));
+      // CR-014 step 6 (brief 12, Listings): a listing taken down, with the reason
+      if ((d.from === 'Anonymous' || d.from === 'Public') && d.to === 'Private')
+        await fact(s, e, 'offer_taken_down', { ...offerFactDims(after), reason: d.reason ?? null });
     } else {
       await saveDemand(s, d.subjectId, { publication_level: d.to });
     }
+  },
+  // CR-014 step 6: Ready to list, for Source quality
+  'offer.listability_changed.v1': async (s, e) => {
+    if (!(await fresh(s, e, e.data.offerId))) return;
+    await saveOffer(s, e.data.offerId, { listable: e.data.listable });
   },
   'user.changed.v1': async (s, e) => {
     if (!(await fresh(s, e, e.data.userId))) return;

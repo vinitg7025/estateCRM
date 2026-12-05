@@ -6,7 +6,8 @@ import { isSection } from '../domain/queue.js';
 import type { Section } from '../domain/queue.js';
 import { notFoundErr } from '../application/errors.js';
 import { getCapacity, putCapacity, queueSummary, reassign, sectionPage, toCapacity, userKnown } from '../application/queues.js';
-import { encodeCursor } from '@11e/http';
+import { decodeCursor, encodeCursor } from '@11e/http';
+import { addToCallsList, callsListPage } from '../application/calls-list.js';
 import type { Http } from './http.js';
 
 function section(s: string): Section {
@@ -15,6 +16,25 @@ function section(s: string): Section {
 }
 
 export function registerQueueRoutes(svc: Service<operations>, http: Http): void {
+  // CR-014 step 1: the Calls list (ranked, no capacity) and Add to calls.
+  svc.op('getCallsList', async (c, { query }) => {
+    http.staff(c);
+    const limit = http.limit(query.limit);
+    const offset = decodeCursor<{ o?: number }>(query.cursor)?.o ?? 0;
+    if (!Number.isInteger(offset) || offset < 0 || offset > 100_000) throw new HttpError(400, 'validation-failed', { errors: [{ field: 'cursor', code: 'invalid-cursor' }] });
+    const queueOf = query.queueOf ?? 'everyone';
+    if (queueOf !== 'everyone' && !/^[0-9a-f-]{36}$/i.test(queueOf))
+      throw new HttpError(400, 'validation-failed', { errors: [{ field: 'queueOf', code: 'format', message: 'everyone or a user id' }] });
+    const r = await http.tx(c, (tx) => callsListPage(tx, queueOf, { offset, limit }));
+    const next = offset + r.items.length < r.total && r.items.length === limit ? encodeCursor({ o: offset + r.items.length }) : null;
+    return c.json({ items: r.items, nextCursor: next, callsDoneToday: r.callsDoneToday, callsLeft: r.callsLeft, generatedAt: r.generatedAt } as never);
+  });
+
+  svc.op('addToCallsList', async (c, { body }) => {
+    const p = http.staff(c);
+    return http.post(c, body, 200, (tx) => addToCallsList(tx, p, body.items));
+  });
+
   svc.op('getMyQueue', async (c) => {
     const p = http.staff(c);
     return c.json(await http.tx(c, (tx) => queueSummary(tx, p.userId, p.role)));

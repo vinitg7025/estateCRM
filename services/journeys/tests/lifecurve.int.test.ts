@@ -89,7 +89,12 @@ describe('offer projection and life curve', () => {
     h.clock.day('2026-04-02');
     await h.runJob('life-curve-nightly');
     expect(await curve(o.offerId)).toMatchObject({ stage: 'Expired', availability_unknown: true, next_change_on: null });
-    const stages = (await h.outbox('lifecycle.stage_changed.v1')).map((e) => `${e.payload.data['from']}→${e.payload.data['to']}`);
+    const events = await h.outbox('lifecycle.stage_changed.v1');
+    // B3/B4: the first stage is announced at creation (from "Created"); the one-time back fill may repeat it once.
+    expect(events.filter((e) => e.payload.data['from'] === 'Created')[0]?.payload.data).toMatchObject({ to: 'Fresh', day: 0 });
+    const stages = events
+      .filter((e) => e.payload.data['from'] !== 'Created')
+      .map((e) => `${e.payload.data['from']}→${e.payload.data['to']}`);
     expect(stages).toEqual(['Fresh→Ageing', 'Ageing→Stale', 'Stale→Expired']);
   });
 
@@ -162,7 +167,9 @@ describe('project configurations, Upcoming offers and demands', () => {
     expect(await curve(demandId)).toMatchObject({ stage: 'Paused', next_change_on: null });
     const exited = (await h.outbox('demand.exited.v1')).find((e) => e.aggregate_id === demandId);
     expect(exited?.payload.data).toMatchObject({ exit: 'Dormant', reason: 'life_curve_expired', revisitDate: '2026-09-30' });
-    const stages = (await h.outbox('lifecycle.stage_changed.v1')).filter((e) => e.aggregate_id === demandId).map((e) => e.payload.data['to']);
+    const stages = (await h.outbox('lifecycle.stage_changed.v1'))
+      .filter((e) => e.aggregate_id === demandId && e.payload.data['from'] !== 'Created')
+      .map((e) => e.payload.data['to']);
     // the job did not run on day 22, so the curve moves Ageing → Expired in one step
     expect(stages).toEqual(['Ageing', 'Expired', 'Paused']);
     expect((await items(demandId)).filter((i) => i.status === 'open')).toEqual([]);

@@ -287,7 +287,8 @@ describe('imported notes (record.note_imported.v1, CR-012)', () => {
       1,
     );
     await h.rows(
-      sql`update subject_notes set updated_at = now() - interval '25 months' where tenant_id = ${h.tenantId} and upload_id = ${up}`,
+      // 25 months before the harness clock (the purge counts from it), not before the real now
+      sql`update subject_notes set updated_at = ${h.clock.now()}::timestamptz - interval '25 months' where tenant_id = ${h.tenantId} and upload_id = ${up}`,
     );
     await h.runJob('retention-purge');
     expect(await notesOf(o.offerId)).toMatchObject([{ note: null, label: 'imported from upload UPL-0047' }]);

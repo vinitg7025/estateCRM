@@ -232,7 +232,16 @@ export interface LegacyTermsTable {
   created_at: Timestamp;
 }
 
+export interface TenantSettingsTable {
+  tenant_id: string;
+  pilot_mode: boolean;
+  keep_crm_notes: boolean;
+  source_version: number;
+  updated_at: ColumnType<Date, Date | string | undefined, Date | string>;
+}
+
 export interface IntakeDb extends OutboxDb {
+  tenant_settings: TenantSettingsTable;
   idempotency_keys: IdempotencyKeysTable;
   job_leases: JobLeasesTable;
   schema_migrations: { version: string; name: string; checksum: string; applied_at: Date };

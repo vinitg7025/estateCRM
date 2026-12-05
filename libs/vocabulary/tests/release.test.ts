@@ -20,8 +20,8 @@ const contract = (path: string): string =>
 
 describe('release v0.6 data (BRD §4.2, PRD Appendix C)', () => {
   it('version', () => {
-    expect(VOCABULARY_VERSION).toBe('0.6');
-    expect(VOCABULARY_RELEASE_ID).toBe('v0.6');
+    expect(VOCABULARY_VERSION).toBe('0.6.1');
+    expect(VOCABULARY_RELEASE_ID).toBe('v0.6.1');
   });
 
   it('property types per segment match the BRD counts and are unique across segments', () => {
@@ -93,7 +93,7 @@ describe('releaseContent (records.yaml VocabularyRelease shape)', () => {
   const content = releaseContent();
 
   it('carries version, every field, scopes, legacy terms and label rows', () => {
-    expect(content.version).toBe('v0.6');
+    expect(content.version).toBe('v0.6.1');
     expect(Object.keys(content.fields)).toEqual([...VOCABULARY_FIELDS]);
     for (const field of VOCABULARY_FIELDS) {
       expect(content.fields[field].values).toEqual(FIELDS[field].values);

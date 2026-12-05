@@ -6,6 +6,7 @@ import { EXPECTED_MIGRATION } from '../config.js';
 import type { AppDeps } from '../deps.js';
 import { registerInternalRoutes } from './http/internal.js';
 import { registerReviewRoutes } from './http/review.js';
+import { readCallNote } from '../application/call-note.js';
 import { parseFreeText } from '../application/parse.js';
 import { guard, staffActor } from './http/support.js';
 import { registerTemplateRoutes } from './http/templates.js';
@@ -24,8 +25,16 @@ export function registerRoutes(svc: Service<operations>, deps: AppDeps): void {
       return c.json(await parseFreeText(deps.app, actor.tenantId, body));
     }),
   );
+  // POST /v1/notes/parse (CR-014 step 5): fixed rules, nothing stored, the body is never logged
+  svc.op('parseCallNote', (c, { body }) =>
+    guard(async () => {
+      staffActor(c);
+      c.header('cache-control', 'no-store');
+      return c.json(readCallNote(body));
+    }),
+  );
   // health: libs/http serves /health/* before any operation route (same responses); registering the contract
-  // operations marks them implemented so svc.unimplemented() covers all 30 operations.
+  // operations marks them implemented so svc.unimplemented() covers every operation.
   svc.op('intakeHealthLive', (c) => c.json({ status: 'ok' }));
   svc.op('intakeHealthReady', async (c) => {
     const r = await checkDbReady(deps.db, EXPECTED_MIGRATION);

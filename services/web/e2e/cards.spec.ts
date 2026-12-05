@@ -13,9 +13,9 @@ async function cardFor(page: Page, kicker: string) {
 
 const CARDS: { role: E2eRole; say: string; kicker: string }[] = [
   { role: 'operator', say: '/upload', kicker: 'Upload' },
-  { role: 'operator', say: '/review', kicker: 'Review' },
+  // CR-014 step 6: /review opens the Review screen (Inbox table); the upload review card is its second tab
   { role: 'demand', say: '/add demand', kicker: 'Quick add' },
-  { role: 'supply', say: '/add supply', kicker: 'Add supply' },
+  { role: 'supply', say: '/add supply', kicker: 'Quick add' }, // CR-014 step 3: /add supply opens the one-page Quick add (brief §9.1)
   { role: 'demand', say: 'Qualify DEM-000127', kicker: 'Qualify' },
   { role: 'demand', say: 'matches for DEM-000127', kicker: 'Matches' },
   { role: 'supply', say: 'Called the owner about INV-00452, available now', kicker: 'Call outcome' },
@@ -27,7 +27,6 @@ const CARDS: { role: E2eRole; say: string; kicker: string }[] = [
   { role: 'supply', say: 'INV-00452 is gone', kicker: 'Close / retire offer' },
   { role: 'supply', say: 'Publish INV-00452', kicker: 'Publication' },
   { role: 'manager', say: '/exports', kicker: 'Exports' },
-  { role: 'manager', say: '/dashboard', kicker: 'Dashboard' },
 ];
 
 for (const c of CARDS) {
@@ -42,10 +41,12 @@ for (const c of CARDS) {
   });
 }
 
-const PANELS: { role: E2eRole; say: string; title: RegExp | string }[] = [
-  { role: 'supply', say: '/queue', title: 'My queue' },
-  { role: 'demand', say: '/queue', title: 'My queue' },
-  { role: 'manager', say: '/desks', title: 'Desks & Watchlist' },
+// CR-014 step 1: views open as screens in the main area (no side panel).
+const SCREENS: { role: E2eRole; say: string; title: RegExp | string }[] = [
+  { role: 'operator', say: '/review', title: 'Review' },
+  { role: 'supply', say: '/calls', title: 'Calls' },
+  { role: 'demand', say: '/calls', title: 'Calls' },
+  { role: 'manager', say: '/desks', title: 'Other opportunities' },
   { role: 'manager', say: '/dashboard', title: 'Dashboards' },
   { role: 'supply', say: 'open INV-00452', title: 'INV-00452' },
   { role: 'demand', say: 'open DEM-000127', title: 'DEM-000127' },
@@ -53,14 +54,15 @@ const PANELS: { role: E2eRole; say: string; title: RegExp | string }[] = [
   { role: 'supply', say: 'open PRJ-000005', title: 'PRJ-000005' },
 ];
 
-for (const p of PANELS) {
-  test(`panel ${String(p.title)} (${p.role}) renders, tabs work by keyboard, and it is accessible`, async ({ as }) => {
+for (const p of SCREENS) {
+  test(`screen ${String(p.title)} (${p.role}) opens in the main area, tabs work by keyboard, and it is accessible`, async ({ as }) => {
     const page = await as(p.role);
     await send(page, p.say);
-    const panel = page.locator('aside.panel');
-    await expect(panel.getByRole('heading', { name: p.title })).toBeVisible();
+    const main = page.locator('main');
+    await expect(main.getByText(p.title, { exact: true }).first()).toBeVisible();
+    await expect(page.locator('aside.panel')).toHaveCount(0);
     await page.waitForLoadState('networkidle');
-    const tabs = panel.getByRole('tab');
+    const tabs = main.getByRole('tab');
     if ((await tabs.count()) > 1) {
       await tabs.first().focus();
       await page.keyboard.press('ArrowRight');
@@ -75,8 +77,8 @@ test('settings: Admin sees every tab; each tab is accessible', async ({ as }) =>
   const page = await as('admin');
   await page.goto('/settings');
   const tabs = page.getByRole('tab');
-  await expect(tabs).toHaveCount(10);
-  for (let i = 0; i < 10; i++) {
+  await expect(tabs).toHaveCount(12);
+  for (let i = 0; i < 12; i++) {
     await tabs.nth(i).click();
     await page.waitForLoadState('networkidle');
     await expectAccessible(page);

@@ -51,26 +51,42 @@
       "108c22c2-b475-424b-a8be-49f9f1e121c5"
     ],
     "sourceType": "Digi",
-    "sourcedForDemandId": "82360e97-08a5-4911-b43a-3e8069992488",
-    "ownerUserId": "ee095fc3-de62-4614-b3c9-09674e5e5c8a",
+    "sourceName": "inyb3",
+    "sourcedForDemandId": "9708a591-1f43-4a3e-a069-992488ee095f",
+    "ownerUserId": "c3de6261-4c3c-4909-974e-5e5c8a6d001c",
     "contactPersonIds": [
-      "6d001cf9-9ff4-4af6-9902-628d2cb6d544",
-      "003d14f0-75f9-4fc0-b4e0-ac1d7e838766"
+      "f99ff4af-6690-4262-ad2c-b6d544003d14",
+      "f075f9fc-0d4e-40ac-8d7e-83876674a13a"
     ],
-    "buildingKey": "sNgnO",
-    "floorBand": "High",
-    "totalFloors": -482,
-    "parking": -132,
+    "hasContact": false,
+    "sideConfirmed": true,
+    "inScope": true,
+    "completeness": 9,
+    "readyToMatch": true,
+    "matchGap": "xL",
+    "advertiserType": "UrsMql2nc",
+    "confirmedByPerson": false,
+    "extractionConfidence": 366.38763500377536,
+    "sourceUnwilling": false,
+    "tags": [
+      "",
+      "WV4"
+    ],
+    "buildingKey": "HsV",
+    "floorBand": "Low",
+    "totalFloors": 147,
+    "parking": 205,
     "amenities": [
-      "jpxL2UrsM",
-      "l2"
+      "xbtDcPj1aM",
+      "dg0FW6U4"
     ],
-    "tenure": "c8",
-    "agreementForm": "0asWV4r",
-    "isJodi": false,
-    "priceSheetDate": "2009-10-02",
-    "lastSeenDate": "2017-08-30",
-    "publicDescriptionSource": "btDc",
-    "projectCode": "j1aMUdg"
+    "tenure": "4ywZEMvB",
+    "agreementForm": "Yd9VOqNgbR",
+    "isJodi": true,
+    "priceSheetDate": "2006-05-26",
+    "lastSeenDate": "2023-03-02",
+    "firstSeenDate": "2028-05-29",
+    "publicDescriptionSource": "dfM8",
+    "projectCode": "IwRFC9A1CM"
   }
 }

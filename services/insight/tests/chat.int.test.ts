@@ -145,6 +145,8 @@ describe('POST messages (SSE)', () => {
   });
 
   it('marks credits exhausted on 402, skips the model until hf-credit-reset clears it', async () => {
+    // the exhaustion window is stored on the clock but read against the database's now(): run on the real clock
+    clock.set(new Date());
     const me = await h.as(seeded.me, 'Manager');
     const conv = await newChat(me);
     hf.replies.set('Which Upcoming offers become available in the next 60 days?', { fail: 402 });

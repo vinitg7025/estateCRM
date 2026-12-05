@@ -118,6 +118,74 @@ t('REL-01',Q,'Paid-plan gate','Vercel Pro + Supabase Pro + PITR (Mumbai) + dedic
 t('REL-02',Q,'Production load test','k6 scenarios L1–L6 (1,000 rps listings, staff mix, 100k upload ≤ 30 min, 5M life curve, chat, 2 h soak) pass on production sizes',['REL-01','F-17'],'M')
 t('REL-03',Q,'Release','Alarms fired in a drill, restore drill ≤ 1 h, runbooks complete; results reported → `APPROVED: Release`',['REL-02'],'S')
 
+# ---------------- CR-014 step 1 (developer brief of 2026-11-29; approved 2026-12-03). Built after QA-01 on the pilot.
+C='CR-014 step 1'
+t('S1-01',C,'Step 1 requirements, design and contracts','PRD v0.8 §5.6, ADR-0009, records/journeys/web/intake contracts and 3 events (CR-014-step1.md part C); contracts lint and regenerate clean',[],'S')
+t('S1-02',C,'web: tenant settings, Pilot mode, Export log, access log','GET/PUT /v1/settings/tenant (Admin, If-Match) emits tenant.settings_changed.v1 + audit; /v1/me pilot follows it; Download Excel writes the Export log; record opens write record_viewed',['S1-01'],'M')
+t('S1-03',C,'records: side, contacts by Pilot mode, reveals deprecated','Person and Inbox contacts in full for staff unless Pilot mode; side Unsure/NotRelevant; hasContact in offer/demand facts',['S1-01'],'M')
+t('S1-04',C,'records: Inbox projection and API','GET /v1/inbox (15 columns, filters, default sort), /tiles, /bulk (side, Not relevant), consumers of match.* and tenant settings; tests',['S1-03'],'L')
+t('S1-05',C,'intake: upload defaults from Settings','anonymise / crm_notes default from the tenant settings copy; only Admin goes against them; ingested_record.reclassified.v1 closes the review item',['S1-01'],'S')
+t('S1-06',C,'journeys: Calls list','GET /v1/calls-list (ranks 1-8, reason, done/left, Queue of, contactless excluded) + POST /v1/calls-list/additions; tests',['S1-01'],'M')
+t('S1-07',C,'web: new shell','Inbox home, 12-item sidebar of screens, command bar with answer drawer, top bar per rule 6.5',['S1-02'],'M')
+t('S1-08',C,'web: Inbox screen','Tiles, filter chips, search, 15-column table, side badge menu, bulk bar with 10 s Undo, empty states (T1, T27, T28, T29)',['S1-04','S1-07'],'L')
+t('S1-09',C,'web: Calls and record screen','Calls list page; record screen in call and open mode (Missing now, Known details, 6 outcomes, Save and next, Add another, 5 tabs); Settings General + Export log tabs',['S1-06','S1-08'],'L')
+t('S1-10',C,'insight freshness, rejected rows, tests','Data as of = queue lag (B9); rejected rows list with download (B11); unit, integration and Playwright suites green',['S1-09'],'M')
+# ---------------- CR-014 step 2 (brief §13, §15.1, §15.5-15.8, §16; approved 2026-12-04). Local only until the owner tests pass.
+C='CR-014 step 2'
+t('S2-01',C,'Step 2 contracts, PRD delta and events','offer/demand facts gain sideConfirmed, inScope, tags; tenant settings and reclassified events; intake 97-column header; records Inbox bulk moveToScope (CR-014-step2.md part D); lint and regenerate clean',['S1-10'],'S')
+t('S2-02',C,'intake: 97 columns, side rules, parser, flags, 38-column layout','8 new optional columns; side by file then rule (§15.1) with sideSource; price and area text parser (§15.8); locality variants and Unclear (§15.5); row flags; built-in 38-column map (§16.1)',['S2-01'],'L')
+t('S2-03',C,'records: side source, Unsure records, scope, tags','side_source/tags/row_flags/in_scope (expand-only migration); Unsure property rows become records; Move to Mumbai scope; extra localities; Region and Business in the Inbox',['S2-01'],'L')
+t('S2-04',C,'crm-engine and listings: skip unconfirmed sides','No matches and no listing while sideConfirmed is false or the record is out of scope',['S2-01'],'S')
+t('S2-05',C,'journeys: categories, thresholds, Unsure ranking','Industrial and Land use the commercial lease, resale and new project clocks (§15.6); Unsure and out-of-scope rows stay out of Calls unless added by hand',['S2-01'],'M')
+t('S2-06',C,'web: Other opportunities, labels, flags','Other opportunities tab (Business, Region, Mark as Supply/Demand, Move to Mumbai scope, Download Excel) beside the desks; Resale / New project / Lease or Rent; tags Auction and Tenanted; flag hover text',['S2-03'],'M')
+t('S2-07',C,'Owner tests on the master file','Load crm_master.xlsx locally and report the number seen for T3 to T8 and T16 to T26',['S2-02','S2-03','S2-04','S2-05','S2-06'],'M')
+t('S2-08',C,'Step 2 docs','LLD deltas, STATUS, tasks',['S2-07'],'S')
+# ---------------- CR-015 (owner review of step 2; approved 2026-12-04)
+C='CR-015'
+t('C15-01',C,'records: original ad text','rawText/textVariants on SourceAd and Sighting, masked in Pilot mode; test',['S2-08'],'S')
+t('C15-02',C,'journeys: notes','migration 0009, GET/POST/PATCH/DELETE /v1/notes, note.added.v1, 24 h edit window; tests',['S2-08'],'M')
+t('C15-03',C,'web: Inbox and record screen','Seen in and Matches out of the Inbox, New matches tile out; Seen in in the header; Original ad block; Notes box; T27 updated',['C15-01','C15-02'],'M')
+# ---------------- CR-014 step 3 (brief §9, §14, §15.2, §15.3; approved 2026-12-04)
+C='CR-014 step 3'
+t('S3-01',C,'Step 3 contracts, PRD delta, events','completeness, readyToMatch, matchGap, advertiserType on facts; Offer/Demand/Person fields',['C15-03'],'S')
+t('S3-02',C,'records: score and fields','score stored on every write; Inbox Complete; unknown marks; buyer type, financing',['S3-01'],'M')
+t('S3-03',C,'records: repost rule, aliases, price gap','P4/P5 ahead of dedup; also known as; gap 3%',['S3-01'],'M')
+t('S3-04',C,'intake: splitter, sibling units, tags, flags','units of unsplit ads; T12 unit; Broker advert; several units; suppressed duplicate',['S3-01'],'L')
+t('S3-05',C,'crm-engine and journeys readiness','skip not ready to match; Calls ranks 4 and 5 by score',['S3-02'],'S')
+t('S3-06',C,'web: Quick add one page','§9.2, §9.3, §9.4, notes box',['S3-02'],'M')
+t('S3-07',C,'web: Complete column and record screen','bands, Unknown, demand fields, aliases, improved message',['S3-02'],'M')
+t('S3-08',C,'Reload master file, owner tests, docs','T9 to T15, T41 to T43',['S3-03','S3-04','S3-05','S3-06','S3-07'],'S')
+# ---------------- CR-014 step 4 (brief §11, §17, §32.6; approved 2026-12-04)
+C='CR-014 step 4'
+t('S4-01',C,'Step 4 contracts, PRD delta, events','listability event; facts for L1 to L9; switches; bulk; photo endpoints',['S3-08'],'S')
+t('S4-02',C,'listings: rules, text, switches, bulk, views','L1 to L9 reasons, RERA dropped, §17.4 text, Show price/photos, bulk, views',['S4-01'],'L')
+t('S4-03',C,'records: listability, Ready to list, L9 facts','event consumer, Inbox tile/filter/reason, confirmedByPerson, extractionConfidence',['S4-01'],'M')
+t('S4-04',C,'Photos: check, order, cover, undo, sharp','records photo actions; listings sharp renditions; limit 20',['S4-01'],'M')
+t('S4-05',C,'web: Inbox List button and bulk','T32, T33',['S4-03'],'S')
+t('S4-06',C,'web: Listings screen','§11.3',['S4-02'],'M')
+t('S4-07',C,'web: photo manager','§32.6',['S4-04'],'M')
+t('S4-08',C,'Owner tests on the master file','T30 to T34, T47 to T53, T129 to T133',['S4-05','S4-06','S4-07'],'S')
+t('S4-09',C,'Docs and tester guide','',['S4-08'],'S')
+
+t('S5-01',C,'Step 5 contracts, PRD delta, events','call outcomes price_changed and wrong_number; price history; notes parse; unwilling flag; facing, age; demand lists',['S4-09'],'S')
+t('S5-02',C,'journeys: outcomes, scheduling, Unreachable, reasons','call_back items, wrong number not an attempt, unwilling keeps status, demand Unreachable leaves Calls, reason texts',['S5-01'],'M')
+t('S5-03',C,'records: price history, unwilling, phones, fields','offer_price_history, sourceUnwilling, add phone, facing, building age, area units, S5-9 lists + migration',['S5-01'],'M')
+t('S5-04',C,'intake: notes parse endpoint','POST /v1/notes/parse by rules (T38 sentence plus 30 varied)',['S5-01'],'M')
+t('S5-05',C,'listings and crm-engine: unwilling, sold notices, review','source_unwilling reason, matched-demand notices, price_above_budget Review',['S5-02','S5-03'],'S')
+t('S5-06',C,'web: call screen','live Complete bar, price/area/Ready now inputs, notes box Keep/Undo, outcome prompts, Save and next',['S5-02','S5-03','S5-04'],'L')
+t('S5-07',C,'Owner tests on the master file','T35 to T40',['S5-05','S5-06'],'S')
+t('S5-08',C,'Docs and tester guide','',['S5-07'],'S')
+
+t('S6-01',C,'Step 6 contracts, PRD delta, events','GET /v1/matches, overview dashboard, review filter and bulk, sourceName facts',['S5-08'],'S')
+t('S6-02',C,'crm-engine: weights 40/40/10/10 and rescore','weights default, furnishing and BHK at 0, one full rescore',['S6-01'],'S')
+t('S6-03',C,'records: matches list, sourceName, review filter and bulk','GET /v1/matches with whyItFits, sourceName in facts, review=true and sort review, bulk apply and not-real up to 100',['S6-01'],'L')
+t('S6-04',C,'insight: overview dashboard','Stock, Listings, Pipeline, Data health, Source quality; period, change vs previous, computedAt, stale',['S6-01','S6-03'],'L')
+t('S6-05',C,'intake: bulk-resolve apply_suggestion','up to 100 ids, count shown first',['S6-01'],'S')
+t('S6-06',C,'web: Matches screen and top five','table, Not a match reasons, Call demand and Call supply',['S6-03'],'M')
+t('S6-07',C,'web: Dashboards page','period switch, four blocks, Stale tags, links',['S6-04'],'M')
+t('S6-08',C,'web: Review as the Inbox table','five groups, four bulk buttons',['S6-03','S6-05'],'M')
+t('S6-09',C,'Owner tests T44 to T46; docs and tester guide','',['S6-02','S6-06','S6-07','S6-08'],'S')
+
 # ---------------- checks, critical path
 ids = {x[0]: x for x in T}
 for x in T:
@@ -132,11 +200,11 @@ while cur:
     cp.append(cur); x = ids[cur]
     cur = max(x[4], key=ef) if x[4] else None
 cp = cp[::-1]; cpset = set(cp)
-tracks = ['Foundation', 'records', 'intake', 'crm-engine', 'journeys', 'listings', 'insight', 'web', 'Test & release']
+tracks = ['Foundation', 'records', 'intake', 'crm-engine', 'journeys', 'listings', 'insight', 'web', 'Test & release', 'CR-014 step 1', 'CR-014 step 2', 'CR-015', 'CR-014 step 3', 'CR-014 step 4']
 tot = collections.Counter(); cnt = collections.Counter()
 for x in T: tot[x[1]] += SZ[x[5]]; cnt[x[1]] += 1
 seq = []; seen = set()
-order_tracks = ['Foundation', 'records', 'intake', 'crm-engine', 'journeys', 'listings', 'insight', 'web', 'Test & release']
+order_tracks = ['Foundation', 'records', 'intake', 'crm-engine', 'journeys', 'listings', 'insight', 'web', 'Test & release', 'CR-014 step 1', 'CR-014 step 2', 'CR-015', 'CR-014 step 3', 'CR-014 step 4']
 def visit(i):
     if i in seen: return
     for d in ids[i][4]: visit(d)

@@ -49,7 +49,9 @@ export type QueueReason =
   | 'visit'
   | 'follow_up'
   | 'revisit'
-  | 'unreachable';
+  | 'unreachable'
+  /** CR-014 step 5: the Next call date of the last call. */
+  | 'call_back';
 
 export type QueueSubjectType =
   | 'offer'
@@ -221,3 +223,9 @@ export function demandSummary(d: {
   if (budget) parts.push(`up to ${inr(budget)}`);
   return parts.filter(Boolean).join(' · ').slice(0, 200);
 }
+
+/**
+ * CR-014 step 3: a supply whose completeness score is below this ranks 4 (owner) or 5 in the Calls list. The approved
+ * CR uses brief §14.5 ("under 5"); §8.1 says "under 8". One constant, so the owner's choice is a one-line change.
+ */
+export const CALL_SCORE_BELOW = 5;

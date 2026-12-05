@@ -6,16 +6,16 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 
 | Service | Operations | Public (API key) | Internal (svc/cron) |
 |---|---|---|---|
-| web | 17 | 0 | 4 |
-| intake | 31 | 0 | 6 |
-| records | 69 | 0 | 6 |
-| journeys | 60 | 0 | 4 |
+| web | 21 | 0 | 4 |
+| intake | 32 | 0 | 6 |
+| records | 77 | 0 | 6 |
+| journeys | 66 | 0 | 4 |
 | crm-engine | 19 | 0 | 4 |
-| listings | 25 | 6 | 3 |
-| insight | 20 | 0 | 3 |
-| **Total** | **241** | | |
+| listings | 26 | 6 | 3 |
+| insight | 21 | 0 | 3 |
+| **Total** | **262** | | |
 
-## web (17)
+## web (21)
 
 | Method | Path | Auth | Roles | Idempotency | Paged | Rate limit | Timeout ms | Emits | Summary |
 |---|---|---|---|---|---|---|---|---|---|
@@ -29,6 +29,10 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | DELETE | `/v1/users/invitations/{userId}` | staffSession | Admin | by design |  | api bucket | 2000 | user.changed.v1 | Revoke a pending invitation (the user row is marked deactivated; the Supabase invite is deleted) |
 | PATCH | `/v1/users/{userId}` | staffSession | Admin | If-Match |  | api bucket | 2000 | user.changed.v1 | Change role, data-operator flag, display name, or deactivate / reactivate (JSON Merge Patch) |
 | GET | `/v1/audit-log` | staffSession | Admin | safe | yes | api bucket | 2000 | — | Immutable audit log (US-35), newest first; filters on stored fields |
+| POST | `/v1/me/record-views` | staffSession | all | by design |  | api bucket | 2000 | — | Access log (CR-014 step 1) - the record screen was opened; one audit entry record_viewed (who, which record, when) |
+| GET | `/v1/settings/tenant` | staffSession | all | safe |  | api bucket | 2000 | — | Tenant settings (CR-014 step 1) - Pilot mode and Keep crm_notes as notes |
+| PUT | `/v1/settings/tenant` | staffSession | Admin | by design |  | api bucket | 2000 | tenant.settings_changed.v1, audit.recorded.v1 | Change tenant settings (Admin). Emits tenant.settings_changed.v1 and an audit entry. |
+| GET | `/v1/export-log` | staffSession | Admin | safe | yes | api bucket | 2000 | — | Export log (CR-014 step 1) - every Download Excel with user, time, row count and filters, newest first |
 | GET | `/.well-known/jwks.json` | none | service | safe |  | none (CDN cached, max-age=600) | 500 | — | Public keys that verify web-minted service tokens (current + previous during rotation) |
 | POST | `/internal/v1/service-tokens` | serviceCredential | service | by design |  | 60 per minute per caller service | 2000 | — | Mint a service-to-service token (aud=<target>, sub=<caller>, tid, 5 min) for projection rebuilds and background jobs |
 | POST | `/internal/v1/relay` | cron | scheduler | by design |  | none (scheduler only; single-flight via advisory lock) | 55000 | user.changed.v1 | Publish unpublished outbox rows (user.changed.v1) to consumer queues (pg_cron every minute + poke after commit) |
@@ -37,7 +41,7 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | GET | `/health/live` | none | anonymous | safe |  | none | 500 | — |  |
 | GET | `/health/ready` | none | anonymous | safe |  | none | 1000 | — |  |
 
-## intake (31)
+## intake (32)
 
 | Method | Path | Auth | Roles | Idempotency | Paged | Rate limit | Timeout ms | Emits | Summary |
 |---|---|---|---|---|---|---|---|---|---|
@@ -64,6 +68,7 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | POST | `/v1/review-items/{id}/resolve` | staff | Admin, Manager, Data operator | Idempotency-Key |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | review_item.resolved.v1 | Resolve a review item (set / confirm / skip) |
 | POST | `/v1/review-items/bulk-resolve` | staff | Admin, Manager, Data operator | Idempotency-Key |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | review_item.resolved.v1 | Resolve up to 100 review items with one classification (e.g. accept defaulted side) |
 | POST | `/v1/parse` | staff | Admin, Manager, Demand agent, Supply agent | by design |  | 30 req/min per user (bounds model spend; conventions §4 default otherwise) | 4000 | — | Parse typed free text into a suggested classification (quick add prefill) |
+| POST | `/v1/notes/parse` | staff | all | by design |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | — | Read a call note and propose field values (CR-014 step 5, brief 8.2 block 4) |
 | GET | `/internal/v1/uploads/{uploadId}/rows` | svc | — | safe |  | records drainers only (≤ 8 concurrent); no user limit | 2000 | — | Rows of one emitted batch, with PII and raw text (records ingestion) |
 | GET | `/internal/v1/uploads/{uploadId}/rows/{rowNo}/note` | svc | — | safe |  | journeys drainers only; no user limit | 2000 | — | The crm_notes text of one upload row (journeys note import, CR-012) |
 | GET | `/internal/v1/uploads/{uploadId}/migration-map` | svc | — | safe | yes | records drainers only; no user limit | 2000 | — | Migration map entries for records to apply before any batch of this upload |
@@ -73,7 +78,7 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | GET | `/health/live` | none | — | safe |  | none (health probe) | 2000 | — | Liveness (process up) |
 | GET | `/health/ready` | none | — | safe |  | none (health probe) | 2000 | — | Readiness (DB reachable, migrations at expected version) |
 
-## records (69)
+## records (77)
 
 | Method | Path | Auth | Roles | Idempotency | Paged | Rate limit | Timeout ms | Emits | Summary |
 |---|---|---|---|---|---|---|---|---|---|
@@ -82,6 +87,7 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | GET | `/v1/offers/{idOrCode}` | svc, staff | all | safe |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | — | Get an offer |
 | PATCH | `/v1/offers/{idOrCode}` | staff | Admin, Manager, Supply agent, Demand agent | If-Match |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | offer.updated.v1, offer.price_changed.v1 | Update offer facts (prices, deal tags, units, revenue share, owner) |
 | POST | `/v1/offers/{idOrCode}/record-stage` | staff | Admin, Manager, Supply agent, Demand agent | Idempotency-Key |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | offer.record_stage_changed.v1, offer.updated.v1 | Move the offer's Record axis |
+| GET | `/v1/offers/{idOrCode}/price-history` | staff | all | safe | yes | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | — | Price changes of an offer, newest first (CR-014 step 5, S5-6) |
 | PUT | `/v1/offers/{idOrCode}/photos` | staff | Admin, Manager, Supply agent, Demand agent | by design |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | offer.updated.v1 | Choose which property photos this offer uses (D-5) |
 | GET | `/v1/properties` | svc, staff | all | safe | yes | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | — | Search properties by stored fields |
 | POST | `/v1/properties` | staff | Admin, Manager, Supply agent | Idempotency-Key |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | offer.created.v1 | Create a property with 1–4 offers (manual supply entry) |
@@ -114,7 +120,7 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | POST | `/v1/people/{idOrCode}/flags` | staff | Admin, Manager, Supply agent, Demand agent | Idempotency-Key |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | person.flagged.v1, person.flag_removed.v1 | Add or remove a person flag |
 | POST | `/v1/quick-add/lookup` | staff | Admin, Manager, Demand agent, Supply agent | by design |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | — | Phone-first lookup: matching people, their open demands, offers and flags (US-04 AC1) |
 | POST | `/v1/quick-add` | staff | Admin, Manager, Demand agent, Supply agent | Idempotency-Key |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | demand.created.v1, demand.touch_added.v1, offer.created.v1, merge_candidate.raised.v1 | Quick add: create a demand or supply, or add a touch to an existing demand |
-| POST | `/v1/reveals` | staff | all | Idempotency-Key |  | 60 reveals/hour per user (anti-scraping; justification: normal call work is < 40 contacts/day, D-10) | 2000 | audit.recorded.v1 | Reveal contact / unit-level fields of one subject (audit-logged, R-VIS-3) |
+| POST | `/v1/reveals` | staff | all | Idempotency-Key |  | 60 reveals/hour per user (anti-scraping; justification: normal call work is < 40 contacts/day, D-10) | 2000 | audit.recorded.v1 | Reveal contact / unit-level fields of one subject (audit-logged, R-VIS-3). Deprecated by CR-014 step 1. |
 | GET | `/v1/enquiries` | svc, staff | all | safe | yes | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | — | List enquiries |
 | GET | `/v1/enquiries/{idOrCode}` | svc, staff | all | safe |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | — | Get an enquiry (message via reveal) |
 | GET | `/v1/source-ads` | staff | all | safe | yes | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | — | List source ads (one uploaded ad → 1..n records) |
@@ -136,7 +142,10 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | PUT | `/v1/launch-area` | staff | Admin | by design |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | offer.updated.v1, demand.updated.v1 | Replace the enabled city list (Admin) |
 | POST | `/v1/photos` | staff | Admin, Manager, Supply agent, Demand agent | Idempotency-Key |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | — | Get a signed URL to upload a photo for a property |
 | POST | `/v1/photos/{id}/attach` | staff | Admin, Manager, Supply agent, Demand agent | Idempotency-Key |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | photo.added.v1, offer.updated.v1 | Confirm the upload and attach the photo to the property (and chosen offers) |
-| DELETE | `/v1/photos/{id}` | staff | Admin, Manager, Supply agent, Demand agent | by design |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | photo.removed.v1, offer.updated.v1 | Detach and delete a photo |
+| POST | `/v1/photos/{id}/restore` | staff | Admin, Manager, Supply agent, Demand agent | Idempotency-Key |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | offer.updated.v1 | Undo a delete (CR-014 step 4, brief §32.6) |
+| POST | `/v1/photos/check` | staff | Admin, Manager, Supply agent, Demand agent | Idempotency-Key |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | offer.updated.v1 | Tick or untick Checked on photos of one property, with the user and time (CR-014 step 4, brief §32.6) |
+| PUT | `/v1/properties/{idOrCode}/photo-order` | staff | Admin, Manager, Supply agent, Demand agent | by design |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | offer.updated.v1 | Order the photos of a property; the first is the cover (CR-014 step 4, brief §32.6) |
+| DELETE | `/v1/photos/{id}` | staff | Admin, Manager, Supply agent, Demand agent | by design |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | photo.removed.v1, offer.updated.v1 | Hide a photo (CR-014 step 4, brief §32.6); the file is kept and restore brings it back |
 | GET | `/internal/v1/properties/{id}/scan-terms` | svc | — | safe |  | listings only; no user limit | 2000 | — | Salted hashes of building/society name tokens, wing and unit for the privacy scan (R-20) |
 | GET | `/internal/v1/photos/{id}/signed-url` | svc | — | safe |  | listings only; no user limit | 2000 | — | Short-lived signed URL to read an original photo so listings can build public renditions (Stage 4 reconciliation L-2) |
 | POST | `/internal/v1/contacts:batch` | svc | — | by design |  | insight export workers only; no user limit | 2000 | audit.recorded.v1 | Contacts of up to 1,000 people for an export (R-21, audited) |
@@ -146,12 +155,22 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | POST | `/internal/v1/jobs/{name}` | cron | — | by design |  | n/a: pg_cron/pg_net only (1 call/min per job plus pokes) | 60000 | — | Run a scheduled job |
 | GET | `/health/live` | none | — | safe |  | none (health probe) | 2000 | — | Liveness (process up) |
 | GET | `/health/ready` | none | — | safe |  | none (health probe) | 2000 | — | Readiness (DB reachable, migrations at expected version) |
+| GET | `/v1/match-list` | staff | all | safe | yes | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 3000 | — | One row per match for the Matches screen (CR-014 step 6, brief 10.3) |
+| GET | `/v1/inbox` | staff | all | safe | yes | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 3000 | — | Inbox table (CR-014 step 1, PRD §5.6.2) - offers and demands in one list |
+| GET | `/v1/inbox/tiles` | staff | all | safe |  | 20 req/s per user, burst 40 (enforced at web, conventions §4) | 2000 | — | Counts for the Inbox tiles (cached up to 5 minutes; fresh after a bulk action) |
+| POST | `/v1/inbox/bulk` | staff | all | Idempotency-Key |  | 2 req/s per user (each call up to 1,000 rows) | 30000 | offer.voided.v1, demand.voided.v1, offer.created.v1, demand.created.v1, ingested_record.reclassified.v1, audit.recorded.v1 | Bulk side change or Not relevant for up to 1,000 Inbox rows |
 
-## journeys (60)
+## journeys (66)
 
 | Method | Path | Auth | Roles | Idempotency | Paged | Rate limit | Timeout ms | Emits | Summary |
 |---|---|---|---|---|---|---|---|---|---|
 | GET | `/v1/queues/me` | staff | Admin, Manager, Demand agent, Supply agent | safe |  | 20/s per user, burst 40 (token bucket at web) | 2000 | — | My queue summary: sections with counts, capacity and today's plan (P-01, C-01) |
+| GET | `/v1/notes` | staff | all | safe | yes | 20/s per user, burst 40 (token bucket at web) | 2000 | — | Notes on a supply or demand record, newest first (staff notes and notes imported from uploads; CR-015) |
+| POST | `/v1/notes` | staff | all | Idempotency-Key |  | 20/s per user, burst 40 (token bucket at web) | 2000 | note.added.v1 | Add a note to a supply or demand record (CR-015 C15-4) |
+| PATCH | `/v1/notes/{noteId}` | staff | all | If-Match |  | 20/s per user, burst 40 (token bucket at web) | 2000 | — | Change the text of your own note within 24 hours (CR-015 C15-4) |
+| DELETE | `/v1/notes/{noteId}` | staff | all | by design |  | 20/s per user, burst 40 (token bucket at web) | 2000 | — | Delete your own note within 24 hours (CR-015 C15-4) |
+| GET | `/v1/calls-list` | staff | Admin, Manager, Demand agent, Supply agent | safe | yes | 20/s per user, burst 40 (token bucket at web) | 2000 | — | Calls list (CR-014 step 1, PRD §5.6.3) - ranked calls for today, no capacity |
+| POST | `/v1/calls-list/additions` | staff | Admin, Manager, Demand agent, Supply agent | Idempotency-Key |  | 2/s per user (each call up to 1,000 rows) | 30000 | — | Add records to today's calls list by hand (Inbox bulk action Add to calls; rank 8) |
 | GET | `/v1/queues/me/sections/{section}` | staff | Admin, Manager, Demand agent, Supply agent | safe | yes | 20/s per user, burst 40 (token bucket at web) | 2000 | — | Items of one section of my queue, in computed order |
 | GET | `/v1/queues/users/{userId}` | staff | Admin, Manager | safe |  | 20/s per user, burst 40 (token bucket at web) | 2000 | — | A team member's queue summary (Manager view) |
 | GET | `/v1/queues/users/{userId}/sections/{section}` | staff | Admin, Manager | safe | yes | 20/s per user, burst 40 (token bucket at web) | 2000 | — | Items of one section of a team member's queue (Manager view) |
@@ -236,7 +255,7 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | GET | `/health/live` | none | — | safe |  | unlimited (platform probe) | 500 | — | Liveness: process is up |
 | GET | `/health/ready` | none | — | safe |  | unlimited (platform probe) | 1000 | — | Readiness: DB reachable and migrations at the expected version |
 
-## listings (25)
+## listings (26)
 
 | Method | Path | Auth | Roles | Idempotency | Paged | Rate limit | Timeout ms | Emits | Summary |
 |---|---|---|---|---|---|---|---|---|---|
@@ -247,6 +266,7 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | PUT | `/v1/projects/{idOrCode}/publication` | staff | Admin, Manager, Supply agent | by design |  | per user at web (20 req/s, burst 40) | 2000 | publication.changed.v1, audit.recorded.v1 | Set a project's level (Private or Public; projects have no Anonymous level) |
 | GET | `/v1/demands/{idOrCode}/demand-post` | staff | all | safe |  | per user at web (20 req/s, burst 40) | 2000 | — | Anonymous demand post state for a demand (P-03 Sourcing tab) |
 | PUT | `/v1/demands/{idOrCode}/demand-post` | staff | Admin, Manager, Demand agent | by design |  | per user at web (20 req/s, burst 40) | 2000 | publication.changed.v1, audit.recorded.v1 | Post (Anonymous) or take down (Private) the anonymous demand post; allowed only while the demand is in Sourcing and Fresh/Ageing |
+| POST | `/v1/publications/bulk` | staff | Admin, Manager, Supply agent | Idempotency-Key |  | 2/s per user (each call up to 200 offers) | 30000 | publication.changed.v1, audit.recorded.v1 | List anonymously, take down or upgrade many offers at once (CR-014 step 4, brief T32 and §11.3) |
 | GET | `/v1/publications` | staff | all | safe | yes | per user at web (20 req/s, burst 40) | 2000 | — | Staff list of publication states (e.g. "Stale Public offers", everything Public), stored-field filters |
 | GET | `/v1/publication-settings` | svc, staff | all | safe |  | per user at web (20 req/s, burst 40) | 2000 | — | RERA agent number and listing notes shown on every item |
 | PUT | `/v1/publication-settings` | staff | Admin | by design |  | per user at web (20 req/s, burst 40) | 2000 | audit.recorded.v1 | Set the 11 Estates MahaRERA agent number and the "subject to confirmation" note (Admin) |
@@ -266,7 +286,7 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | GET | `/health/live` | none | anonymous | safe |  | none | 500 | — |  |
 | GET | `/health/ready` | none | anonymous | safe |  | none | 1000 | — |  |
 
-## insight (20)
+## insight (21)
 
 | Method | Path | Auth | Roles | Idempotency | Paged | Rate limit | Timeout ms | Emits | Summary |
 |---|---|---|---|---|---|---|---|---|---|
@@ -282,6 +302,7 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | GET | `/v1/dashboards/supply` | staff | Admin, Manager, Demand agent, Supply agent | safe |  | per user at web (20 req/s, burst 40) | 2000 | — | Supply dashboard (BRD §8): stock, life curve, queues and listings, classification grid with For labels, deal-tag filters |
 | GET | `/v1/dashboards/scopes` | staff | Admin, Manager, Demand agent, Supply agent | safe |  | per user at web (20 req/s, burst 40) | 2000 | — | Other scopes (BRD §8): Business and Capital desks, Archive, Network, Watchlist |
 | GET | `/v1/dashboards/quality` | staff | all | safe |  | per user at web (20 req/s, burst 40) | 2000 | — | Data quality (BRD §8): uploads, review queue by review_reason, side checks, source quality |
+| GET | `/v1/dashboards/overview` | staff | all | safe |  | per user at web (20 req/s, burst 40) | 2000 | — | Dashboards page of CR-014 step 6 (brief §12): Stock, Listings, Pipeline and Data health on one page, with a period switch |
 | GET | `/v1/exports` | staff | all | safe | yes | per user at web (20 req/s, burst 40) | 2000 | — | The caller's exports (Admin sees all), newest first |
 | POST | `/v1/exports` | staff | all | Idempotency-Key |  | per user at web (20 req/s, burst 40); plus 10 exports per hour per user (insight) | 2000 | export.completed.v1, export.failed.v1, audit.recorded.v1 | Start a background Excel export of a list or chat answer (≤ 100,000 rows; pilot ≤ 20,000, R-16) |
 | GET | `/v1/exports/{idOrCode}` | staff | all | safe |  | per user at web (20 req/s, burst 40) | 2000 | — | Status of an export; when completed and not expired, a short-lived signed download URL (file kept 24 h) |

@@ -74,6 +74,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/offers/{idOrCode}/price-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID or display code (e.g. INV-00452). */
+                idOrCode: components["parameters"]["IdOrCode"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Price changes of an offer, newest first (CR-014 step 5, S5-6)
+         * @description One row per change of a price field (edit, call, price sheet, upload). The previous and new values are kept; the call outcome Price changed writes source call.
+         */
+        get: operations["listOfferPriceHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/offers/{idOrCode}/photos": {
         parameters: {
             query?: never;
@@ -560,7 +583,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reveal contact / unit-level fields of one subject (audit-logged, R-VIS-3)
+         * Reveal contact / unit-level fields of one subject (audit-logged, R-VIS-3). Deprecated by CR-014 step 1.
+         * @deprecated
          * @description The only route that returns contact PII to staff. Emits audit.recorded.v1 (action contact_viewed, details: subjectType, purpose, field names — never values) in the same transaction as the audit id.
          */
         post: operations["revealContact"];
@@ -933,6 +957,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/photos/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo a delete (CR-014 step 4, brief §32.6) */
+        post: operations["restorePhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/photos/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tick or untick Checked on photos of one property, with the user and time (CR-014 step 4, brief §32.6)
+         * @description Checked means a person saw no phone number, watermark, name board or nameplate. Only checked photos can be public.
+         */
+        post: operations["checkPhotos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/properties/{idOrCode}/photo-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID or display code (e.g. INV-00452). */
+                idOrCode: components["parameters"]["IdOrCode"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Order the photos of a property; the first is the cover (CR-014 step 4, brief §32.6) */
+        put: operations["orderPhotos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/photos/{id}": {
         parameters: {
             query?: never;
@@ -946,8 +1029,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Detach and delete a photo
-         * @description Removes it from every offer selection; emits photo.removed.v1 and offer.updated.v1 (photoCount, hasRealPhotos, selectedPhotoIds). A photo already deleted returns 204 without events.
+         * Hide a photo (CR-014 step 4, brief §32.6); the file is kept and restore brings it back
+         * @description Emits photo.removed.v1 and offer.updated.v1 (photoCount, hasRealPhotos, selectedPhotoIds). A photo already hidden returns 204 without events.
          */
         delete: operations["deletePhoto"];
         options?: never;
@@ -1124,10 +1207,270 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/match-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One row per match for the Matches screen (CR-014 step 6, brief 10.3)
+         * @description Built from records' copy of the match events and both records' facts, so it can show names and phones to staff (masked in Pilot mode, as the Inbox). The sentence in whyItFits is generated from the facts and the score. Confirm, Not a match and Find matches stay on crm-engine (`/v1/matches/{id}/confirm`, `/reject`).
+         */
+        get: operations["listMatchRows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inbox table (CR-014 step 1, PRD §5.6.2) - offers and demands in one list
+         * @description One row per active or not-relevant offer and demand (voided and merged rows are left out, except not_relevant). Reads only
+         *     records' own tables plus the Inbox projection (inbox_signals, inbox_matches) fed by match.*, publication.changed and call.logged
+         *     events. Contacts are in full unless the tenant's Pilot mode is ON. `export=true` allows up to 1,000 rows and makes the web gateway
+         *     write an Export log entry (user, time, row count, filters).
+         */
+        get: operations["listInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox/tiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Counts for the Inbox tiles (cached up to 5 minutes; fresh after a bulk action) */
+        get: operations["getInboxTiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk side change or Not relevant for up to 1,000 Inbox rows
+         * @description setSide on a row of the other side voids it (reason side_changed) and re-creates it on the new side from the stored facts and
+         *     the same person (as a review resolution does); on a row of the same side it confirms the side and clears the side review flag.
+         *     notRelevant voids the row with reason not_relevant. Uploaded rows also emit ingested_record.reclassified.v1 so intake closes the
+         *     row's review item. Rows typed in by staff cannot change side here (skipped: typed-in-record). The 10-second Undo of the screen is
+         *     held in the browser before this call is sent.
+         */
+        post: operations["inboxBulkAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description PII. Present only when the caller may see contacts (Pilot mode OFF). */
+        InboxContact: {
+            phones: string[];
+            whatsappPhone: string | null;
+            emails: string[];
+        };
+        InboxRow: {
+            /** @description CR-014 step 6 (brief 15.4): 1 possible duplicate of a listed record, 2 Unsure side with phone and price, 3 other possible duplicate, 4 other Unsure side, 5 contact detail found in text; null when nothing is waiting */
+            reviewGroup?: number | null;
+            /** @description One plain sentence for the Review screen, e.g. "Possible duplicate of INV-01514 (listed)" */
+            reviewReasonText?: string | null;
+            /** @description CR-014 step 4: why the List button is greyed (null when the record can be listed or is a demand) */
+            listBlockReason?: string | null;
+            /** @enum {string} */
+            subjectType: "offer" | "demand";
+            /** Format: uuid */
+            id: string;
+            /** @example INV-04257 */
+            code: string;
+            /**
+             * @description Unsure = the side was defaulted or unclear on import and nobody has confirmed it
+             * @enum {string}
+             */
+            side: "Supply" | "Demand" | "Unsure" | "NotRelevant";
+            /** @example Resi resale */
+            typeLabel: string;
+            segment?: string | null;
+            dealTypes: string[];
+            market?: string | null;
+            locality?: string | null;
+            moreLocalities: number;
+            /** @example 3BHK */
+            config?: string | null;
+            areaSqftMin?: number | null;
+            areaSqftMax?: number | null;
+            /** @enum {string|null} */
+            areaBasis?: "Carpet" | "Builtup" | "Saleable" | null;
+            /** @enum {string} */
+            priceKind: "sale" | "rent" | "budget" | "budget_rent";
+            priceInrMin?: number | null;
+            priceInrMax?: number | null;
+            priceText?: string | null;
+            /** @description PII (masked initials when contacts are masked) */
+            advertiserName?: string | null;
+            companyName?: string | null;
+            /** @enum {string} */
+            advertiserTag: "Owner" | "Broker" | "Unknown";
+            /** Format: uuid */
+            personId?: string | null;
+            personCode?: string | null;
+            /** @description Other active records linked to the same phone */
+            adsFromSamePhone: number;
+            hasContact: boolean;
+            contactMasked: boolean;
+            contact: components["schemas"]["InboxContact"] | null;
+            seenIn: {
+                sourceName: string | null;
+                /** Format: date */
+                date: string | null;
+                timesSeen: number;
+            };
+            /** @description Completeness score (step 3); null until then */
+            complete: number | null;
+            matchCount: number;
+            hasNewMatch: boolean;
+            /** @enum {string} */
+            state: "New" | "Called" | "Verified" | "Listed anonymous" | "Listed with details" | "Not relevant";
+            /** @description One-line reason, shown on hover */
+            flag: string | null;
+            readyToList: boolean;
+            /** @description Listed, with an enquiry and no call since */
+            enquiryWaiting: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            uploadedToday: boolean;
+            /** @description City or region (Other opportunities) */
+            region?: string | null;
+            /** @description Business type or sector (Other opportunities) */
+            business?: string | null;
+            tags?: string[];
+        };
+        MatchSide: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            subjectType: "offer" | "demand";
+            typeLabel: string;
+            locality?: string | null;
+            config?: string | null;
+            areaText?: string | null;
+            /** @description Price, rent or budget as shown, e.g. "6.85 Cr" or "up to 7 Cr" */
+            priceText?: string | null;
+            advertiserName?: string | null;
+            advertiserTag?: string;
+            contactMasked: boolean;
+            contact?: components["schemas"]["InboxContact"] | null;
+        };
+        MatchRow: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "Suggested" | "Confirmed";
+            score: number;
+            isBundle: boolean;
+            flags: string[];
+            /** @description A supply in the match is Stale: show the Reconfirm tag (brief 10.3) */
+            reconfirm: boolean;
+            /** Format: date-time */
+            suggestedAt: string;
+            whyItFits: string;
+            demand: components["schemas"]["MatchSide"];
+            supply: components["schemas"]["MatchSide"][];
+        };
+        MatchRowPage: {
+            items: components["schemas"]["MatchRow"][];
+            nextCursor: string | null;
+        };
+        InboxPage: {
+            items: components["schemas"]["InboxRow"][];
+            nextCursor: string | null;
+            /** @description Rows matching the filters (counted up to 100,000) */
+            total: number;
+        };
+        InboxTiles: {
+            /** Format: date-time */
+            computedAt: string;
+            newToday: {
+                total: number;
+                supply: number;
+                demand: number;
+            };
+            readyToList: number;
+            needsSide: number;
+            enquiriesToCall: number;
+            newMatches: number;
+            /** @description Inbox badge = enquiriesToCall + newMatches + today's rows that need a side */
+            actionToday: number;
+        };
+        InboxBulkRequest: {
+            /**
+             * @description moveToScope (CR-014 step 2, brief 13.2) brings an Other opportunities row into the Mumbai scope. CR-014 step 6 (brief 15.4): markNotReal voids the rows (like notRelevant, with the reason not_a_real_record) and closes their open duplicate candidates; applySuggestion applies the stored suggestion (merge a duplicate pair rated high, or set an Unsure side from the extractor), up to 100 items, the rest skipped with a reason
+             * @enum {string}
+             */
+            action: "setSide" | "notRelevant" | "moveToScope" | "markNotReal" | "applySuggestion";
+            /**
+             * @description Required for setSide
+             * @enum {string}
+             */
+            side?: "Supply" | "Demand";
+            items: {
+                /** @enum {string} */
+                subjectType: "offer" | "demand";
+                /** Format: uuid */
+                id: string;
+            }[];
+        };
+        InboxBulkResult: {
+            done: {
+                subjectType: string;
+                /** Format: uuid */
+                id: string;
+                newSubjectType?: string | null;
+                /** Format: uuid */
+                newId?: string | null;
+            }[];
+            skipped: {
+                subjectType: string;
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                reason: "not-found" | "typed-in-record" | "already-voided" | "not-uploaded" | "already-in-scope" | "no-suggestion" | "not-high-confidence";
+                message: string;
+            }[];
+        };
         OfferSummary: {
             /** Format: uuid */
             id: string;
@@ -1141,8 +1484,39 @@ export interface components {
             recordStage: "Captured" | "Enriched" | "Contacted" | "Verified" | "Qualified";
             publicationLevel?: components["schemas"]["PublicationLevel"];
         };
+        PriceChange: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            field: "salePriceInrMin" | "salePriceInrMax" | "rentMonthlyInrMin" | "rentMonthlyInrMax" | "depositInr";
+            previousInr: number | null;
+            currentInr: number | null;
+            /** @enum {string} */
+            source: "edit" | "call" | "price_sheet" | "upload";
+            /** Format: uuid */
+            changedBy: string | null;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        PriceHistoryPage: {
+            items: components["schemas"]["PriceChange"][];
+            nextCursor: string | null;
+        };
         /** @description Offer (INV) with its Property facts flattened for reading. Contacts and unit/wing/floor are never included (use POST /v1/reveals). */
         Offer: {
+            /** @description CR-014 step 4: listings says the offer passes rules L1 to L9 (null until judged) */
+            listable?: boolean | null;
+            withDetailsAllowed?: boolean | null;
+            /** @description e.g. "Add price to list" */
+            listBlockReason?: string | null;
+            /** @description Call outcome Not interested (CR-014 step 5, S5-4): never listed, still matched, out of Calls */
+            sourceUnwilling?: boolean;
+            /** @description Core fields filled (CR-014 step 3, brief 14) */
+            completeness?: number;
+            /** @description e.g. "Add price to match"; null when the record can be matched (brief 14.4) */
+            matchGap?: string | null;
+            /** @description Core fields marked "Unknown, owner will not say"; they count as filled (CR-014 step 3, brief 14.1). Supply: locality, dealType, config, area, price, ownerBroker, contactName, availableFrom, furnishing, photos. Demand: segmentDeal, localities, config, budget, area, moveIn, buyerType, decisionMaker, financing, nameContact. */
+            unknownFields?: string[];
             /** Format: uuid */
             id: string;
             code: string;
@@ -1317,6 +1691,8 @@ export interface components {
         };
         /** @description JSON Merge Patch. dealType, propertyId and recordStage cannot be patched (recordStage via /record-stage). ownerUserId: Admin/Manager only. */
         OfferPatch: {
+            /** @description Core fields marked "Unknown, owner will not say"; they count as filled (CR-014 step 3, brief 14.1). Supply: locality, dealType, config, area, price, ownerBroker, contactName, availableFrom, furnishing, photos. Demand: segmentDeal, localities, config, budget, area, moveIn, buyerType, decisionMaker, financing, nameContact. */
+            unknownFields?: string[];
             market?: string | null;
             /** @description INR, whole rupees */
             salePriceInrMin?: number | null;
@@ -1420,6 +1796,13 @@ export interface components {
             features?: string | null;
             amenities?: string[];
             parking?: number | null;
+            /**
+             * @description Optional (CR-014 step 5, brief 8.3 field 13)
+             * @enum {string|null}
+             */
+            facing?: "North" | "North east" | "East" | "South east" | "South" | "South west" | "West" | "North west" | null;
+            /** @description Age of building in years; optional (brief 8.3 field 14) */
+            buildingAgeYears?: number | null;
             /** Format: uuid */
             projectId?: string | null;
             offers: components["schemas"]["OfferSummary"][];
@@ -1470,6 +1853,13 @@ export interface components {
             features?: string;
             amenities?: string[];
             parking?: number | null;
+            /**
+             * @description Optional (CR-014 step 5, brief 8.3 field 13)
+             * @enum {string|null}
+             */
+            facing?: "North" | "North east" | "East" | "South east" | "South" | "South west" | "West" | "North west" | null;
+            /** @description Age of building in years; optional (brief 8.3 field 14) */
+            buildingAgeYears?: number | null;
         };
         PropertyCreate: {
             property: components["schemas"]["PropertyInput"];
@@ -1515,6 +1905,13 @@ export interface components {
             features?: string;
             amenities?: string[];
             parking?: number | null;
+            /**
+             * @description Optional (CR-014 step 5, brief 8.3 field 13)
+             * @enum {string|null}
+             */
+            facing?: "North" | "North east" | "East" | "South east" | "South" | "South west" | "West" | "North west" | null;
+            /** @description Age of building in years; optional (brief 8.3 field 14) */
+            buildingAgeYears?: number | null;
         };
         DedupCheckRequest: {
             property: components["schemas"]["PropertyInput"];
@@ -1561,6 +1958,10 @@ export interface components {
             sourceName?: string | null;
             /** Format: date */
             seenOn: string;
+            /** @description Original ad or message text (CR-015). In full for staff; phones, emails, links and unit numbers masked when Pilot mode is on. */
+            rawText?: string | null;
+            /** @description Other wordings of the same ad seen in later sightings (CR-015), masked like rawText. */
+            textVariants?: string | null;
         };
         SecondSource: {
             /** Format: uuid */
@@ -1716,6 +2117,22 @@ export interface components {
             createdAt: string;
         };
         Demand: {
+            /** @description Core fields filled (CR-014 step 3, brief 14) */
+            completeness?: number;
+            /** @description e.g. "Add price to match"; null when the record can be matched (brief 14.4) */
+            matchGap?: string | null;
+            /** @description Core fields marked "Unknown, owner will not say"; they count as filled (CR-014 step 3, brief 14.1). Supply: locality, dealType, config, area, price, ownerBroker, contactName, availableFrom, furnishing, photos. Demand: segmentDeal, localities, config, budget, area, moveIn, buyerType, decisionMaker, financing, nameContact. */
+            unknownFields?: string[];
+            /**
+             * @description Brief 8.4 values (CR-014 step 5, S5-9). Company is the old value, accepted on input for one release and translated to Tenant (company); never returned.
+             * @enum {string|null}
+             */
+            buyerType?: "End user" | "Investor" | "Tenant (company)" | "Tenant (family)" | "Company" | null;
+            /**
+             * @description Brief 8.4 values (CR-014 step 5, S5-9). Own funds, Home loan and Not known yet are old values, accepted on input for one release and translated; never returned.
+             * @enum {string|null}
+             */
+            financing?: "Self funded" | "Bank loan" | "Not sure" | "Own funds" | "Home loan" | "Not known yet" | null;
             /** Format: uuid */
             id: string;
             /** @example DEM-000127 */
@@ -1856,6 +2273,18 @@ export interface components {
         };
         /** @description JSON Merge Patch. ownerUserId: Admin/Manager only. */
         DemandPatch: {
+            /** @description Core fields marked "Unknown, owner will not say"; they count as filled (CR-014 step 3, brief 14.1). Supply: locality, dealType, config, area, price, ownerBroker, contactName, availableFrom, furnishing, photos. Demand: segmentDeal, localities, config, budget, area, moveIn, buyerType, decisionMaker, financing, nameContact. */
+            unknownFields?: string[];
+            /**
+             * @description Brief 8.4 values (CR-014 step 5, S5-9). Company is the old value, accepted on input for one release and translated to Tenant (company); never returned.
+             * @enum {string|null}
+             */
+            buyerType?: "End user" | "Investor" | "Tenant (company)" | "Tenant (family)" | "Company" | null;
+            /**
+             * @description Brief 8.4 values (CR-014 step 5, S5-9). Own funds, Home loan and Not known yet are old values, accepted on input for one release and translated; never returned.
+             * @enum {string|null}
+             */
+            financing?: "Self funded" | "Bank loan" | "Not sure" | "Own funds" | "Home loan" | "Not known yet" | null;
             dealTypes?: string[];
             market?: string | null;
             segment?: string | null;
@@ -1968,8 +2397,13 @@ export interface components {
                 demandId?: string | null;
             }[];
         };
-        /** @description Contact fields are never returned here; use POST /v1/reveals (audit-logged). */
+        /** @description Contacts (CR-014 step 1) are returned in `contact` and `name` unless Pilot mode is ON. */
         Person: {
+            /** @description Other names and companies seen with this person's phone (CR-014 step 3, P3); empty when contacts are masked. */
+            aliases?: {
+                name?: string | null;
+                company?: string | null;
+            }[];
             /** Format: uuid */
             id: string;
             /** @example PER-000812 */
@@ -2004,6 +2438,11 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
             version: number;
+            /** @description true when Pilot mode is ON */
+            contactMasked?: boolean;
+            /** @description PII, full name; null when contactMasked */
+            name?: string | null;
+            contact?: components["schemas"]["InboxContact"] | null;
         };
         PersonCreate: {
             person: components["schemas"]["PersonInput"];
@@ -2185,7 +2624,7 @@ export interface components {
             /** Format: uuid */
             uploadId?: string | null;
         };
-        /** @description raw_text, text_variants and sender contacts are PII: read via POST /v1/reveals. */
+        /** @description rawText and textVariants are shown to staff (CR-015, masked in Pilot mode); sender contacts stay PII. */
         SourceAd: {
             /** Format: uuid */
             id: string;
@@ -2215,6 +2654,10 @@ export interface components {
                 code?: string | null;
             }[];
             hasRawText?: boolean;
+            /** @description Original ad or message text (CR-015). In full for staff; phones, emails, links and unit numbers masked when Pilot mode is on. */
+            rawText?: string | null;
+            /** @description Other wordings of the same ad seen in later sightings (CR-015), masked like rawText. */
+            textVariants?: string | null;
             /** Format: date-time */
             createdAt?: string;
         };
@@ -2438,6 +2881,14 @@ export interface components {
             offerIds?: string[];
         };
         Photo: {
+            /** @description CR-014 step 4: a person saw no phone, watermark or name board */
+            checked?: boolean;
+            /** Format: uuid */
+            checkedBy?: string | null;
+            /** Format: date-time */
+            checkedAt?: string | null;
+            sort?: number;
+            isCover?: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -2957,6 +3408,40 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             412: components["responses"]["PreconditionFailed"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    listOfferPriceHistory: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path: {
+                /** @description UUID or display code (e.g. INV-00452). */
+                idOrCode: components["parameters"]["IdOrCode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of price changes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceHistoryPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooMany"];
             500: components["responses"]["ServerError"];
         };
@@ -4900,6 +5385,112 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    restorePhoto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+                /** @description UUID; 24 h replay window per user+route. Same key with a different body → 409 idempotency-key-reused. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visible again */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    checkPhotos: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+                /** @description UUID; 24 h replay window per user+route. Same key with a different body → 409 idempotency-key-reused. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    photoIds: string[];
+                    checked: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The photos as they are now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Photo"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    orderPhotos: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path: {
+                /** @description UUID or display code (e.g. INV-00452). */
+                idOrCode: components["parameters"]["IdOrCode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    photoIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
     deletePhoto: {
         parameters: {
             query?: never;
@@ -5127,7 +5718,7 @@ export interface operations {
                 "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
             };
             path: {
-                name: "activate-vocabulary" | "recompute-launch-area" | "resolve-pending-repeats" | "retention-purge" | "expire-idempotency-keys" | "reconcile-counters";
+                name: "activate-vocabulary" | "recompute-launch-area" | "resolve-pending-repeats" | "retention-purge" | "expire-idempotency-keys" | "reconcile-counters" | "republish-offer-facts";
             };
             cookie?: never;
         };
@@ -5196,6 +5787,159 @@ export interface operations {
                 };
             };
             503: components["responses"]["ServerError"];
+        };
+    };
+    listMatchRows: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+                status?: "Suggested" | "Confirmed";
+                bundle?: boolean;
+                demandId?: string;
+                offerId?: string;
+                /** @description Only the best N by score for the given demandId or offerId (the record screen asks for 5, brief 10.5) */
+                top?: number;
+            };
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of match rows, best score first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchRowPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    listInbox: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Maximum 100 unless export=true (then 1,000). */
+                limit?: number;
+                export?: boolean;
+                /** @description Only these rows (selected rows for Download Excel) */
+                ids?: string[];
+                tile?: "newToday" | "readyToList" | "needsSide" | "enquiriesToCall";
+                side?: ("Supply" | "Demand" | "Unsure")[];
+                locality?: string[];
+                segment?: string[];
+                deal?: "Resale" | "Lease" | "NewProject";
+                ownerOnly?: boolean;
+                readyToList?: boolean;
+                todaysFile?: boolean;
+                hasPhone?: boolean;
+                priceMissing?: boolean;
+                /** @description mumbai = inside the launch area; other = outside it (Other opportunities) */
+                scope?: "mumbai" | "all" | "other";
+                includeNotRelevant?: boolean;
+                /** @description CR-014 step 6 (brief 15.4): only records a person must decide (possible duplicates, Unsure side, contact detail found in text) */
+                review?: boolean;
+                /** @description Locality, advertiser name or company, phone digits, project name, raw ad text */
+                q?: string;
+                /** @description default = the order of PRD §5.6.2 (brief §7.4); review = the five groups of brief 15.4, most useful first (CR-014 step 6) */
+                sort?: "default" | "side" | "-side" | "type" | "-type" | "locality" | "-locality" | "config" | "-config" | "area" | "-area" | "price" | "-price" | "advertiser" | "-advertiser" | "seenIn" | "-seenIn" | "matches" | "-matches" | "state" | "-state" | "review";
+            };
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of Inbox rows with the total matching the filters */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    getInboxTiles: {
+        parameters: {
+            query?: {
+                /** @description When the user last opened Matches; New matches counts matches suggested after it */
+                matchesSeenAt?: string;
+                /** @description Skip the 5-minute cache (after a bulk action) */
+                fresh?: boolean;
+            };
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tile counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxTiles"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    inboxBulkAction: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+                /** @description UUID; 24 h replay window per user+route. Same key with a different body → 409 idempotency-key-reused. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InboxBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description Per-row outcome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxBulkResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
         };
     };
 }

@@ -29,16 +29,21 @@
 | insight | 7 | 16.5 |
 | web | 9 | 24 |
 | Test & release | 6 | 12.5 |
-| **Total** | **87** | **191** |
+| CR-014 step 1 | 10 | 23 |
+| CR-014 step 2 | 8 | 15.5 |
+| CR-015 | 3 | 4.5 |
+| CR-014 step 3 | 8 | 13.5 |
+| CR-014 step 4 | 26 | 42 |
+| **Total** | **142** | **289.5** |
 
-**Critical path:** F-01 → F-02 → F-03 → F-04 → F-09 → JOU-01 → JOU-02 → JOU-03 → JOU-05 → JOU-07 → JOU-08 → JOU-11 → WEB-06 → WEB-07 → WEB-08 → WEB-09 → QA-01 → QA-02 → QA-03 → REL-01 → REL-02 → REL-03 = **55.5 working days**. This is the shortest possible elapsed time, reachable only if the service tracks run in parallel.
+**Critical path:** S1-01 → S1-03 → S1-04 → S1-08 → S1-09 → S1-10 → S2-01 → S2-03 → S2-06 → S2-07 → S2-08 → C15-02 → C15-03 → S3-01 → S3-04 → S3-08 → S4-01 → S4-02 → S4-06 → S4-08 → S4-09 → S5-01 → S5-02 → S5-06 → S5-07 → S5-08 → S6-01 → S6-03 → S6-04 → S6-07 → S6-09 = **60.5 working days**. This is the shortest possible elapsed time, reachable only if the service tracks run in parallel.
 
 **Elapsed time depends on how tasks run:**
 
 | Mode | Pilot ready (QA-02) | Release (REL-03) |
 |---|---|---|
-| One task at a time (CLAUDE.md Stage 7 as written) | ≈ 184.5 working days | ≈ 191 working days |
-| Service tracks in parallel (Claude agents per service, you still approve each service) | ≈ 49–69 working days | ≈ 55.5–78 working days |
+| One task at a time (CLAUDE.md Stage 7 as written) | ≈ 283 working days | ≈ 289.5 working days |
+| Service tracks in parallel (Claude agents per service, you still approve each service) | ≈ 49–69 working days | ≈ 60.5–85 working days |
 
 Sizes are deliberately conservative. Actual pace is measured after the Foundation track and this table is re-estimated then.
 
@@ -46,7 +51,7 @@ Sizes are deliberately conservative. Actual pace is measured after the Foundatio
 
 Service approval gates in this order (each ends with `APPROVED: <service>`): **records → intake → crm-engine → journeys → listings → insight → web**, then the pilot, then the paid-plan gate and `APPROVED: Release`. Records goes first because every other service consumes its events; web goes last because it integrates all cards (its shell and sign-in are built early inside its track once the Foundation is done).
 
-Full task sequence (dependency-respecting): F-01, F-02, F-03, F-04, F-05, F-06, F-07, F-08, F-09, F-10, F-11, F-12, F-13, F-14, F-15, F-16, F-17, REC-01, REC-02, REC-03, REC-04, REC-05, REC-06, REC-07, REC-08, REC-09, REC-10, REC-11, REC-12, INT-01, INT-02, INT-03, INT-04, INT-05, INT-06, INT-07, INT-08, INT-09, INT-10, INT-11, ENG-01, ENG-02, ENG-03, ENG-04, ENG-05, ENG-06, ENG-07, JOU-01, JOU-02, JOU-03, JOU-04, JOU-05, JOU-06, JOU-07, JOU-08, JOU-09, JOU-10, JOU-11, LIS-01, LIS-02, LIS-03, LIS-04, LIS-05, LIS-06, LIS-07, INS-01, INS-02, INS-03, INS-04, INS-05, INS-06, INS-07, WEB-01, WEB-02, WEB-03, WEB-04, WEB-05, WEB-06, WEB-07, WEB-08, WEB-09, QA-01, QA-02, QA-03, REL-01, REL-02, REL-03
+Full task sequence (dependency-respecting): F-01, F-02, F-03, F-04, F-05, F-06, F-07, F-08, F-09, F-10, F-11, F-12, F-13, F-14, F-15, F-16, F-17, REC-01, REC-02, REC-03, REC-04, REC-05, REC-06, REC-07, REC-08, REC-09, REC-10, REC-11, REC-12, INT-01, INT-02, INT-03, INT-04, INT-05, INT-06, INT-07, INT-08, INT-09, INT-10, INT-11, ENG-01, ENG-02, ENG-03, ENG-04, ENG-05, ENG-06, ENG-07, JOU-01, JOU-02, JOU-03, JOU-04, JOU-05, JOU-06, JOU-07, JOU-08, JOU-09, JOU-10, JOU-11, LIS-01, LIS-02, LIS-03, LIS-04, LIS-05, LIS-06, LIS-07, INS-01, INS-02, INS-03, INS-04, INS-05, INS-06, INS-07, WEB-01, WEB-02, WEB-03, WEB-04, WEB-05, WEB-06, WEB-07, WEB-08, WEB-09, QA-01, QA-02, QA-03, REL-01, REL-02, REL-03, S1-01, S1-02, S1-03, S1-04, S1-05, S1-06, S1-07, S1-08, S1-09, S1-10, S2-01, S2-02, S2-03, S2-04, S2-05, S2-06, S2-07, S2-08, C15-01, C15-02, C15-03, S3-01, S3-02, S3-03, S3-04, S3-05, S3-06, S3-07, S3-08, S4-01, S4-02, S4-03, S4-04, S4-05, S4-06, S4-07, S4-08, S4-09, S5-01, S5-02, S5-03, S5-04, S5-05, S5-06, S5-07, S5-08, S6-01, S6-02, S6-03, S6-04, S6-05, S6-06, S6-07, S6-08, S6-09
 
 ## 4. Tasks
 
@@ -54,15 +59,15 @@ Full task sequence (dependency-respecting): F-01, F-02, F-03, F-04, F-05, F-06, 
 
 | ID | Task | Acceptance criteria | Depends on | Size | CP |
 |---|---|---|---|---|---|
-| F-01 | Monorepo scaffold | `services/<svc>` ×7 (incl. web), `libs/`, `contracts/`, `infra/`, `loadtests/`, `tools/`, `.github/workflows/`; pnpm workspaces + Turborepo; CODEOWNERS maps every service folder to Sarang; each service has README, Dockerfile-equivalent build config, `src/{domain,application,adapters}`, `migrations/`, `tests/` | — | S | ★ |
-| F-02 | Code quality baseline | Shared TS config, ESLint, formatter; dependency-cruiser rules forbid domain → application/adapters and application → adapters imports (CLAUDE.md §3.1); gitleaks config; all pass on the empty scaffold | F-01 | S | ★ |
-| F-03 | CI pipeline per service | GitHub Actions per service with path filters: lint, typecheck, layer check, unit, integration (Supabase local), contract tests, secret scan, build; a failing check blocks merge | F-02 | M | ★ |
-| F-04 | Contract tooling | OpenAPI lint + AsyncAPI validation in CI; TS types generated from `contracts/`; **CI fails on drift** between code and contract (CLAUDE.md §3.3); `tools/gen_*` outputs checked in CI | F-03 | M | ★ |
+| F-01 | Monorepo scaffold | `services/<svc>` ×7 (incl. web), `libs/`, `contracts/`, `infra/`, `loadtests/`, `tools/`, `.github/workflows/`; pnpm workspaces + Turborepo; CODEOWNERS maps every service folder to Sarang; each service has README, Dockerfile-equivalent build config, `src/{domain,application,adapters}`, `migrations/`, `tests/` | — | S |  |
+| F-02 | Code quality baseline | Shared TS config, ESLint, formatter; dependency-cruiser rules forbid domain → application/adapters and application → adapters imports (CLAUDE.md §3.1); gitleaks config; all pass on the empty scaffold | F-01 | S |  |
+| F-03 | CI pipeline per service | GitHub Actions per service with path filters: lint, typecheck, layer check, unit, integration (Supabase local), contract tests, secret scan, build; a failing check blocks merge | F-02 | M |  |
+| F-04 | Contract tooling | OpenAPI lint + AsyncAPI validation in CI; TS types generated from `contracts/`; **CI fails on drift** between code and contract (CLAUDE.md §3.3); `tools/gen_*` outputs checked in CI | F-03 | M |  |
 | F-05 | Contract mocks for parallel work | Mock server per OpenAPI spec (examples-based) + event fixture publisher from AsyncAPI, runnable locally; any service can run alone with its dependencies mocked (CLAUDE.md §3.9) | F-04 | M |  |
 | F-06 | Local database stack | Supabase CLI local stack; bootstrap SQL creates 7 schemas, `<svc>_owner/_migrator/_svc` roles, grants, pgmq/pg_cron/pg_net, PostgREST exposure off (data-hosting §2–3); `pnpm dev` starts everything | F-01 | M |  |
 | F-07 | Provision pilot + verify platform | Supabase Free project in `ap-south-1` and 7 Vercel Hobby projects in `bom1` via Terraform in `infra/`; **verified**: pgmq, pg_cron, pg_net available; direct-connection limit recorded; Data API exposure none. Any failure → STOP and raise a CR (data-hosting §7) | F-06 | M |  |
 | F-08 | libs/db | Pooled client through Supavisor (transaction mode, no prepared statements), per-role semaphore, tenant-scoped query helper, migration runner (forward-only), `idempotency_keys` helper (R-3); integration-tested on local stack | F-06, F-02 | M |  |
-| F-09 | libs/outbox and queue consumer | Outbox write in the same transaction; relay handler (SKIP LOCKED, fan-out to per-consumer pgmq queues from the AsyncAPI subscriptions); drain handler with `processed_events` dedupe, aggregateVersion ordering, backoff, DLQ after 5 attempts; tests prove at-least-once + idempotency | F-08, F-04 | L | ★ |
+| F-09 | libs/outbox and queue consumer | Outbox write in the same transaction; relay handler (SKIP LOCKED, fan-out to per-consumer pgmq queues from the AsyncAPI subscriptions); drain handler with `processed_events` dedupe, aggregateVersion ordering, backoff, DLQ after 5 attempts; tests prove at-least-once + idempotency | F-08, F-04 | L |  |
 | F-10 | libs/http | Hono app factory: correlation ID, RFC 7807 errors, input validation from generated schemas, Idempotency-Key middleware, If-Match, cursor pagination, health endpoints, outbound client (2 s timeout, retries with jitter on idempotent calls, circuit breaker) | F-04, F-08 | M |  |
 | F-11 | libs/auth | Service-token verification against web JWKS (cached), staff header parsing, role + tenant re-check helpers, cron-secret and client-secret checks; unit-tested | F-10 | S |  |
 | F-12 | libs/observability | JSON logger with a PII allow-list (test proves phones/emails never logged), OpenTelemetry tracing across HTTP and events (traceparent in envelope), RED metrics per route and consumer | F-10 | M |  |
@@ -121,17 +126,17 @@ Full task sequence (dependency-respecting): F-01, F-02, F-03, F-04, F-05, F-06, 
 
 | ID | Task | Acceptance criteria | Depends on | Size | CP |
 |---|---|---|---|---|---|
-| JOU-01 | Schema and projections | Tables/indexes of the journeys LLD §3 incl. local projections from records/crm-engine/listings/web events | F-08, F-09 | M | ★ |
-| JOU-02 | Life curve engine | Thresholds per category (BRD §4.5 + D-12 + R-12), `next_stage_at`, nightly job 02:00 IST, confirmation resets, stage actions, `lifecycle.stage_changed`, `offer/demand.confirmed` | JOU-01 | L | ★ |
-| JOU-03 | Queues | Must/Should call ranking, demand queue sections, capacity (default 40), today list, reassign, `queue.counts_changed` flush (≤1/min/user); My queue p95 ≤ 1 s | JOU-02 | L | ★ |
+| JOU-01 | Schema and projections | Tables/indexes of the journeys LLD §3 incl. local projections from records/crm-engine/listings/web events | F-08, F-09 | M |  |
+| JOU-02 | Life curve engine | Thresholds per category (BRD §4.5 + D-12 + R-12), `next_stage_at`, nightly job 02:00 IST, confirmation resets, stage actions, `lifecycle.stage_changed`, `offer/demand.confirmed` | JOU-01 | L |  |
+| JOU-03 | Queues | Must/Should call ranking, demand queue sections, capacity (default 40), today list, reassign, `queue.counts_changed` flush (≤1/min/user); My queue p95 ≤ 1 s | JOU-02 | L |  |
 | JOU-04 | Calls and offer retirement | Call outcomes, 3-attempt rule, `call.logged`, retire/reactivate (R-12), commercial axis for offers | JOU-03 | M |  |
-| JOU-05 | Demand journey | Qualify, exits Lost/Dormant/Invalid (competing terms, person flag), reactivate, dormant revisits, commercial axis derivation | JOU-03 | M | ★ |
+| JOU-05 | Demand journey | Qualify, exits Lost/Dormant/Invalid (competing terms, person flag), reactivate, dormant revisits, commercial axis derivation | JOU-03 | M |  |
 | JOU-06 | Sourcing | Sourcing requests, anonymous demand post signal, needs-sourcing from `demand.matching_completed` | JOU-05, ENG-04 | M |  |
-| JOU-07 | Proposals | Snapshot from records, PDF (async) with MahaRERA number from listings, share link (14 d) + public page, mark sent, feedback (incl. "maybe") | JOU-05 | L | ★ |
-| JOU-08 | Site visits and deals | Visits (reset both life curves), deals with mandatory next action/follow-up, close (`deal.closed`, unitsBooked), cancel compensation, lease renewal at month 10 | JOU-07 | L | ★ |
+| JOU-07 | Proposals | Snapshot from records, PDF (async) with MahaRERA number from listings, share link (14 d) + public page, mark sent, feedback (incl. "maybe") | JOU-05 | L |  |
+| JOU-08 | Site visits and deals | Visits (reset both life curves), deals with mandatory next action/follow-up, close (`deal.closed`, unitsBooked), cancel compensation, lease renewal at month 10 | JOU-07 | L |  |
 | JOU-09 | Work notifications and Watchlist tasks | Match/SRQ/handoff/follow-up notifications; Watchlist follow-up tasks for supply | JOU-03 | S |  |
 | JOU-10 | Settings APIs | Life-curve thresholds, queue weights, capacities (Manager) | JOU-03 | S |  |
-| JOU-11 | journeys: definition of done | Contract tests (60 ops); life-curve job on 5M synthetic subjects < 2 h; README; metrics; STATUS | JOU-04, JOU-06, JOU-08, JOU-09, JOU-10, F-17 | M | ★ |
+| JOU-11 | journeys: definition of done | Contract tests (60 ops); life-curve job on 5M synthetic subjects < 2 h; README; metrics; STATUS | JOU-04, JOU-06, JOU-08, JOU-09, JOU-10, F-17 | M |  |
 
 ### listings
 
@@ -166,21 +171,101 @@ Full task sequence (dependency-respecting): F-01, F-02, F-03, F-04, F-05, F-06, 
 | WEB-03 | Gateway | Routing table (`x-routes`) to services, auth + tenant check, token-bucket rate limits, correlation IDs, pass-through Idempotency-Key | WEB-02, F-10 | M |  |
 | WEB-04 | Users, audit and notifications | Users/invitations/roles + `user.changed.v1`; audit sink + audit log; upload/export/user notifications merged with journeys | WEB-03, F-09 | M |  |
 | WEB-05 | Cards: intake and records | Upload (attach → mapping → progress → report), review queue, quick add (classification order), add supply, record panels, reveal, desks | WEB-03, INT-11, REC-12 | L |  |
-| WEB-06 | Cards: engine and journeys | My queue panel, call outcome, qualify, matches + bundles, sourcing, proposal, site visit, deal, exit, close/retire | WEB-05, ENG-07, JOU-11 | L | ★ |
-| WEB-07 | Cards: listings and insight | Publication card, chat with streaming + action cards + "How I got this", dashboards panel, exports | WEB-06, LIS-07, INS-07 | L | ★ |
-| WEB-08 | Settings page | Users, capacities, thresholds, weights, micromarkets, vocabulary (read-only), MahaRERA, API keys, audit log | WEB-07 | M | ★ |
-| WEB-09 | web: definition of done | Playwright E2E for the core cards; accessibility checks (WCAG 2.1 AA core flows); README; metrics; STATUS | WEB-08 | M | ★ |
+| WEB-06 | Cards: engine and journeys | My queue panel, call outcome, qualify, matches + bundles, sourcing, proposal, site visit, deal, exit, close/retire | WEB-05, ENG-07, JOU-11 | L |  |
+| WEB-07 | Cards: listings and insight | Publication card, chat with streaming + action cards + "How I got this", dashboards panel, exports | WEB-06, LIS-07, INS-07 | L |  |
+| WEB-08 | Settings page | Users, capacities, thresholds, weights, micromarkets, vocabulary (read-only), MahaRERA, API keys, audit log | WEB-07 | M |  |
+| WEB-09 | web: definition of done | Playwright E2E for the core cards; accessibility checks (WCAG 2.1 AA core flows); README; metrics; STATUS | WEB-08 | M |  |
 
 ### Test & release
 
 | ID | Task | Acceptance criteria | Depends on | Size | CP |
 |---|---|---|---|---|---|
-| QA-01 | End-to-end acceptance scenarios | PRD Appendix B AS-D1…D4 and AS-S1…S6 pass across all services on the local stack | WEB-09 | L | ★ |
-| QA-02 | Pilot deployment | All 7 deploy to the pilot; anonymised import of the real extractor master (2,155 rows); smoke tests; demo to 11 Estates | QA-01, F-15, F-16 | M | ★ |
-| QA-03 | Pilot benchmarks | M3 dedup precision, M4 repost recall, M5 categorisation, M6 match relevance collected on pilot data; pilot load smoke (capacity plan §8) | QA-02 | M | ★ |
-| REL-01 | Paid-plan gate | Vercel Pro + Supabase Pro + PITR (Mumbai) + dedicated Hugging Face endpoint provisioned; standby/failover checked vs NFR-3 (CR if needed); real data enabled only now | QA-03 | M | ★ |
-| REL-02 | Production load test | k6 scenarios L1–L6 (1,000 rps listings, staff mix, 100k upload ≤ 30 min, 5M life curve, chat, 2 h soak) pass on production sizes | REL-01, F-17 | M | ★ |
-| REL-03 | Release | Alarms fired in a drill, restore drill ≤ 1 h, runbooks complete; results reported → `APPROVED: Release` | REL-02 | S | ★ |
+| QA-01 | End-to-end acceptance scenarios | PRD Appendix B AS-D1…D4 and AS-S1…S6 pass across all services on the local stack | WEB-09 | L |  |
+| QA-02 | Pilot deployment | All 7 deploy to the pilot; anonymised import of the real extractor master (2,155 rows); smoke tests; demo to 11 Estates | QA-01, F-15, F-16 | M |  |
+| QA-03 | Pilot benchmarks | M3 dedup precision, M4 repost recall, M5 categorisation, M6 match relevance collected on pilot data; pilot load smoke (capacity plan §8) | QA-02 | M |  |
+| REL-01 | Paid-plan gate | Vercel Pro + Supabase Pro + PITR (Mumbai) + dedicated Hugging Face endpoint provisioned; standby/failover checked vs NFR-3 (CR if needed); real data enabled only now | QA-03 | M |  |
+| REL-02 | Production load test | k6 scenarios L1–L6 (1,000 rps listings, staff mix, 100k upload ≤ 30 min, 5M life curve, chat, 2 h soak) pass on production sizes | REL-01, F-17 | M |  |
+| REL-03 | Release | Alarms fired in a drill, restore drill ≤ 1 h, runbooks complete; results reported → `APPROVED: Release` | REL-02 | S |  |
+
+### CR-014 step 1
+
+| ID | Task | Acceptance criteria | Depends on | Size | CP |
+|---|---|---|---|---|---|
+| S1-01 | Step 1 requirements, design and contracts | PRD v0.8 §5.6, ADR-0009, records/journeys/web/intake contracts and 3 events (CR-014-step1.md part C); contracts lint and regenerate clean | — | S | ★ |
+| S1-02 | web: tenant settings, Pilot mode, Export log, access log | GET/PUT /v1/settings/tenant (Admin, If-Match) emits tenant.settings_changed.v1 + audit; /v1/me pilot follows it; Download Excel writes the Export log; record opens write record_viewed | S1-01 | M |  |
+| S1-03 | records: side, contacts by Pilot mode, reveals deprecated | Person and Inbox contacts in full for staff unless Pilot mode; side Unsure/NotRelevant; hasContact in offer/demand facts | S1-01 | M | ★ |
+| S1-04 | records: Inbox projection and API | GET /v1/inbox (15 columns, filters, default sort), /tiles, /bulk (side, Not relevant), consumers of match.* and tenant settings; tests | S1-03 | L | ★ |
+| S1-05 | intake: upload defaults from Settings | anonymise / crm_notes default from the tenant settings copy; only Admin goes against them; ingested_record.reclassified.v1 closes the review item | S1-01 | S |  |
+| S1-06 | journeys: Calls list | GET /v1/calls-list (ranks 1-8, reason, done/left, Queue of, contactless excluded) + POST /v1/calls-list/additions; tests | S1-01 | M |  |
+| S1-07 | web: new shell | Inbox home, 12-item sidebar of screens, command bar with answer drawer, top bar per rule 6.5 | S1-02 | M |  |
+| S1-08 | web: Inbox screen | Tiles, filter chips, search, 15-column table, side badge menu, bulk bar with 10 s Undo, empty states (T1, T27, T28, T29) | S1-04, S1-07 | L | ★ |
+| S1-09 | web: Calls and record screen | Calls list page; record screen in call and open mode (Missing now, Known details, 6 outcomes, Save and next, Add another, 5 tabs); Settings General + Export log tabs | S1-06, S1-08 | L | ★ |
+| S1-10 | insight freshness, rejected rows, tests | Data as of = queue lag (B9); rejected rows list with download (B11); unit, integration and Playwright suites green | S1-09 | M | ★ |
+
+### CR-014 step 2
+
+| ID | Task | Acceptance criteria | Depends on | Size | CP |
+|---|---|---|---|---|---|
+| S2-01 | Step 2 contracts, PRD delta and events | offer/demand facts gain sideConfirmed, inScope, tags; tenant settings and reclassified events; intake 97-column header; records Inbox bulk moveToScope (CR-014-step2.md part D); lint and regenerate clean | S1-10 | S | ★ |
+| S2-02 | intake: 97 columns, side rules, parser, flags, 38-column layout | 8 new optional columns; side by file then rule (§15.1) with sideSource; price and area text parser (§15.8); locality variants and Unclear (§15.5); row flags; built-in 38-column map (§16.1) | S2-01 | L |  |
+| S2-03 | records: side source, Unsure records, scope, tags | side_source/tags/row_flags/in_scope (expand-only migration); Unsure property rows become records; Move to Mumbai scope; extra localities; Region and Business in the Inbox | S2-01 | L | ★ |
+| S2-04 | crm-engine and listings: skip unconfirmed sides | No matches and no listing while sideConfirmed is false or the record is out of scope | S2-01 | S |  |
+| S2-05 | journeys: categories, thresholds, Unsure ranking | Industrial and Land use the commercial lease, resale and new project clocks (§15.6); Unsure and out-of-scope rows stay out of Calls unless added by hand | S2-01 | M |  |
+| S2-06 | web: Other opportunities, labels, flags | Other opportunities tab (Business, Region, Mark as Supply/Demand, Move to Mumbai scope, Download Excel) beside the desks; Resale / New project / Lease or Rent; tags Auction and Tenanted; flag hover text | S2-03 | M | ★ |
+| S2-07 | Owner tests on the master file | Load crm_master.xlsx locally and report the number seen for T3 to T8 and T16 to T26 | S2-02, S2-03, S2-04, S2-05, S2-06 | M | ★ |
+| S2-08 | Step 2 docs | LLD deltas, STATUS, tasks | S2-07 | S | ★ |
+
+### CR-015
+
+| ID | Task | Acceptance criteria | Depends on | Size | CP |
+|---|---|---|---|---|---|
+| C15-01 | records: original ad text | rawText/textVariants on SourceAd and Sighting, masked in Pilot mode; test | S2-08 | S |  |
+| C15-02 | journeys: notes | migration 0009, GET/POST/PATCH/DELETE /v1/notes, note.added.v1, 24 h edit window; tests | S2-08 | M | ★ |
+| C15-03 | web: Inbox and record screen | Seen in and Matches out of the Inbox, New matches tile out; Seen in in the header; Original ad block; Notes box; T27 updated | C15-01, C15-02 | M | ★ |
+
+### CR-014 step 3
+
+| ID | Task | Acceptance criteria | Depends on | Size | CP |
+|---|---|---|---|---|---|
+| S3-01 | Step 3 contracts, PRD delta, events | completeness, readyToMatch, matchGap, advertiserType on facts; Offer/Demand/Person fields | C15-03 | S | ★ |
+| S3-02 | records: score and fields | score stored on every write; Inbox Complete; unknown marks; buyer type, financing | S3-01 | M |  |
+| S3-03 | records: repost rule, aliases, price gap | P4/P5 ahead of dedup; also known as; gap 3% | S3-01 | M |  |
+| S3-04 | intake: splitter, sibling units, tags, flags | units of unsplit ads; T12 unit; Broker advert; several units; suppressed duplicate | S3-01 | L | ★ |
+| S3-05 | crm-engine and journeys readiness | skip not ready to match; Calls ranks 4 and 5 by score | S3-02 | S |  |
+| S3-06 | web: Quick add one page | §9.2, §9.3, §9.4, notes box | S3-02 | M |  |
+| S3-07 | web: Complete column and record screen | bands, Unknown, demand fields, aliases, improved message | S3-02 | M |  |
+| S3-08 | Reload master file, owner tests, docs | T9 to T15, T41 to T43 | S3-03, S3-04, S3-05, S3-06, S3-07 | S | ★ |
+
+### CR-014 step 4
+
+| ID | Task | Acceptance criteria | Depends on | Size | CP |
+|---|---|---|---|---|---|
+| S4-01 | Step 4 contracts, PRD delta, events | listability event; facts for L1 to L9; switches; bulk; photo endpoints | S3-08 | S | ★ |
+| S4-02 | listings: rules, text, switches, bulk, views | L1 to L9 reasons, RERA dropped, §17.4 text, Show price/photos, bulk, views | S4-01 | L | ★ |
+| S4-03 | records: listability, Ready to list, L9 facts | event consumer, Inbox tile/filter/reason, confirmedByPerson, extractionConfidence | S4-01 | M |  |
+| S4-04 | Photos: check, order, cover, undo, sharp | records photo actions; listings sharp renditions; limit 20 | S4-01 | M |  |
+| S4-05 | web: Inbox List button and bulk | T32, T33 | S4-03 | S |  |
+| S4-06 | web: Listings screen | §11.3 | S4-02 | M | ★ |
+| S4-07 | web: photo manager | §32.6 | S4-04 | M |  |
+| S4-08 | Owner tests on the master file | T30 to T34, T47 to T53, T129 to T133 | S4-05, S4-06, S4-07 | S | ★ |
+| S4-09 | Docs and tester guide |  | S4-08 | S | ★ |
+| S5-01 | Step 5 contracts, PRD delta, events | call outcomes price_changed and wrong_number; price history; notes parse; unwilling flag; facing, age; demand lists | S4-09 | S | ★ |
+| S5-02 | journeys: outcomes, scheduling, Unreachable, reasons | call_back items, wrong number not an attempt, unwilling keeps status, demand Unreachable leaves Calls, reason texts | S5-01 | M | ★ |
+| S5-03 | records: price history, unwilling, phones, fields | offer_price_history, sourceUnwilling, add phone, facing, building age, area units, S5-9 lists + migration | S5-01 | M |  |
+| S5-04 | intake: notes parse endpoint | POST /v1/notes/parse by rules (T38 sentence plus 30 varied) | S5-01 | M |  |
+| S5-05 | listings and crm-engine: unwilling, sold notices, review | source_unwilling reason, matched-demand notices, price_above_budget Review | S5-02, S5-03 | S |  |
+| S5-06 | web: call screen | live Complete bar, price/area/Ready now inputs, notes box Keep/Undo, outcome prompts, Save and next | S5-02, S5-03, S5-04 | L | ★ |
+| S5-07 | Owner tests on the master file | T35 to T40 | S5-05, S5-06 | S | ★ |
+| S5-08 | Docs and tester guide |  | S5-07 | S | ★ |
+| S6-01 | Step 6 contracts, PRD delta, events | GET /v1/matches, overview dashboard, review filter and bulk, sourceName facts | S5-08 | S | ★ |
+| S6-02 | crm-engine: weights 40/40/10/10 and rescore | weights default, furnishing and BHK at 0, one full rescore | S6-01 | S |  |
+| S6-03 | records: matches list, sourceName, review filter and bulk | GET /v1/matches with whyItFits, sourceName in facts, review=true and sort review, bulk apply and not-real up to 100 | S6-01 | L | ★ |
+| S6-04 | insight: overview dashboard | Stock, Listings, Pipeline, Data health, Source quality; period, change vs previous, computedAt, stale | S6-01, S6-03 | L | ★ |
+| S6-05 | intake: bulk-resolve apply_suggestion | up to 100 ids, count shown first | S6-01 | S |  |
+| S6-06 | web: Matches screen and top five | table, Not a match reasons, Call demand and Call supply | S6-03 | M |  |
+| S6-07 | web: Dashboards page | period switch, four blocks, Stale tags, links | S6-04 | M | ★ |
+| S6-08 | web: Review as the Inbox table | five groups, four bulk buttons | S6-03, S6-05 | M |  |
+| S6-09 | Owner tests T44 to T46; docs and tester guide |  | S6-02, S6-06, S6-07, S6-08 | S | ★ |
 
 ## 5. Risks to the plan
 

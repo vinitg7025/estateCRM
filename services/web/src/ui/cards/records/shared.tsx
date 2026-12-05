@@ -17,7 +17,9 @@ const OUTCOME: Record<J['schemas']['Call']['outcome'], string> = {
   confirmed: 'Confirmed',
   no_answer: 'No answer',
   already_gone: 'Already gone',
-  unwilling: 'Unwilling',
+  unwilling: 'Not interested',
+  price_changed: 'Price changed',
+  wrong_number: 'Wrong number',
 };
 
 export function CallRow({ c }: { c: J['schemas']['Call'] }) {

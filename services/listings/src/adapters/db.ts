@@ -55,6 +55,14 @@ export interface OfferInputTable {
   merged_into_id: string | null;
   records_version: Generated<number>;
   journeys_version: Generated<number>;
+  side_confirmed: Generated<boolean>;
+  in_scope: Generated<boolean>;
+  has_contact: boolean | null;
+  extraction_confidence: string | number | null;
+  confirmed_by_person: Generated<boolean>;
+  source_unwilling: Generated<boolean>;
+  tags: Generated<string[]>;
+  advertiser_type: string | null;
   scan_terms_fetched_at: NullableTimestamp;
   created_at: Generated<Date>;
   updated_at: NullableTimestamp;
@@ -130,6 +138,10 @@ export interface PublicationTable {
   version: number;
   created_at: Generated<Date>;
   updated_at: Timestamp;
+  show_price: Generated<boolean>;
+  show_photos: boolean | null;
+  views: Generated<number>;
+  listable_sent: string | null;
 }
 
 export interface PublicItemTable {

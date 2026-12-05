@@ -89,7 +89,7 @@ export function UsersTab({ shell, editable }: TabProps) {
         )}
       </Section>
 
-      <Section title="Roles and permissions" note="Fixed roles (PRD §2.3). The Data operator flag adds upload and review permissions to an agent.">
+      <Section title="Roles and permissions" note="Fixed roles. The Data operator flag adds upload and review permissions to an agent.">
         {roles.error ? (
           <SettingsError error={roles.error} onReload={roles.reload} />
         ) : !roles.data ? (

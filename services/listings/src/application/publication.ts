@@ -3,6 +3,7 @@
 import { NEVER_PUBLISHABLE, REASON_MESSAGES, reasonsBelow } from '../domain/ceiling.js';
 import type { ReasonCode } from '../domain/ceiling.js';
 import { allowedLevels, isVisible, levelsFor, rank } from '../domain/levels.js';
+import type { FindingKind } from '../domain/privacy.js';
 import type { Level, PhotoInfo, Publication, SubjectType } from '../domain/types.js';
 import { AppError, notFound } from './context.js';
 import type { Services } from './context.js';
@@ -19,7 +20,9 @@ import {
   syncProjection,
 } from './engine.js';
 import type { PublicationListFilter, PublicationSummaryRow, ScanRecord, Store } from './ports.js';
-import { blockedErrors, effectiveOfferText, runScan } from './scan.js';
+import { blockedErrors, runScan } from './scan.js';
+import { listingText } from '../domain/projection.js';
+import type { OfferFacts } from '../domain/types.js';
 
 export interface Actor {
   tenantId: string;
@@ -40,6 +43,19 @@ export interface PublicationView {
 }
 
 const RERA_REASONS: readonly ReasonCode[] = ['agent_rera_missing', 'project_rera_missing'];
+
+/** Scan finding kinds as the offer.privacy_blocked.v1 event names them (CR-014 step 6). */
+const EVENT_KIND: Partial<Record<FindingKind, 'phone' | 'email' | 'link' | 'handle' | 'unit' | 'address' | 'building'>> = {
+  phone: 'phone',
+  email: 'email',
+  url: 'link',
+  social_handle: 'handle',
+  wing_unit: 'unit',
+  exact_floor: 'unit',
+  street_address: 'address',
+  building_name: 'building',
+  society_name: 'building',
+};
 
 async function resolveId(store: Store, type: SubjectType, idOrCode: string): Promise<string> {
   const id =
@@ -98,11 +114,23 @@ export async function getPublicationState(
   });
 }
 
+/**
+ * CR-014 step 4 (S4-6): what the scan reads — the generated public text, plus the staff-typed public fields that the
+ * Anonymous text leaves out (amenities). Never the raw ad, which always holds a phone number.
+ */
+function scanTextOf(o: OfferFacts, level: 'Public' | 'Anonymous', showPrice: boolean): string {
+  const text = listingText(o, level, showPrice);
+  return level === 'Public' ? text : `${text} ${o.amenities.join('. ')}`;
+}
+
 export interface SetLevelInput {
   level: Level;
-  /** undefined = keep; null = back to generated; string = staff text (offers only). */
+  /** Ignored since CR-014 step 4 (S4-3): the public text is generated only. */
   publicDescription?: string | null | undefined;
   ifMatch?: number | undefined;
+  /** CR-014 step 4: Show price (§17.4) and Show photos (§32.6, null = the level's default); undefined keeps. */
+  showPrice?: boolean | undefined;
+  showPhotos?: boolean | null | undefined;
 }
 
 function reasonErrors(reasons: readonly string[]) {
@@ -137,6 +165,12 @@ export async function setPublicationLevel(
           { field: 'publicDescription', code: 'not-allowed' },
         ]);
       }
+      // CR-014 step 4: the switches first (rule L5 depends on Show price); a staff description is never used again.
+      const switchesBefore = `${pub.showPrice}|${pub.showPhotos}`;
+      if (input.showPrice !== undefined) pub.showPrice = input.showPrice;
+      if (input.showPhotos !== undefined) pub.showPhotos = input.showPhotos;
+      const switchesChanged = switchesBefore !== `${pub.showPrice}|${pub.showPhotos}`;
+      input = { ...input, publicDescription: pub.descriptionSource === 'staff' ? null : undefined };
       const settings = await store.getSettings();
       const ceiling = await evaluate(s, store, pub, facts, settings);
       const ceilingChanged =
@@ -176,13 +210,12 @@ export async function setPublicationLevel(
       const raising = rank(input.level) > rank(pub.level);
       let photoWarnings = 0;
       let scanned = false;
-      if (isVisible(input.level) && (raising || descriptionChanged)) {
+      if (isVisible(input.level) && (raising || descriptionChanged || switchesChanged)) {
+        // S4-6: the generated public text (which carries every staff-typed public field, e.g. amenities) is scanned;
+        // never the raw ad, which always holds a phone number.
         const text =
           facts.type === 'offer'
-            ? effectiveOfferText(
-                facts.offer,
-                pub.descriptionSource === 'staff' ? pub.publicDescription : null,
-              )
+            ? scanTextOf(facts.offer, input.level === 'Public' ? 'Public' : 'Anonymous', pub.showPrice)
             : facts.type === 'project'
               ? `${facts.project.name} ${labelOf(facts) ?? ''}`
               : `${labelOf(facts) ?? ''} ${facts.demand.micromarkets.join(', ')}`;
@@ -206,6 +239,11 @@ export async function setPublicationLevel(
           pub.publicDescription = before.description;
           pub.descriptionSource = before.source;
           await savePublication(s, store, pub);
+          if (facts.type === 'offer') {
+            // CR-014 step 6 (brief 15.4): records puts the offer in Review, group 5
+            const found = [...new Set(scan.record.findings.filter((f) => f.severity === 'block').map((f) => EVENT_KIND[f.kind]).filter((k): k is NonNullable<typeof k> => !!k))];
+            if (found.length) await store.emitPrivacyBlocked({ publication: pub, offerId: id, found });
+          }
           // Returned, not thrown: the transaction commits so the scan row survives the 422.
           return new AppError(
             422,
@@ -222,8 +260,13 @@ export async function setPublicationLevel(
         userId: actor.userId,
         via: 'ui',
       });
-      if (!levelChanged && !descriptionChanged && !ceilingChanged && !scanned)
+      if (!levelChanged && !descriptionChanged && !ceilingChanged && !scanned && !switchesChanged)
         return view(s, store, pub, facts);
+      if (switchesChanged && !levelChanged) {
+        pub.lastChangedBy = actor.userId;
+        await savePublication(s, store, pub);
+        if (isVisible(pub.level)) await syncProjection(s, store, pub, facts, settings, { rewrite: true });
+      }
       if (levelChanged || descriptionChanged) {
         pub.lastChangedBy = actor.userId;
         await store.emitAudit({
@@ -283,7 +326,7 @@ export async function scanOffer(
     const settings = await store.getSettings();
     const text =
       req.text ??
-      effectiveOfferText(facts.offer, pub.descriptionSource === 'staff' ? pub.publicDescription : null);
+      scanTextOf(facts.offer, pub.level === 'Public' ? 'Public' : 'Anonymous', pub.showPrice);
     const scan = await runScan(
       s,
       store,

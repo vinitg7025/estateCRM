@@ -2,13 +2,16 @@
 // transaction per batch) until its time budget is used, and reports `remaining` so pg_cron calls again next minute.
 import { addDays, addMonths, istDate } from '../domain/dates.js';
 import { DEMAND_SECTIONS, SUPPLY_SECTIONS } from '../domain/queue.js';
-import { refreshCurve } from './curve.js';
+import { announceCurve, refreshCurve } from './curve.js';
 import { rederiveOffer } from './derive.js';
 import { notify } from './notify.js';
 import type { Clock, FileStoragePort, Tx, TxRunner } from './ports.js';
 import type { Position } from './queries.js';
 import { openItem, rankOffer, resolveAssignee } from './queue-ops.js';
 import { REARM_DATE, REARM_JOB } from './settings.js';
+
+/** Job-cursor key of the one-time stage announcement back fill (run once per tenant, then marked done). */
+export const ANNOUNCE_JOB = 'life-curve-announce';
 
 export interface JobOutcome {
   processed: number;
@@ -59,6 +62,15 @@ export function lifeCurveNightly(deps: JobDeps) {
       const last = await tx.q.rearmCurves(c.keys, c.after, tx.today, 10_000);
       await tx.q.saveJobCursor(REARM_JOB, REARM_DATE, last ? JSON.stringify({ keys: c.keys, after: last }) : null, 0, !last, tx.now);
       return { processed: 0, more: true };
+    }
+    // One-time back fill: announce the stage of every curve created before creation emitted an event (B3/B4).
+    const announced = await tx.q.jobCursor(ANNOUNCE_JOB, REARM_DATE);
+    if (!announced?.done) {
+      const batch = await tx.q.curvesAfter(announced?.cursor ?? null, size);
+      for (const c of batch) await announceCurve(tx, c);
+      const last = batch.length === size ? batch[batch.length - 1]?.id ?? null : null;
+      await tx.q.saveJobCursor(ANNOUNCE_JOB, REARM_DATE, last, (announced?.processed ?? 0) + batch.length, !last, tx.now);
+      return { processed: batch.length, more: true };
     }
     const rows = await tx.q.dueCurves(tx.today, size);
     for (const row of rows) {

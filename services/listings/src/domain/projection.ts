@@ -56,15 +56,16 @@ export const ANONYMOUS_OFFER_KEYS = [
   'projectReraNumber',
   'publishedAt',
   'updatedAt',
-] as const;
-/** Extra keys of a Public offer. */
-export const PUBLIC_OFFER_EXTRA_KEYS = [
+  // CR-014 step 4: the generated text and the checked photos (Show photos) at both levels
+  'description',
   'photos',
+] as const;
+/** Extra keys of a Public (With details) offer. */
+export const PUBLIC_OFFER_EXTRA_KEYS = [
   'floorBand',
   'parking',
   'amenities',
   'possessionStatus',
-  'description',
 ] as const;
 export const PROJECT_KEYS = [
   'publicId',
@@ -128,8 +129,10 @@ export interface OfferProjectionInput extends CommonContext {
   projectReraNumber: string | null;
   /** Public items only: processed public copies of the selected photos, in selection order. */
   photos: PublicPhoto[];
-  /** Staff-edited description; null → generated. */
+  /** Staff-edited description; null → generated. CR-014 step 4: always null (generated text only). */
   staffDescription: string | null;
+  /** CR-014 step 4 (§17.4): when false, no price in the text and none in the API. Defaults to true. */
+  showPrice?: boolean;
 }
 
 export function publicOffer(input: OfferProjectionInput): Record<string, unknown> {
@@ -137,6 +140,7 @@ export function publicOffer(input: OfferProjectionInput): Record<string, unknown
   const segment = resolvedSegment(o.segment, o.propertyTypes);
   const label = supplyLabel(o.dealType, o.market, segment) ?? '';
   const sale = usesSalePrice(o.dealType);
+  const priced = input.showPrice !== false;
   const base: Record<string, unknown> = {
     publicId: input.publicId,
     level: input.level,
@@ -162,10 +166,10 @@ export function publicOffer(input: OfferProjectionInput): Record<string, unknown
     areaSqftMax: o.areaSqftMax,
     areaBasis: o.areaBasis,
     landAreaSqft: o.landAreaSqft,
-    salePriceInrMin: sale ? o.salePriceInrMin : null,
-    salePriceInrMax: sale ? o.salePriceInrMax : null,
-    rentMonthlyInrMin: sale ? null : o.rentMonthlyInrMin,
-    rentMonthlyInrMax: sale ? null : o.rentMonthlyInrMax,
+    salePriceInrMin: sale && priced ? o.salePriceInrMin : null,
+    salePriceInrMax: sale && priced ? o.salePriceInrMax : null,
+    rentMonthlyInrMin: !sale && priced ? o.rentMonthlyInrMin : null,
+    rentMonthlyInrMax: !sale && priced ? o.rentMonthlyInrMax : null,
     possessionDate: o.possessionDate,
     saleMode: o.saleMode,
     tenancyStatus: o.tenancyStatus,
@@ -176,17 +180,67 @@ export function publicOffer(input: OfferProjectionInput): Record<string, unknown
     projectReraNumber: input.projectReraNumber,
     publishedAt: input.publishedAt.toISOString(),
     updatedAt: input.updatedAt.toISOString(),
+    // CR-014 step 4 (§17.4): the template text at both levels; checked photos when Show photos is on (§32.6)
+    description: listingText(o, input.level, priced),
+    photos: input.photos.slice(0, 20).map((p) => ({ ...p })),
   };
   if (input.level !== 'Public') return base;
   return {
     ...base,
-    photos: input.photos.slice(0, 30).map((p) => ({ ...p })),
     floorBand: o.floorBand,
     parking: o.parking,
     amenities: [...o.amenities],
     possessionStatus: o.possessionStatus,
-    description: input.staffDescription ?? generatedDescription(o),
   };
+}
+
+// ---- public text (CR-014 step 4, brief §17.4) ---------------------------------------------------------------------
+
+/** "7.40 Cr", "85 L", "45,000" — the brief's example wording. */
+function shortInr(n: number): string {
+  if (n >= 1_00_00_000) return `${(n / 1_00_00_000).toFixed(2)} Cr`;
+  if (n >= 1_00_000) return `${Number((n / 1_00_000).toFixed(2))} L`;
+  return INDIAN.format(n);
+}
+
+/**
+ * §17.4 template: "{Config} {Deal type} in {Locality}. {Area} {area type}. {Price}. Details subject to confirmation."
+ * With details adds furnishing, floor, amenities and possession. Honest wording: "Verified", "Direct from owner",
+ * "Exclusive" and "Mandate" only for a Verified record from an Owner or with the Mandate tag; a record that came only
+ * from a newspaper is "Available, subject to confirmation". Built from allow-listed fields only, so nothing private
+ * can slip in.
+ */
+export function listingText(o: OfferFacts, level: VisibleLevel, showPrice: boolean): string {
+  const config =
+    o.bhkMin !== null || o.bhkMax !== null
+      ? `${range(o.bhkMin, o.bhkMax, (n) => (n === 0.5 ? '1RK' : String(n)))}${o.bhkMin === 0.5 && o.bhkMax === 0.5 ? '' : 'BHK'}`
+      : o.propertyTypes[0] ?? 'Property';
+  const deal = o.dealType === 'Lease' ? 'for rent' : o.market === 'Primary' ? 'in a new project' : 'for sale';
+  const place = o.locality ?? o.micromarket;
+  const out = [`${config} ${deal}${place ? ` in ${place}` : ''}.`];
+  const area = range(o.areaSqftMin, o.areaSqftMax, (n) => INDIAN.format(n));
+  if (area) out.push(`${area} sq ft${o.areaBasis ? ` ${o.areaBasis.toLowerCase()}` : ''}.`);
+  else if (o.landAreaSqft !== null) out.push(`${INDIAN.format(o.landAreaSqft)} sq ft land.`);
+  if (showPrice) {
+    const price = usesSalePrice(o.dealType)
+      ? range(o.salePriceInrMin, o.salePriceInrMax, shortInr)
+      : range(o.rentMonthlyInrMin, o.rentMonthlyInrMax, shortInr);
+    if (price) out.push(usesSalePrice(o.dealType) ? `${price}.` : `${price} per month.`);
+  }
+  if (level === 'Public') {
+    if (o.furnishing) out.push(`${o.furnishing}.`);
+    if (o.floorBand) out.push(`${o.floorBand} floor.`);
+    if (o.amenities.length) out.push(`${o.amenities.join(', ')}.`);
+    if (o.possessionStatus) out.push(`Possession: ${o.possessionStatus}.`);
+  }
+  const verified = o.recordStage === 'Verified' || o.recordStage === 'Qualified';
+  const owner = (o.advertiserType ?? '').toLowerCase() === 'owner';
+  const mandate = o.tags.some((t) => /mandate/i.test(t));
+  if (verified && mandate) out.push('Verified. Exclusive mandate.');
+  else if (verified && owner) out.push('Verified. Direct from owner.');
+  else if (verified) out.push('Details subject to confirmation.');
+  else out.push('Available, subject to confirmation.');
+  return out.join(' ');
 }
 
 // ---- generated description (Public offers) -------------------------------------------------------------------------

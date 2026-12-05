@@ -72,6 +72,7 @@ function offerFrom(row: ExtractorRow) {
     offerId,
     code: `INV-${offerId.slice(0, 8)}`,
     propertyId: randomUUID(),
+    hasContact: true, // CR-014 step 4 rule L6: these ads all carry a phone
     dealType: (list(row.deal_type) ?? ['Sale'])[0] as string,
     ...(str(row.market) ? { market: str(row.market) as string } : {}),
     ...(str(row.segment) ? { segment: str(row.segment) as string } : {}),
@@ -248,7 +249,8 @@ describe('M8: 0 PII in API output', () => {
       `M8 scan: ${publicAttempts} Public attempts with raw ad text, ${blocked} blocked, ${persons.size} synthetic people, ${buildings.size} buildings, ${served.length} bytes served\n`,
     );
     expect(publicAttempts).toBeGreaterThan(20);
-    expect(blocked).toBeGreaterThan(10);
+    // CR-014 step 4 (S4-3): staff-typed descriptions are ignored, so raw ad text never reaches the scan or the API
+    expect(blocked).toBe(0);
     expect(served.length).toBeGreaterThan(10_000);
   });
 

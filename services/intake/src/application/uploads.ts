@@ -38,6 +38,12 @@ export interface CreateUploadInput {
   importCrmNotes?: boolean | undefined;
 }
 
+/** Upload defaults from the tenant settings copy (CR-014 step 1); before web sends any, the deployment's pilot policy. */
+async function tenantDefaults(app: App, tenantId: string) {
+  const s = await app.uow.transaction((tx) => tx.repos.settings.get(tenantId));
+  return { pilotMode: s?.pilotMode ?? app.policy.pilotMode, keepCrmNotes: s?.keepCrmNotes ?? false };
+}
+
 export async function createUpload(
   app: App,
   actor: StaffActor,
@@ -47,7 +53,8 @@ export async function createUpload(
   checkFileType(input.fileName, input.contentType);
   if (input.sizeBytes > MAX_UPLOAD_BYTES)
     throw new IntakeError('payload-too-large', 'files are limited to 50 MB');
-  const anonymise = resolveAnonymise(input.anonymise, app.policy.pilotMode);
+  const settings = await tenantDefaults(app, actor.tenantId);
+  const anonymise = resolveAnonymise(input.anonymise, settings.pilotMode, actor.role === 'Admin');
   const now = app.clock.now();
 
   const upload = await app.uow.transaction(async (tx) => {
@@ -84,7 +91,7 @@ export async function createUpload(
       suggestedMapping: null,
       constants: null,
       anonymise,
-      importCrmNotes: input.importCrmNotes ?? false,
+      importCrmNotes: input.importCrmNotes ?? settings.keepCrmNotes,
       reprocessUnchanged: false,
       allowDuplicate: false,
       vocabularyVersion: null,
@@ -161,7 +168,7 @@ export async function patchUpload(
       throw new IntakeError('upload-not-editable', `upload is ${upload.status}`);
     const changes: Parameters<typeof tx.repos.uploads.update>[2] = {};
     if (patch.anonymise !== undefined)
-      changes.anonymise = resolveAnonymise(patch.anonymise, app.policy.pilotMode);
+      changes.anonymise = resolveAnonymise(patch.anonymise, (await tenantDefaults(app, actor.tenantId)).pilotMode, actor.role === 'Admin');
     if (patch.importCrmNotes !== undefined) changes.importCrmNotes = patch.importCrmNotes;
     if (patch.sourceDetail !== undefined) changes.sourceDetail = patch.sourceDetail;
     if (patch.sheetName !== undefined) {

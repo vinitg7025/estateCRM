@@ -7,7 +7,7 @@ import { routeRow, splitOfferPrices } from '../domain/routing.js';
 import type { Route } from '../domain/routing.js';
 import { DESK_PREFIX, CODE_PADS } from '../domain/codes.js';
 import { normalisePhone } from '../domain/phone.js';
-import { norm } from '../domain/text.js';
+import { initials, norm } from '../domain/text.js';
 import { openPendingFor, raiseCandidate, emitRaised } from './candidates.js';
 import type { Actor, App } from './context.js';
 import { launchCitiesOf, micromarketIndexOf, systemActor } from './context.js';
@@ -30,6 +30,8 @@ import { queueSheetPhotos } from './photos.js';
 import type { IntakeRow, Tx } from './ports.js';
 import { deriveProperty, emptyOffer, emptyProperty, findPropertyDuplicates } from './supply.js';
 import { askingPrice, priceGapPct, PRICE_GAP_THRESHOLD_PCT } from '../domain/property.js';
+import { repostVerdict } from '../domain/repost.js';
+import type { RepostSide } from '../domain/repost.js';
 
 const CHUNK = 100;
 const TOUCH_TIMEOUT_MS = 30_000;
@@ -139,6 +141,9 @@ function propertyFacts(row: IntakeRow): Partial<PropertyRow> {
     if (v !== undefined) out[col] = Array.isArray(v) ? v : (v ?? null);
   }
   out['property_types'] ??= [];
+  // CR-014 step 2: every locality the ad names; the first is the primary (property.locality)
+  if (row.localities !== undefined) out['extra_localities'] = row.localities.slice(1);
+  if (row.parkingCount != null) out['parking'] = row.parkingCount;
   // CR-012: floor text → floor_no (PII-sensitive) and total_floors; floor_band is derived from them
   if (row.floor !== undefined) {
     const f = parseFloor(row.floor);
@@ -192,7 +197,27 @@ const reviewOf = (row: IntakeRow) => ({
   needs_review: row.needsReview,
   review_reason: row.reviewReason ?? null,
   review_reason_code: row.reviewReasonCode ?? null,
+  // CR-014 step 2: side source, tags, row flags and the Other opportunities scope
+  side_source: (row.sideSource as 'File' | 'Rule' | 'User' | null | undefined) ?? null,
+  tags: row.tags ?? [],
+  row_flags: row.flags ?? [],
+  in_scope: !row.otherOpportunity,
 });
+
+/**
+ * CR-014 step 2 (S2-3): a property row with no usable side becomes an offer flagged Unsure (side_unclear) instead of
+ * waiting unrouted. It is not matched, listed or ranked until someone sets the side.
+ */
+export function asUnsure(row: IntakeRow): IntakeRow {
+  return {
+    ...row,
+    side: 'Supply',
+    sideSource: null,
+    needsReview: true,
+    reviewReasonCode: 'side_unclear',
+    reviewReason: row.reviewReason ?? 'Side not stated in the file',
+  };
+}
 
 const seenAt = (row: IntakeRow, now: Date) => (row.lastSeenDate ? new Date(`${row.lastSeenDate}T00:00:00Z`) : now);
 const seenOn = (row: IntakeRow, now: Date) => row.lastSeenDate ?? row.sourceDate ?? now.toISOString().slice(0, 10);
@@ -225,7 +250,39 @@ async function contactPerson(app: App, tx: Tx, row: IntakeRow, ctx?: BatchCtx): 
     },
     { onExisting: 'reuse', strictPhones: false },
   );
+  if (!r.created) await rememberNames(tx, r.person, row.contactName ?? null, row.companyName ?? null);
   return r.person;
+}
+
+/** The person already holding the row's first phone, if any, remembers the row's name and company. Creates nothing. */
+async function namesOfKnownPhone(app: App, tx: Tx, row: IntakeRow) {
+  const e164 = (row.phones ?? []).map((p) => normalisePhone(p)).find((x): x is string => !!x);
+  if (!e164 || (!row.contactName && !row.companyName)) return;
+  const [holder] = await tx.q.personsByPhoneHashes([app.hash.phone(tx.tenantId, e164)]);
+  if (holder) await rememberNames(tx, holder.person, row.contactName ?? null, row.companyName ?? null);
+}
+
+/**
+ * CR-014 step 3 (§15.3 P3): one phone seen with other names is still one Person. The first name and company stay; an
+ * empty one is filled; any other name or company is kept as "also known as". Nothing is renamed.
+ */
+async function rememberNames(tx: Tx, person: PersonRow, name: string | null, company: string | null) {
+  const key = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const patch: Partial<PersonRow> = {};
+  const aliases = [...(person.aliases ?? [])];
+  const known = new Set([key(person.name), key(person.company_name), ...aliases.flatMap((a) => [key(a.name), key(a.company)])].filter(Boolean));
+  if (name && !person.name) Object.assign(patch, { name, name_initials: initials(name) });
+  if (company && !person.company_name) Object.assign(patch, { company_name: company, company_norm: norm(company) });
+  const extra = {
+    name: name && person.name && !known.has(key(name)) ? name : null,
+    company: company && person.company_name && !known.has(key(company)) ? company : null,
+  };
+  if ((extra.name || extra.company) && aliases.length < 20) aliases.push({ ...extra, seenAt: tx.now.toISOString() });
+  if (aliases.length !== (person.aliases ?? []).length) patch.aliases = aliases;
+  if (Object.keys(patch).length) {
+    await tx.store.update('persons', person.id, patch);
+    Object.assign(person, patch);
+  }
 }
 
 /** One source ad per parent ref (Z-3); split children bump its split_count. */
@@ -461,7 +518,8 @@ export async function createFromRow(app: App, tx: Tx, row: IntakeRow, ctx: Batch
       await createNetworkFromRow(app, tx, row, ctx);
       return;
     case 'unrouted':
-      await holdUnrouted(app, tx, row, ctx);
+      if ((row.recordScope ?? 'Property') === 'Property') await createSupplyFromRow(app, tx, asUnsure(row), ctx);
+      else await holdUnrouted(app, tx, row, ctx);
       return;
   }
 }
@@ -592,6 +650,13 @@ async function createSupplyFromRow(app: App, tx: Tx, row: IntakeRow, ctx: BatchC
   const draftOffers = await offersOfRow(app, tx, row, property.id, dealTypes, { source_ad_id: ad.id, ...review });
   const phoneHashes = person ? (await tx.store.find('person_phones', { person_id: person.id }, { limit: 10 })).map((p) => p.phone_hash) : [];
 
+  // CR-014 step 3 (§15.3 P4, P5): a repost from the same phone joins the existing property before any scoring.
+  const repost = person ? await repostOf(tx, row, property, draftOffers, person) : null;
+  if (repost?.verdict === 'repost') {
+    await attachToExisting(app, tx, row, ctx, repost.property, draftOffers, person, ad);
+    return;
+  }
+
   // Dedup (§4.4): split siblings are never candidates; extractor rows trust their own channel's dedup (Z-4).
   const dupes = await findPropertyDuplicates(tx, property, draftOffers, phoneHashes, (c) =>
     !c.lineage.some(
@@ -621,6 +686,18 @@ async function createSupplyFromRow(app: App, tx: Tx, row: IntakeRow, ctx: BatchC
   await tx.store.updateWhere('offers', { property_id: property.id }, { ingested_record_id: rec.id });
   if (row.photoUrls?.length) await queueSheetPhotos(app, tx, property.id, row.photoUrls);
   await emitOffersCreated(tx, offers.map((o) => o.id));
+  if (repost?.verdict === 'possible_duplicate' && repost.property.id !== best?.data.property.id) {
+    // P5/P8: the same phone, place and config but not provably the same unit → Review, never merged silently.
+    await raiseCandidate(app, tx, {
+      aggregateType: 'property',
+      leftId: property.id,
+      rightId: repost.property.id,
+      reason: 'property_match',
+      score: 0.6,
+      evidence: { score: 0.6, reasons: ['phone', 'locality', 'bhk'] },
+      uploadId: ctx.uploadId,
+    });
+  }
   if (best?.decision === 'uncertain') {
     await raiseCandidate(app, tx, {
       aggregateType: 'property',
@@ -636,6 +713,59 @@ async function createSupplyFromRow(app: App, tx: Tx, row: IntakeRow, ctx: BatchC
     await possibleRepeat(app, tx, row, { type: 'offer', id: offers[0].id }, ctx);
     await enquiryFor(app, tx, row, ctx, { personId: person?.id ?? null, offerId: offers[0].id });
   }
+}
+
+/**
+ * CR-014 step 3: the existing properties of this person, judged by the repost rule. Split siblings of the same ad are
+ * different units by definition and never compared. Returns the first repost, else the first possible duplicate.
+ */
+async function repostOf(
+  tx: Tx,
+  row: IntakeRow,
+  property: PropertyRow,
+  drafts: OfferRow[],
+  person: PersonRow,
+): Promise<{ verdict: 'repost' | 'possible_duplicate'; property: PropertyRow } | null> {
+  const dealType = drafts[0]?.deal_type ?? null;
+  const parties = await tx.store.find('record_parties', { subject_type: 'property', person_id: person.id }, { limit: 50 });
+  const candidates = (await tx.store.getMany('properties', parties.map((p) => p.subject_id))).filter((p) => p.status === 'active' && p.id !== property.id);
+  if (!candidates.length) return null;
+  const mine: RepostSide = {
+    localityNorm: property.locality_norm,
+    micromarketId: property.micromarket_id,
+    bhkMin: property.bhk_min,
+    bhkMax: property.bhk_max,
+    propertyTypes: property.property_types,
+    areaSqft: property.area_sqft_min ?? property.area_sqft_max,
+    price: drafts[0] ? askingPrice(drafts[0]) : null,
+    projectNorm: property.building_norm,
+    rawText: row.rawText ?? null,
+  };
+  let possible: PropertyRow | null = null;
+  for (const c of candidates) {
+    if (row.parentExternalRef) {
+      const siblings = await tx.store.find('ingested_records', { property_id: c.id, parent_external_ref: row.parentExternalRef }, { limit: 1 });
+      if (siblings.length) continue;
+    }
+    const offers = await tx.store.find('offers', { property_id: c.id, status: 'active' }, { limit: 20 });
+    const same = offers.find((o) => o.deal_type === dealType) ?? offers[0];
+    const ad = same?.source_ad_id ? await tx.store.get('source_ads', same.source_ad_id) : undefined;
+    const theirs: RepostSide = {
+      localityNorm: c.locality_norm,
+      micromarketId: c.micromarket_id,
+      bhkMin: c.bhk_min,
+      bhkMax: c.bhk_max,
+      propertyTypes: c.property_types,
+      areaSqft: c.area_sqft_min ?? c.area_sqft_max,
+      price: same && same.deal_type === dealType ? askingPrice(same) : null,
+      projectNorm: c.building_norm,
+      rawText: ad?.raw_text ?? null,
+    };
+    const verdict = repostVerdict(mine, theirs);
+    if (verdict === 'repost') return { verdict, property: c };
+    if (verdict === 'possible_duplicate') possible ??= c;
+  }
+  return possible ? { verdict: 'possible_duplicate', property: possible } : null;
 }
 
 /**
@@ -934,6 +1064,26 @@ async function seenAgain(app: App, tx: Tx, rec: IngestedRecordRow, row: IntakeRo
 
 /** Changed content of a known ref: facts update except staff-edited fields; updated (+ price_changed) events. */
 async function updateFromRow(app: App, tx: Tx, rec: IngestedRecordRow, row: IntakeRow, ctx: BatchCtx) {
+  // CR-014 step 3 (P3): a re-upload may show the phone with another name or company; keep it as "also known as".
+  await namesOfKnownPhone(app, tx, row);
+  // A side set by a person wins over the file (brief §15.1 step 2): keep the record's kind and drop the side flag.
+  const current =
+    rec.primary_subject_type === 'demand' && rec.primary_subject_id
+      ? await tx.store.get('demands', rec.primary_subject_id)
+      : rec.property_id
+        ? (await tx.store.find('offers', { property_id: rec.property_id, ingested_record_id: rec.id }, { limit: 1 }))[0]
+        : undefined;
+  if (current?.side_source === 'User') {
+    const sideCodes = new Set(['side_defaulted', 'side_unclear']);
+    row = {
+      ...row,
+      side: rec.primary_subject_type === 'demand' ? 'Demand' : 'Supply',
+      sideSource: 'User',
+      ...(sideCodes.has(row.reviewReasonCode ?? '') ? { needsReview: false, reviewReasonCode: null, reviewReason: null } : {}),
+    };
+  }
+  const unsure = routeRow({ recordScope: row.recordScope, side: row.side, includesProperty: row.includesProperty }).kind === 'unrouted' && (row.recordScope ?? 'Property') === 'Property';
+  if (unsure) row = asUnsure(row);
   const route = routeRow({ recordScope: row.recordScope, side: row.side, includesProperty: row.includesProperty });
   const kind = route.kind === 'supply' ? 'offer' : route.kind === 'demand' ? 'demand' : route.kind === 'unrouted' ? 'unrouted' : null;
   if (kind && rec.primary_subject_type && kind !== rec.primary_subject_type && rec.primary_subject_type !== 'desk_item' && rec.primary_subject_type !== 'person') {
@@ -1021,6 +1171,11 @@ async function updateFromRow(app: App, tx: Tx, rec: IngestedRecordRow, row: Inta
         review_reason: draft.review_reason,
         review_reason_code: draft.review_reason_code,
         outside_launch_area: draft.outside_launch_area,
+        // CR-014 step 2: a re-upload refreshes side source, tags, flags and scope like an offer (the User guard above keeps a person's side).
+        side_source: reviewOf(row).side_source,
+        tags: reviewOf(row).tags,
+        row_flags: reviewOf(row).row_flags,
+        in_scope: reviewOf(row).in_scope,
         last_seen_at: draft.last_seen_at,
       } as Record<string, unknown>,
       demand.staff_edited_fields,

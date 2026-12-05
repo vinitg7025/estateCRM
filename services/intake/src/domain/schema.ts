@@ -26,6 +26,8 @@ export const STANDARD_COLUMNS = [
   'first_seen_date', 'last_seen_date', 'times_seen', 'possible_repeat_of',
   'raw_text', 'source_language', 'ocr_used', 'extraction_confidence', 'extractor_notes',
   'sender_name', 'sender_phone', 'text_variants',
+  // CR-014 step 2: the 97-column master file (WhatsApp extractor fields and unit details), all optional
+  'groups_seen', 'senders_seen', 'source_time', 'floor_number', 'floor_band', 'parking_count', 'mandate', 'is_forwarded',
 ] as const; // prettier-ignore
 export type StandardColumn = (typeof STANDARD_COLUMNS)[number];
 
@@ -49,7 +51,18 @@ const TARGET_SET: ReadonlySet<string> = new Set(MAPPING_TARGETS);
 const STANDARD_SET: ReadonlySet<string> = new Set(STANDARD_COLUMNS);
 
 /** Optional since CR-012: the 89-column files of older extractor versions lack them and are still strict. */
-export const OPTIONAL_STANDARD_COLUMNS: readonly StandardColumn[] = ['building_name', 'floor'];
+export const OPTIONAL_STANDARD_COLUMNS: readonly StandardColumn[] = [
+  'building_name',
+  'floor',
+  'groups_seen',
+  'senders_seen',
+  'source_time',
+  'floor_number',
+  'floor_band',
+  'parking_count',
+  'mandate',
+  'is_forwarded',
+];
 const LEGACY_SET: ReadonlySet<string> = new Set(
   STANDARD_COLUMNS.filter((c) => !OPTIONAL_STANDARD_COLUMNS.includes(c)),
 );
@@ -99,15 +112,15 @@ export function headerFingerprint(headers: readonly (string | null)[]): string {
 }
 
 /**
- * Strict iff the normalised header set equals the 91 Appendix C names, or the 89 names of older extractor versions
- * (without building_name and floor, CR-012). Order ignored; no extras, no repeats.
+ * Strict iff the normalised headers hold every required Appendix C name and nothing outside the standard set: the 89
+ * columns of older extractor files, the 91 of CR-012 and the 97 of the current master file (CR-014 step 2) all qualify.
+ * Order ignored; no repeats.
  */
 export function isStrictHeader(headers: readonly (string | null)[]): boolean {
   const names = headers.map(normaliseHeader).filter((h) => h !== '');
   const set = new Set(names);
   if (set.size !== names.length) return false;
-  const equals = (want: ReadonlySet<string>) => set.size === want.size && [...set].every((n) => want.has(n));
-  return equals(STANDARD_SET) || equals(LEGACY_SET);
+  return [...LEGACY_SET].every((n) => set.has(n)) && [...set].every((n) => STANDARD_SET.has(n));
 }
 
 /** Load sheet: `Leads` if present (case-insensitive), else the first sheet. */
@@ -207,6 +220,8 @@ export function suggestTarget(header: string): TargetField | null {
 }
 
 /** sourceHeader → target (never cell values). Uses the template map when its fingerprint matched. */
+const NOT_MAPPABLE: ReadonlySet<string> = new Set(['lead_status', 'follow_up_date']);
+
 export function suggestMapping(
   headers: readonly string[],
   templateMap?: Readonly<Record<string, string | null>>,
@@ -220,6 +235,8 @@ export function suggestMapping(
       fromTemplate !== undefined && (fromTemplate === null || TARGET_SET.has(fromTemplate))
         ? (fromTemplate as TargetField | null)
         : suggestTarget(h);
+    // The old file's own pipeline columns are never mapping targets (not in the Mapping contract); kept as raw cells only.
+    if (target && NOT_MAPPABLE.has(target)) target = null;
     if (target && used.has(target) && !MULTI_TARGETS.has(target)) target = null;
     if (target) used.add(target);
     out[h] = target;
@@ -308,4 +325,64 @@ export function validateMapping(
     }
   }
   return issues;
+}
+
+/**
+ * CR-014 step 2 (S2-6, brief §16.1): the built-in mapping for the 38-column daily classifieds CSV. Used like a saved
+ * template when the header is exactly this set; the user still confirms it on the mapping screen. Columns mapped to
+ * null are kept in the raw row store only. Area and price text are parsed by the enrichment rules.
+ */
+export const DAILY_38_MAP: Readonly<Record<string, TargetField | null>> = {
+  date: 'source_date',
+  page_number: 'source_page',
+  ad_id: 'external_id',
+  listing_category: null,
+  listing_subcategory: 'property_detail',
+  transaction_type: 'deal_type',
+  investment_type: null,
+  contact_name: 'contact_name',
+  company_name: 'company_name',
+  builder_name: 'developer_name',
+  project_name: 'project_name',
+  business_type: 'business_description',
+  industry_sector: 'sector',
+  phone_numbers: 'phones',
+  emails: 'emails',
+  whatsapp: 'whatsapp_phone',
+  other_contact: 'other_contact',
+  location: 'locality',
+  property_type: 'property_type',
+  bhk: 'bhk_min',
+  area_value: null,
+  area_unit: null,
+  area_text: 'area_text',
+  price_value: 'sale_price_inr_min',
+  price_currency: null,
+  price_text: 'price_text',
+  rent_per_month: 'rent_monthly_inr_min',
+  deposit: 'deposit_inr',
+  furnishing: 'furnishing',
+  key_features: 'features',
+  availability: 'possession_date',
+  broker_or_owner: 'party_type',
+  raw_ad_text: 'raw_text',
+  source_language: 'source_language',
+  ocr_used: 'ocr_used',
+  extraction_confidence: 'extraction_confidence',
+  notes: 'extractor_notes',
+  newspaper_name: 'source_name',
+};
+
+/** The built-in column map when the header is exactly the 38-column daily layout, keyed by the file's own headers. */
+export function builtInMapFor(headers: readonly string[]): Record<string, TargetField | null> | undefined {
+  const named = headers.filter((h) => h.trim() !== '');
+  const keys = Object.keys(DAILY_38_MAP);
+  if (named.length !== keys.length) return undefined;
+  const out: Record<string, TargetField | null> = {};
+  for (const h of named) {
+    const k = h.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    if (!(k in DAILY_38_MAP)) return undefined;
+    out[h] = DAILY_38_MAP[k] ?? null;
+  }
+  return out;
 }

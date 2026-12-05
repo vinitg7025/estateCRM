@@ -107,8 +107,8 @@ export function Composer({ home = false }: { home?: boolean }) {
             type="button"
             className="ibtn"
             onClick={() => submit('/upload')}
-            title="Upload a sheet"
-            aria-label="Upload a sheet"
+            title="Upload file"
+            aria-label="Upload file"
           >
             <Icon name="clip" />
           </button>

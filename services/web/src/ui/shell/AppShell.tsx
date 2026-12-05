@@ -1,11 +1,12 @@
 'use client';
-// Chat-first layout (PRD §5.2, prototype render): sidebar | conversation | side panel. Registers the cards and panels.
+// Layout (ADR-0009, CR-014 step 1): sidebar | screen in the main area, with the command bar and answer drawer at the
+// bottom. Registers the cards and panels.
 import type { ReactNode } from 'react';
 import '../cards/all';
 import { Icon } from './Icon';
 import { NotificationBell } from './NotificationBell';
 import { ShellProvider, useShell } from './ShellProvider';
-import { SidePanel } from './SidePanel';
+import { CommandBar } from './CommandBar';
 import { Sidebar } from './Sidebar';
 import type { Me } from './types';
 
@@ -41,16 +42,17 @@ function Layout({ children }: { children: ReactNode }) {
           <h1>{shell.current?.title ?? '11estates CRM'}</h1>
           {me.environment.pilot && (
             <span className="proto" role="note">
-              Pilot: sample / anonymised data only
+              Pilot mode: contacts hidden
             </span>
           )}
-          <span style={{ marginLeft: me.environment.pilot ? 0 : 'auto' }}>
-            <NotificationBell />
+          <span className="small muted" style={{ marginLeft: me.environment.pilot ? 0 : 'auto' }}>
+            {me.displayName}
           </span>
+          <NotificationBell />
         </div>
         {children}
+        <CommandBar />
       </main>
-      <SidePanel />
       {shell.toastMessage && (
         <div className="toast" role="status">
           {shell.toastMessage}

@@ -8,6 +8,7 @@ import { getBatchRows, getInternalMigrationMap, getRowNote } from '../../applica
 import type { RawRowRecord } from '../../application/ports.js';
 import type { Upload } from '../../domain/upload.js';
 import { cursorOf, guard, serviceActor } from './support.js';
+import type { SplitUnit } from '../../domain/split-units.js';
 
 type IntakeRow = components['schemas']['IntakeRow'];
 
@@ -15,6 +16,7 @@ type IntakeRow = components['schemas']['IntakeRow'];
 export function presentIntakeRow(r: RawRowRecord, upload: Upload): IntakeRow {
   const f = { ...r.normalised };
   delete f['reviewReasonCode'];
+  delete f['splits'];
   return {
     ...(f as Partial<IntakeRow>),
     rowId: r.id,
@@ -34,6 +36,30 @@ export function presentIntakeRow(r: RawRowRecord, upload: Upload): IntakeRow {
   } as IntakeRow;
 }
 
+/**
+ * CR-014 step 3 (brief §15.2): an ad the CRM split into units reaches records as one row per unit — a child ref
+ * "<ref>~u<k>", the ad's ref as parent and "k of n" — each with its own config, locality, area and price and the
+ * full ad text. Rows the file split itself are never split again.
+ */
+export function expandUnits(row: IntakeRow, r: RawRowRecord): IntakeRow[] {
+  const units = (r.normalised as { splits?: SplitUnit[] }).splits;
+  if (!Array.isArray(units) || units.length < 2) return [row];
+  const rent = (row.dealTypes ?? []).includes('Lease') && !(row.dealTypes ?? []).includes('Sale');
+  return units.map((u, i) => ({
+    ...row,
+    externalRef: `${row.externalRef}~u${i + 1}`,
+    parentExternalRef: row.externalRef,
+    splitIndex: `${i + 1} of ${units.length}`,
+    contentHash: `${row.contentHash}:u${i + 1}`,
+    ...(u.bhk !== null ? { bhkMin: u.bhk, bhkMax: u.bhk } : {}),
+    ...(u.locality ? { locality: u.locality } : {}),
+    ...(u.areaSqft !== null ? { areaSqftMin: u.areaSqft, areaSqftMax: null } : {}),
+    ...(rent
+      ? { rentMonthlyInrMin: u.priceMin, rentMonthlyInrMax: u.priceMax }
+      : { salePriceInrMin: u.priceMin, salePriceInrMax: u.priceMax }),
+  }));
+}
+
 export function registerInternalRoutes(svc: Service<operations>, app: App): void {
   svc.op('internalGetUploadRows', (c, { params, query }) =>
     guard(async () => {
@@ -45,7 +71,7 @@ export function registerInternalRoutes(svc: Service<operations>, app: App): void
         batchNo: v.batchNo,
         anonymised: v.upload.anonymise,
         vocabularyVersion: v.upload.vocabularyVersion ?? '',
-        rows: v.rows.map((r) => presentIntakeRow(r, v.upload)),
+        rows: v.rows.flatMap((r) => expandUnits(presentIntakeRow(r, v.upload), r)),
       });
     }),
   );

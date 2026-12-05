@@ -184,11 +184,43 @@ export interface components {
             selectedPhotoIds?: string[];
             /** @enum {string} */
             sourceType?: "Channel" | "Digi" | "Direct";
+            /** @description Newspaper or channel the record came from, for Source quality (CR-014 step 6, S6-6); no PII */
+            sourceName?: string | null;
             /** Format: uuid */
             sourcedForDemandId?: string;
             /** Format: uuid */
             ownerUserId?: string;
             contactPersonIds?: string[];
+            /** @description At least one phone, WhatsApp or email on a linked person (CR-014 step 1) */
+            hasContact?: boolean;
+            /**
+             * @description false while the side is Unsure: no matching, listing or ranked calls (CR-014 step 2)
+             * @example true
+             */
+            sideConfirmed?: boolean;
+            /**
+             * @description false for Other opportunities rows (CR-014 step 2, brief 13.2-13.4)
+             * @example true
+             */
+            inScope?: boolean;
+            /** @description Core fields filled, 0 to 10 (CR-014 step 3, brief 14) */
+            completeness?: number;
+            /**
+             * @description false: the matcher skips the record until matchGap is filled (brief 14.4)
+             * @example true
+             */
+            readyToMatch?: boolean;
+            /** @description e.g. Add price to match */
+            matchGap?: string | null;
+            /** @description Owner, Broker, Builder… of the first linked person (CR-014 step 3; Calls rank 4) */
+            advertiserType?: string | null;
+            /** @description Side set by a person, or called (Contacted/Verified/Qualified): listing rule L9 (CR-014 step 4) */
+            confirmedByPerson?: boolean;
+            /** @description Extraction confidence of the ad (rule L9); null for typed-in records */
+            extractionConfidence?: number | null;
+            /** @description Call outcome Not interested: never listed, still matched (CR-014 step 5, S5-4) */
+            sourceUnwilling?: boolean;
+            tags?: string[];
             /** @description Opaque hash of building identity (no name); same value = same building */
             buildingKey?: string;
             /** @enum {string} */
@@ -203,6 +235,8 @@ export interface components {
             priceSheetDate?: string;
             /** Format: date */
             lastSeenDate?: string;
+            /** Format: date */
+            firstSeenDate?: string;
             /** @description Sanitisable description text id reference; the text itself is fetched from records */
             publicDescriptionSource?: string;
             /** @description Display code, e.g. INV-00452 */
@@ -257,11 +291,43 @@ export interface components {
             selectedPhotoIds?: string[];
             /** @enum {string} */
             sourceType?: "Channel" | "Digi" | "Direct";
+            /** @description Newspaper or channel the record came from, for Source quality (CR-014 step 6, S6-6); no PII */
+            sourceName?: string | null;
             /** Format: uuid */
             sourcedForDemandId?: string;
             /** Format: uuid */
             ownerUserId?: string;
             contactPersonIds?: string[];
+            /** @description At least one phone, WhatsApp or email on a linked person (CR-014 step 1) */
+            hasContact?: boolean;
+            /**
+             * @description false while the side is Unsure: no matching, listing or ranked calls (CR-014 step 2)
+             * @example true
+             */
+            sideConfirmed?: boolean;
+            /**
+             * @description false for Other opportunities rows (CR-014 step 2, brief 13.2-13.4)
+             * @example true
+             */
+            inScope?: boolean;
+            /** @description Core fields filled, 0 to 10 (CR-014 step 3, brief 14) */
+            completeness?: number;
+            /**
+             * @description false: the matcher skips the record until matchGap is filled (brief 14.4)
+             * @example true
+             */
+            readyToMatch?: boolean;
+            /** @description e.g. Add price to match */
+            matchGap?: string | null;
+            /** @description Owner, Broker, Builder… of the first linked person (CR-014 step 3; Calls rank 4) */
+            advertiserType?: string | null;
+            /** @description Side set by a person, or called (Contacted/Verified/Qualified): listing rule L9 (CR-014 step 4) */
+            confirmedByPerson?: boolean;
+            /** @description Extraction confidence of the ad (rule L9); null for typed-in records */
+            extractionConfidence?: number | null;
+            /** @description Call outcome Not interested: never listed, still matched (CR-014 step 5, S5-4) */
+            sourceUnwilling?: boolean;
+            tags?: string[];
             /** @description Opaque hash of building identity (no name); same value = same building */
             buildingKey?: string;
             /** @enum {string} */
@@ -276,6 +342,8 @@ export interface components {
             priceSheetDate?: string;
             /** Format: date */
             lastSeenDate?: string;
+            /** Format: date */
+            firstSeenDate?: string;
             /** @description Sanitisable description text id reference; the text itself is fetched from records */
             publicDescriptionSource?: string;
             /** @description Display code, e.g. INV-00452 */
@@ -361,9 +429,33 @@ export interface components {
             recordStage?: "Captured" | "Enriched" | "Verified" | "Qualified";
             /** @enum {string} */
             sourceType?: "Channel" | "Digi" | "Direct";
+            /** @description Newspaper or channel the record came from, for Source quality (CR-014 step 6, S6-6); no PII */
+            sourceName?: string | null;
             /** Format: uuid */
             ownerUserId?: string;
             contactPersonIds?: string[];
+            /** @description At least one phone, WhatsApp or email on a linked person (CR-014 step 1) */
+            hasContact?: boolean;
+            /**
+             * @description false while the side is Unsure: no matching, listing or ranked calls (CR-014 step 2)
+             * @example true
+             */
+            sideConfirmed?: boolean;
+            /**
+             * @description false for Other opportunities rows (CR-014 step 2, brief 13.2-13.4)
+             * @example true
+             */
+            inScope?: boolean;
+            /** @description Core fields filled, 0 to 10 (CR-014 step 3, brief 14) */
+            completeness?: number;
+            /**
+             * @description false: the matcher skips the record until matchGap is filled (brief 14.4)
+             * @example true
+             */
+            readyToMatch?: boolean;
+            /** @description e.g. Add price to match */
+            matchGap?: string | null;
+            tags?: string[];
             /** Format: date */
             moveInFrom?: string;
             /** Format: date */
@@ -404,9 +496,33 @@ export interface components {
             recordStage?: "Captured" | "Enriched" | "Verified" | "Qualified";
             /** @enum {string} */
             sourceType?: "Channel" | "Digi" | "Direct";
+            /** @description Newspaper or channel the record came from, for Source quality (CR-014 step 6, S6-6); no PII */
+            sourceName?: string | null;
             /** Format: uuid */
             ownerUserId?: string;
             contactPersonIds?: string[];
+            /** @description At least one phone, WhatsApp or email on a linked person (CR-014 step 1) */
+            hasContact?: boolean;
+            /**
+             * @description false while the side is Unsure: no matching, listing or ranked calls (CR-014 step 2)
+             * @example true
+             */
+            sideConfirmed?: boolean;
+            /**
+             * @description false for Other opportunities rows (CR-014 step 2, brief 13.2-13.4)
+             * @example true
+             */
+            inScope?: boolean;
+            /** @description Core fields filled, 0 to 10 (CR-014 step 3, brief 14) */
+            completeness?: number;
+            /**
+             * @description false: the matcher skips the record until matchGap is filled (brief 14.4)
+             * @example true
+             */
+            readyToMatch?: boolean;
+            /** @description e.g. Add price to match */
+            matchGap?: string | null;
+            tags?: string[];
             /** Format: date */
             moveInFrom?: string;
             /** Format: date */
@@ -543,17 +659,37 @@ export interface components {
             rowNo: number;
             uploadCode?: string;
         };
+        IngestedRecordReclassifiedV1: {
+            externalSource: string;
+            externalRef: string;
+            /** @enum {string} */
+            subjectType: "offer" | "demand";
+            /** Format: uuid */
+            subjectId: string;
+            /** @enum {string} */
+            action: "side_set" | "not_relevant";
+            /** @enum {string} */
+            side?: "Supply" | "Demand";
+            /** Format: uuid */
+            changedBy: string;
+        };
         OfferVoidedV1: {
             /** Format: uuid */
             offerId: string;
-            /** @enum {string} */
-            reason: "side_changed" | "scope_changed" | "duplicate_discarded";
+            /**
+             * @description not_relevant (CR-014 step 1): staff marked it Not relevant in the Inbox
+             * @enum {string}
+             */
+            reason: "side_changed" | "scope_changed" | "duplicate_discarded" | "not_relevant";
         };
         DemandVoidedV1: {
             /** Format: uuid */
             demandId: string;
-            /** @enum {string} */
-            reason: "side_changed" | "scope_changed" | "duplicate_discarded";
+            /**
+             * @description not_relevant (CR-014 step 1): staff marked it Not relevant in the Inbox
+             * @enum {string}
+             */
+            reason: "side_changed" | "scope_changed" | "duplicate_discarded" | "not_relevant";
         };
         PersonFlagRemovedV1: {
             /** Format: uuid */
@@ -761,6 +897,21 @@ export interface components {
             watchlistItemId: string;
             outcome?: string;
         };
+        NoteAddedV1: {
+            /** Format: uuid */
+            noteId: string;
+            /** @enum {string} */
+            subjectType: "offer" | "demand";
+            /** Format: uuid */
+            subjectId: string;
+            /** Format: uuid */
+            authorUserId: string;
+        };
+        OfferPrivacyBlockedV1: {
+            /** Format: uuid */
+            offerId: string;
+            found: ("phone" | "email" | "link" | "handle" | "unit" | "address" | "building")[];
+        };
         CallLoggedV1: {
             /** Format: uuid */
             callId: string;
@@ -770,8 +921,11 @@ export interface components {
             subjectId: string;
             /** Format: uuid */
             personId?: string;
-            /** @enum {string} */
-            outcome: "confirmed" | "no_answer" | "already_gone" | "unwilling";
+            /**
+             * @description price_changed and wrong_number added by CR-014 step 5
+             * @enum {string}
+             */
+            outcome: "confirmed" | "no_answer" | "already_gone" | "unwilling" | "price_changed" | "wrong_number";
             attempt?: number;
             personUnreachable?: boolean;
             /** Format: uuid */
@@ -882,6 +1036,15 @@ export interface components {
             /** @enum {string} */
             reason: "deal_cancelled" | "merge_undone" | "offer_reactivated" | "demand_reactivated";
         };
+        OfferListabilityChangedV1: {
+            /** Format: uuid */
+            offerId: string;
+            listable: boolean;
+            withDetailsAllowed: boolean;
+            reasonCode?: string | null;
+            /** @description First failing rule in words, e.g. Add price to list */
+            reason?: string | null;
+        };
         PublicationChangedV1: {
             /** @enum {string} */
             subjectType: "offer" | "project" | "demand_post";
@@ -921,6 +1084,12 @@ export interface components {
             active: boolean;
             /** @description Staff display name (staff PII, needed for queue assignment UI) */
             displayName?: string;
+        };
+        TenantSettingsChangedV1: {
+            pilotMode: boolean;
+            keepCrmNotes: boolean;
+            /** Format: uuid */
+            changedBy: string;
         };
         AuditRecordedV1: {
             action: string;
@@ -973,6 +1142,7 @@ export interface EventDataMap {
   'project.updated.v1': components['schemas']['ProjectUpdatedV1'];
   'price_sheet.applied.v1': components['schemas']['PriceSheetAppliedV1'];
   'record.note_imported.v1': components['schemas']['RecordNoteImportedV1'];
+  'ingested_record.reclassified.v1': components['schemas']['IngestedRecordReclassifiedV1'];
   'offer.voided.v1': components['schemas']['OfferVoidedV1'];
   'demand.voided.v1': components['schemas']['DemandVoidedV1'];
   'person.flag_removed.v1': components['schemas']['PersonFlagRemovedV1'];
@@ -999,6 +1169,8 @@ export interface EventDataMap {
   'offer.retired.v1': components['schemas']['OfferRetiredV1'];
   'lease_renewal.due.v1': components['schemas']['LeaseRenewalDueV1'];
   'watchlist_task.completed.v1': components['schemas']['WatchlistTaskCompletedV1'];
+  'note.added.v1': components['schemas']['NoteAddedV1'];
+  'offer.privacy_blocked.v1': components['schemas']['OfferPrivacyBlockedV1'];
   'call.logged.v1': components['schemas']['CallLoggedV1'];
   'site_visit.scheduled.v1': components['schemas']['SiteVisitScheduledV1'];
   'sourcing_request.updated.v1': components['schemas']['SourcingRequestUpdatedV1'];
@@ -1012,10 +1184,12 @@ export interface EventDataMap {
   'match.flagged.v1': components['schemas']['MatchFlaggedV1'];
   'demand.matching_completed.v1': components['schemas']['DemandMatchingCompletedV1'];
   'match.reopened.v1': components['schemas']['MatchReopenedV1'];
+  'offer.listability_changed.v1': components['schemas']['OfferListabilityChangedV1'];
   'publication.changed.v1': components['schemas']['PublicationChangedV1'];
   'export.completed.v1': components['schemas']['ExportCompletedV1'];
   'export.failed.v1': components['schemas']['ExportFailedV1'];
   'user.changed.v1': components['schemas']['UserChangedV1'];
+  'tenant.settings_changed.v1': components['schemas']['TenantSettingsChangedV1'];
   'audit.recorded.v1': components['schemas']['AuditRecordedV1'];
 }
 export type EventType = keyof EventDataMap;

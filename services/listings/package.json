@@ -29,12 +29,13 @@
     "@11e/vocabulary": "workspace:*",
     "@hono/node-server": "^2.1.1",
     "hono": "~4.13.9",
-    "kysely": "~0.29.6"
+    "kysely": "~0.29.6",
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "@11e/testing": "workspace:*",
+    "@types/pg": "^8.23.1",
     "jose": "~6.2.12",
-    "pg": "~8.23.0",
-    "@types/pg": "^8.23.1"
+    "pg": "~8.23.0"
   }
 }

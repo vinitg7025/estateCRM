@@ -111,7 +111,24 @@ describe('public offer shapes', () => {
     });
     expect(Object.keys(p).sort()).toEqual([...ANONYMOUS_OFFER_KEYS, ...PUBLIC_OFFER_EXTRA_KEYS].sort());
     expect(p['floorBand']).toBe('Mid');
-    expect(p['description']).toContain('2 BHK Apartment');
+    // CR-014 step 4 (§17.4): the template text; the fixture is Verified but neither owner nor mandate
+    expect(p['description']).toBe('2BHK for rent in Andheri West. 650 sq ft carpet. 45,000 per month. Semi Furnished. Mid floor. Gym, Lift. Details subject to confirmation.');
+  });
+
+  it('CR-014 step 4: honest wording, Show price off, and the Anonymous text', () => {
+    const text = (over: Parameters<typeof offer>[0], showPrice = true) =>
+      String(
+        publicOffer({ ...ctx, offer: offer(over), level: 'Anonymous', projectPublicId: null, projectReraNumber: null, photos: [], staffDescription: null, showPrice })[
+          'description'
+        ],
+      );
+    expect(text({ recordStage: 'Enriched' })).toBe('2BHK for rent in Andheri West. 650 sq ft carpet. 45,000 per month. Available, subject to confirmation.');
+    expect(text({ advertiserType: 'Owner' })).toContain('Verified. Direct from owner.');
+    expect(text({ recordStage: 'Enriched', advertiserType: 'Owner' })).not.toMatch(/Verified|owner|Exclusive|Mandate/);
+    expect(text({ tags: ['Mandate'] })).toContain('Exclusive mandate');
+    expect(text({}, false)).not.toContain('45,000');
+    const noPrice = publicOffer({ ...ctx, offer: offer(), level: 'Anonymous', projectPublicId: null, projectReraNumber: null, photos: [], staffDescription: null, showPrice: false });
+    expect(noPrice['rentMonthlyInrMin']).toBeNull();
   });
 
   it('agent number missing in the pilot reads "registration pending" (A7)', () => {

@@ -2,6 +2,8 @@
 // translate + rules (mapping) → leftovers → reason codes, external refs, content hashes, unchanged detection → ONE
 // write transaction (raw rows, row errors, review items, fingerprints, rows.classified.v1 per ≤ 500 accepted rows,
 // review_item.created.v1, counters, chunk done, finalize when it was the last chunk).
+import { unitFromSiblings } from '../domain/split-units.js';
+import { parsePriceText } from '../domain/price.js';
 import { redact } from '@11e/redaction';
 import {
   batchAggregateId,
@@ -176,6 +178,7 @@ async function runChunk(app: App, upload: Upload, chunk: ChunkRecord, correlatio
     const row = table ? normaliseMapping(get, table, opts) : normaliseStrict(get, opts);
     return { line, row };
   });
+  unitsFromSiblings(rows.map((r) => r.row));
 
   // Leftovers → (redacted) model; without one: model_unavailable (§4.8)
   const leftovers = rows.filter((r) => r.row.needsModel && !rejected(r.row)).map((r) => r.row);
@@ -383,6 +386,33 @@ async function runChunk(app: App, upload: Upload, chunk: ChunkRecord, correlatio
     },
     { timeoutMs: 30_000 },
   );
+}
+
+/**
+ * CR-014 step 3 (T12, brief §15.8): split rows of one ad (same parent) whose price text has no unit ("12to15") take
+ * the one unit their siblings state ("5to10cr"). Rows of one ad sit next to each other in the file, so in one chunk.
+ */
+function unitsFromSiblings(rows: { parentRef: string | null; fields: Record<string, unknown> }[]): void {
+  const byParent = new Map<string, Record<string, unknown>[]>();
+  for (const r of rows) if (r.parentRef) byParent.set(r.parentRef, [...(byParent.get(r.parentRef) ?? []), r.fields]);
+  for (const group of byParent.values()) {
+    if (group.length < 2) continue;
+    for (const f of group) {
+      const blank = f['salePriceInrMin'] == null && f['salePriceInrMax'] == null && f['rentMonthlyInrMin'] == null && f['rentMonthlyInrMax'] == null;
+      if (!blank) continue;
+      const text = unitFromSiblings(
+        (f['priceText'] as string | null) ?? null,
+        group.filter((g) => g !== f).map((g) => (g['priceText'] as string | null) ?? null),
+      );
+      if (!text) continue;
+      const rent = ((f['dealTypes'] as string[] | undefined) ?? []).includes('Lease') && !((f['dealTypes'] as string[] | undefined) ?? []).includes('Sale');
+      const p = parsePriceText(text, { rent });
+      if (p.min === null) continue;
+      if (rent) [f['rentMonthlyInrMin'], f['rentMonthlyInrMax']] = [p.min, p.max];
+      else [f['salePriceInrMin'], f['salePriceInrMax']] = [p.min, p.max];
+      f['flags'] = ((f['flags'] as string[] | undefined) ?? []).filter((x) => x !== 'price_truncated');
+    }
+  }
 }
 
 type EventRow = EventDataMap['rows.classified.v1']['rows'][number];

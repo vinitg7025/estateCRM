@@ -1,9 +1,11 @@
 'use client';
-// Sidebar (prototype sideView, PRD §5.2): New chat, My queue with count, Dashboards, Desks, Quick add / Add supply,
-// Upload, Review (reviewers), Recent chats, and the signed-in user with Settings, theme and Sign out.
+// Sidebar (CR-014 step 1, brief rule 6.3): exactly 12 items in the owner's order, each opening its screen in the main
+// area: Inbox, Calls, Matches, Contacts, Lists, Listings, Dashboards, Quick add, Upload, Review, Other opportunities,
+// Settings. Badges: Inbox (action today), Calls (planned today), Matches (new), Review (open items).
 import Link from 'next/link';
-import type { operations as Journeys } from '@11e/contracts/journeys';
-import { useResource } from '../lib/api';
+import { usePathname } from 'next/navigation';
+import type { operations as Records } from '@11e/contracts/records';
+import { useDataVersion, useResource } from '../lib/api';
 import type { Ok } from '../lib/contract';
 import { initials } from '../lib/format';
 import { Icon } from './Icon';
@@ -12,110 +14,67 @@ import { SignOutButton } from './SignOutButton';
 import { ThemeToggle } from './ThemeToggle';
 import { Wordmark } from './Wordmark';
 
-type MyQueue = Ok<Journeys['getMyQueue']>;
-const AGENT_ROLES = new Set(['Admin', 'Manager', 'Demand agent', 'Supply agent']);
+type Tiles = Ok<Records['getInboxTiles']>;
+type IconName = Parameters<typeof Icon>[0]['name'];
+const CALL_ROLES = new Set(['Admin', 'Manager', 'Demand agent', 'Supply agent']);
 
 export function Sidebar() {
   const shell = useShell();
-  const { me, conversations, current, panel, sideOpen } = shell;
-  const hasQueue = AGENT_ROLES.has(me.role);
-  const queue = useResource<MyQueue>(hasQueue ? '/v1/queues/me' : null, undefined, 60_000);
-  const queueCount = queue.data?.sections.reduce((n, s) => n + s.count, 0);
-  const isSupply = me.role === 'Supply agent';
-  const reviewer =
-    me.role === 'Admin' || me.role === 'Manager' || me.role === 'Data operator' || me.isDataOperator;
-  const settings = me.role === 'Admin' || me.role === 'Manager';
-  const recents = conversations.filter((c) => c.turns.length > 0);
+  const pathname = usePathname() ?? '/';
+  const { me, sideOpen } = shell;
+  const changed = useDataVersion();
+  const tiles = useResource<Tiles>('/v1/inbox/tiles', changed ? { fresh: true, v: changed } : undefined, 5 * 60_000);
+  const calls = useResource<{ callsLeft: number }>(CALL_ROLES.has(me.role) ? '/v1/calls-list' : null, { limit: 1, ...(changed ? { v: changed } : {}) }, 5 * 60_000);
+  const reviewer = me.role === 'Admin' || me.role === 'Manager' || me.role === 'Data operator' || me.isDataOperator;
+  const review = useResource<{ groups: { open: number }[] }>(reviewer ? '/v1/review-items/summary' : null, changed ? { v: changed } : undefined, 5 * 60_000);
+  const reviewCount = review.data?.groups.reduce((n, g) => n + g.open, 0);
+  const quickAddSide = me.role === 'Supply agent' ? 'Supply' : 'Demand';
+
+  const items: { href: string; label: string; icon: IconName; badge?: number | undefined; badgeLabel?: string; show?: boolean }[] = [
+    { href: '/', label: 'Inbox', icon: 'inbox', badge: tiles.data?.actionToday, badgeLabel: 'rows needing action today' },
+    { href: '/calls', label: 'Calls', icon: 'queue', badge: calls.data?.callsLeft, badgeLabel: 'calls planned today', show: CALL_ROLES.has(me.role) },
+    { href: '/matches', label: 'Matches', icon: 'match', badge: tiles.data?.newMatches, badgeLabel: 'new matches' },
+    { href: '/contacts', label: 'Contacts', icon: 'contacts' },
+    { href: '/lists', label: 'Lists', icon: 'lists' },
+    { href: '/listings', label: 'Listings', icon: 'listing', badge: tiles.data?.enquiriesToCall, badgeLabel: 'enquiries not yet called' },
+    { href: '/dashboards', label: 'Dashboards', icon: 'dash' },
+    { href: `/quick-add?side=${quickAddSide}`, label: 'Quick add', icon: 'add', show: me.role !== 'Data operator' },
+    { href: '/upload', label: 'Upload', icon: 'up' },
+    { href: '/review', label: 'Review', icon: 'review', badge: reviewCount, badgeLabel: 'rows to review', show: reviewer },
+    { href: '/other', label: 'Other opportunities', icon: 'desk' },
+    { href: '/settings', label: 'Settings', icon: 'gear', show: me.role === 'Admin' || me.role === 'Manager' },
+  ];
+  const active = (href: string) => {
+    const path = href.split('?')[0] ?? href;
+    return path === '/' ? pathname === '/' : pathname.startsWith(path);
+  };
 
   return (
     <nav className="side" aria-label="Main" data-closed={sideOpen ? undefined : ''} id="sidebar">
       <Wordmark />
-      <button type="button" className="sbtn newchat" onClick={shell.newChat}>
-        <Icon name="plus" />
-        New chat
-      </button>
-      {hasQueue && (
-        <button
-          type="button"
-          className={`sbtn ${panel?.kind === 'queue' ? 'on' : ''}`}
-          onClick={() => shell.openPanel({ kind: 'queue', title: 'My queue' })}
-          aria-pressed={panel?.kind === 'queue'}
-        >
-          <Icon name="queue" />
-          My queue
-          {queueCount !== undefined && (
-            <span className="cnt" aria-label={`${queueCount} items`}>
-              {queueCount}
-            </span>
-          )}
-        </button>
-      )}
-      <button
-        type="button"
-        className="sbtn"
-        onClick={() => shell.openPanel({ kind: 'dashboards', title: 'Dashboards' })}
-      >
-        <Icon name="dash" />
-        Dashboards
-      </button>
-      <button
-        type="button"
-        className="sbtn"
-        onClick={() => shell.openPanel({ kind: 'desks', title: 'Desks & Watchlist' })}
-      >
-        <Icon name="desk" />
-        Desks &amp; Watchlist
-      </button>
-      {isSupply ? (
-        <button type="button" className="sbtn" onClick={() => shell.send('/add supply')}>
-          <Icon name="add" />
-          Add supply
-        </button>
-      ) : (
-        me.role !== 'Data operator' && (
-          <button type="button" className="sbtn" onClick={() => shell.send('/add demand')}>
-            <Icon name="add" />
-            Quick add requirement
-          </button>
-        )
-      )}
-      <button type="button" className="sbtn" onClick={() => shell.send('/upload')}>
-        <Icon name="up" />
-        Upload a sheet
-      </button>
-      {reviewer && (
-        <button type="button" className="sbtn" onClick={() => shell.send('/review')}>
-          <Icon name="review" />
-          Review
-        </button>
-      )}
-      <h2 className="slabel">Recent chats</h2>
-      <ul className="recents">
-        {recents.length === 0 && (
-          <li className="small faint" style={{ padding: '4px 10px' }}>
-            No chats yet
-          </li>
-        )}
-        {recents.map((c) => (
-          <li key={c.id}>
-            <Link
-              href={`/chat/${c.id}`}
-              className="sbtn"
-              aria-current={current?.id === c.id ? 'page' : undefined}
-              onClick={() => shell.setSideOpen(false)}
-            >
-              {c.title}
-            </Link>
-          </li>
-        ))}
+      <ul className="navlist">
+        {items
+          .filter((i) => i.show !== false)
+          .map((i) => (
+            <li key={i.label}>
+              <Link
+                href={i.href}
+                className={`sbtn ${active(i.href) ? 'on' : ''}`}
+                aria-current={active(i.href) ? 'page' : undefined}
+                onClick={() => shell.setSideOpen(false)}
+              >
+                <Icon name={i.icon} />
+                {i.label}
+                {i.badge !== undefined && i.badge > 0 && (
+                  <span className="cnt" aria-label={`${i.badge} ${i.badgeLabel ?? ''}`}>
+                    {i.badge.toLocaleString('en-IN')}
+                  </span>
+                )}
+              </Link>
+            </li>
+          ))}
       </ul>
       <div className="me">
-        {settings && (
-          <Link href="/settings" className="sbtn">
-            <Icon name="gear" />
-            Settings
-          </Link>
-        )}
         <div className="me-row">
           <span className="avatar" aria-hidden="true">
             {initials(me.displayName)}

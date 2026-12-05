@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { onAuthError } from '../lib/api';
-import { parseIntent, titleFor } from '../lib/intent';
+import { parseIntent, routeForIntent, titleFor } from '../lib/intent';
 import { resolveIntent } from '../chat/intents';
 import type { Block, CardSpec, Conversation, Me, PanelSpec, ShellActions, Turn } from './types';
 
@@ -18,6 +18,11 @@ interface ShellState extends ShellActions {
   panel: PanelSpec | null;
   sideOpen: boolean;
   setSideOpen: (open: boolean) => void;
+  /** CR-014 step 1: chat answers open in a drawer above the command bar; the main area stays as it is. */
+  drawer: Conversation | undefined;
+  drawerOpen: boolean;
+  setDrawerOpen: (open: boolean) => void;
+  openDrawerChat: (conversationId: string | null) => void;
   newChat: () => void;
   patchCard: (conversationId: string, cardId: string, props: Record<string, unknown>) => void;
   toastMessage: string | null;
@@ -49,6 +54,8 @@ export function ShellProvider({ me, children }: { me: Me; children: ReactNode })
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [panel, setPanel] = useState<PanelSpec | null>(null);
   const [sideOpen, setSideOpen] = useState(false);
+  const [drawerId, setDrawerId] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [toastMessage, setToast] = useState<string | null>(null);
   const loaded = useRef(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -93,7 +100,7 @@ export function ShellProvider({ me, children }: { me: Me; children: ReactNode })
   }, []);
 
   const currentRef = useRef<string | undefined>(currentId);
-  currentRef.current = currentId;
+  currentRef.current = currentId ?? drawerId ?? undefined;
 
   const addCardsTo = useCallback(
     (conversationId: string, cards: Omit<CardSpec, 'id'>[], text?: string) => {
@@ -108,30 +115,54 @@ export function ShellProvider({ me, children }: { me: Me; children: ReactNode })
 
   const can = useCallback((p: string) => me.permissions.includes(p), [me.permissions]);
 
+  /** Rule 6.2: every view opens in the main area. Record panels become the record screen; others their screen. */
+  const openScreen = useCallback(
+    (spec: PanelSpec) => {
+      const code = typeof spec.props?.['code'] === 'string' ? (spec.props['code'] as string) : null;
+      const routes: Record<string, string> = { queue: '/calls', dashboards: '/dashboards', desks: '/other' };
+      const route = code ? `/r/${code}` : routes[spec.kind];
+      if (route) {
+        setPanel(null);
+        setDrawerOpen(false);
+        router.push(route);
+      } else setPanel(spec); // e.g. an answer's full table: shown inside the drawer
+    },
+    [router],
+  );
+
   const send = useCallback(
     (raw: string) => {
       const text = raw.trim();
       if (!text) return;
+      setSideOpen(false);
+      const intent = parseIntent(text);
+      const route = routeForIntent(intent, me.role);
+      if (route) {
+        setDrawerOpen(false);
+        router.push(route);
+        return;
+      }
+      // Answers go to the drawer conversation (the chat page keeps its own conversation).
       let conversationId = currentRef.current;
       if (!conversationId) {
         conversationId = uid();
-        router.push(`/chat/${conversationId}`);
+        setDrawerId(conversationId);
       }
       currentRef.current = conversationId;
       appendTurn(conversationId, { id: uid(), role: 'user', text, at: now() }, titleFor(text));
-      const result = resolveIntent(parseIntent(text), { me, conversationId });
-      if (result.panel) setPanel(result.panel);
+      const result = resolveIntent(intent, { me, conversationId });
+      if (result.panel) openScreen(result.panel);
       if (result.cards.length || result.text) addCardsTo(conversationId, result.cards, result.text);
-      setSideOpen(false);
+      if (!pathname?.startsWith('/chat/')) setDrawerOpen(true);
     },
-    [addCardsTo, appendTurn, me, router],
+    [addCardsTo, appendTurn, me, router, openScreen, pathname],
   );
 
   const actions = useMemo<ShellActions>(
     () => ({
       me,
       send,
-      openPanel: (spec) => setPanel(spec),
+      openPanel: openScreen,
       closePanel: () => setPanel(null),
       toast,
       can,
@@ -140,7 +171,7 @@ export function ShellProvider({ me, children }: { me: Me; children: ReactNode })
         if (id) addCardsTo(id, cards, text);
       },
     }),
-    [addCardsTo, can, me, send, toast],
+    [addCardsTo, can, me, send, toast, openScreen],
   );
 
   const patchCard = useCallback((conversationId: string, cardId: string, props: Record<string, unknown>) => {
@@ -174,10 +205,18 @@ export function ShellProvider({ me, children }: { me: Me; children: ReactNode })
     panel,
     sideOpen,
     setSideOpen,
+    drawer: conversations.find((c) => c.id === drawerId),
+    drawerOpen,
+    setDrawerOpen,
+    openDrawerChat: (id) => {
+      setDrawerId(id);
+      setDrawerOpen(true);
+    },
     newChat: () => {
       setPanel(null);
+      setDrawerId(null);
+      setDrawerOpen(true);
       setSideOpen(false);
-      router.push('/');
     },
     patchCard,
     toastMessage,

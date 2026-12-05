@@ -6,4 +6,6 @@ packages:
 # Deny install scripts we don't need (analytics/telemetry).
 allowBuilds:
   esbuild: true
+  # CR-014 step 4 (S4-7, owner approved 2026-12-04): image resize, thumbnails and HEIC → JPG in listings
+  sharp: true
   '@scarf/scarf': false

@@ -6,7 +6,9 @@
       "workQueues": [],
       "sendsTo": [
         "q_insight",
+        "q_intake",
         "q_journeys",
+        "q_records",
         "q_web"
       ]
     },
@@ -64,6 +66,7 @@
         "q_insight",
         "q_journeys",
         "q_listings",
+        "q_records",
         "q_web"
       ]
     },
@@ -282,6 +285,13 @@
         "q_journeys"
       ]
     },
+    "ingested_record.reclassified.v1": {
+      "producer": "records",
+      "queues": [
+        "q_insight",
+        "q_intake"
+      ]
+    },
     "offer.voided.v1": {
       "producer": "records",
       "queues": [
@@ -477,6 +487,18 @@
         "q_insight"
       ]
     },
+    "note.added.v1": {
+      "producer": "journeys",
+      "queues": [
+        "q_insight"
+      ]
+    },
+    "offer.privacy_blocked.v1": {
+      "producer": "listings",
+      "queues": [
+        "q_records"
+      ]
+    },
     "call.logged.v1": {
       "producer": "journeys",
       "queues": [
@@ -519,7 +541,8 @@
       "producer": "crm-engine",
       "queues": [
         "q_insight",
-        "q_journeys"
+        "q_journeys",
+        "q_records"
       ]
     },
     "match.confirmed.v1": {
@@ -527,28 +550,32 @@
       "queues": [
         "q_insight",
         "q_journeys",
-        "q_listings"
+        "q_listings",
+        "q_records"
       ]
     },
     "match.rejected.v1": {
       "producer": "crm-engine",
       "queues": [
         "q_insight",
-        "q_journeys"
+        "q_journeys",
+        "q_records"
       ]
     },
     "match.closed.v1": {
       "producer": "crm-engine",
       "queues": [
         "q_insight",
-        "q_journeys"
+        "q_journeys",
+        "q_records"
       ]
     },
     "match.flagged.v1": {
       "producer": "crm-engine",
       "queues": [
         "q_insight",
-        "q_journeys"
+        "q_journeys",
+        "q_records"
       ]
     },
     "demand.matching_completed.v1": {
@@ -562,7 +589,15 @@
       "producer": "crm-engine",
       "queues": [
         "q_insight",
-        "q_journeys"
+        "q_journeys",
+        "q_records"
+      ]
+    },
+    "offer.listability_changed.v1": {
+      "producer": "listings",
+      "queues": [
+        "q_insight",
+        "q_records"
       ]
     },
     "publication.changed.v1": {
@@ -590,6 +625,14 @@
       "queues": [
         "q_insight",
         "q_journeys"
+      ]
+    },
+    "tenant.settings_changed.v1": {
+      "producer": "web",
+      "queues": [
+        "q_insight",
+        "q_intake",
+        "q_records"
       ]
     },
     "audit.recorded.v1": {

@@ -12,7 +12,7 @@ export interface paths {
         put?: never;
         /**
          * Create an upload and get a signed storage URL
-         * @description Validates name, type and size (≤ 50 MB). Anonymise defaults to true in pilot mode (CR-006 Z-9); anonymise=false in pilot → 409 anonymise-required.
+         * @description Validates name, type and size (≤ 50 MB). anonymise and importCrmNotes are optional and default from the tenant settings (CR-014 step 1, Pilot mode and Keep crm_notes); the upload form no longer shows them.
          */
         post: operations["createUpload"];
         delete?: never;
@@ -40,7 +40,7 @@ export interface paths {
         head?: never;
         /**
          * Change pre-start options (anonymise switch, source detail, sheet)
-         * @description Only the uploader, Admin or Manager. 409 upload-not-editable after start; 409 anonymise-required when turning anonymise off in pilot mode.
+         * @description Only the uploader, Admin or Manager. 409 upload-not-editable after start. Changing anonymise or importCrmNotes needs Admin (CR-014 step 1).
          */
         patch: operations["patchUpload"];
         trace?: never;
@@ -378,6 +378,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/notes/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a call note and propose field values (CR-014 step 5, brief 8.2 block 4)
+         * @description Fixed rules only (S5-1; no model, nothing leaves the service). Reads price, rent, deposit, budget, area, BHK, available from / move in (month names take their next occurrence; "ready", "immediate" → ready now), parking, floor, furnishing, negotiable, owner or broker. Words it cannot place are left in the note. The text is never stored or logged. The caller shows each proposal with Keep or Undo; nothing is saved here.
+         */
+        post: operations["parseCallNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/v1/uploads/{uploadId}/rows": {
         parameters: {
             query?: never;
@@ -616,10 +636,10 @@ export interface components {
             sourceDetail?: string;
             /** Format: uuid */
             templateId?: string | null;
-            /** @description Default true while the tenant is in pilot mode; false is refused with 409 anonymise-required until the paid-plan gate. */
+            /** @description Optional; defaults to the tenant Pilot mode (CR-014 step 1). Only Admin may set it against the setting. */
             anonymise?: boolean;
-            /** @default false */
-            importCrmNotes: boolean;
+            /** @description Optional; defaults to the tenant setting Keep crm_notes as notes (CR-014 step 1) */
+            importCrmNotes?: boolean;
         };
         UploadCreated: {
             upload: components["schemas"]["Upload"];
@@ -642,7 +662,7 @@ export interface components {
             sheetName?: string;
             /** @description sourceHeader → target field (Appendix C snake_case name) or null to ignore */
             columnMap: {
-                [key: string]: "route_to" | "needs_review" | "review_reason" | "record_id" | "parent_record_id" | "split_index" | "record_scope" | "deal_type" | "market" | "segment" | "property_type" | "property_detail" | "building_name" | "floor" | "crm_notes" | "land_use" | "side" | "side_evidence" | "sale_mode" | "deadline_date" | "tenancy_status" | "tenure" | "agreement_form" | "is_jodi" | "possession_status" | "possession_date" | "furnishing" | "sector" | "includes_property" | "business_description" | "participant_role" | "signal_type" | "project_name" | "developer_name" | "bhk_min" | "bhk_max" | "features" | "locality" | "city" | "state" | "landmark" | "location_text" | "area_sqft_min" | "area_sqft_max" | "area_basis" | "land_area_value" | "land_area_unit" | "land_area_sqft" | "area_text" | "price_text" | "sale_price_inr_min" | "sale_price_inr_max" | "sale_rate_inr" | "sale_rate_unit" | "price_negotiable" | "rent_monthly_inr_min" | "rent_monthly_inr_max" | "rent_rate_psf" | "deposit_inr" | "deposit_months" | "current_rent_inr" | "yield_pct" | "contact_name" | "company_name" | "party_type" | "phones" | "whatsapp_phone" | "emails" | "rera_number" | "other_contact" | "source_channel" | "source_name" | "source_edition" | "source_supplement" | "source_date" | "source_page" | "source_files" | "first_seen_date" | "last_seen_date" | "times_seen" | "possible_repeat_of" | "raw_text" | "source_language" | "ocr_used" | "extraction_confidence" | "extractor_notes" | "sender_name" | "sender_phone" | "text_variants" | "external_id" | "campaign_ref" | "form_ref" | "listing_ref" | "project_ref" | "enquiry_message" | "enquiry_received_at" | "photo_urls" | "free_text" | null;
+                [key: string]: "route_to" | "needs_review" | "review_reason" | "record_id" | "parent_record_id" | "split_index" | "record_scope" | "deal_type" | "market" | "segment" | "property_type" | "property_detail" | "building_name" | "floor" | "groups_seen" | "senders_seen" | "source_time" | "floor_number" | "floor_band" | "parking_count" | "mandate" | "is_forwarded" | "crm_notes" | "land_use" | "side" | "side_evidence" | "sale_mode" | "deadline_date" | "tenancy_status" | "tenure" | "agreement_form" | "is_jodi" | "possession_status" | "possession_date" | "furnishing" | "sector" | "includes_property" | "business_description" | "participant_role" | "signal_type" | "project_name" | "developer_name" | "bhk_min" | "bhk_max" | "features" | "locality" | "city" | "state" | "landmark" | "location_text" | "area_sqft_min" | "area_sqft_max" | "area_basis" | "land_area_value" | "land_area_unit" | "land_area_sqft" | "area_text" | "price_text" | "sale_price_inr_min" | "sale_price_inr_max" | "sale_rate_inr" | "sale_rate_unit" | "price_negotiable" | "rent_monthly_inr_min" | "rent_monthly_inr_max" | "rent_rate_psf" | "deposit_inr" | "deposit_months" | "current_rent_inr" | "yield_pct" | "contact_name" | "company_name" | "party_type" | "phones" | "whatsapp_phone" | "emails" | "rera_number" | "other_contact" | "source_channel" | "source_name" | "source_edition" | "source_supplement" | "source_date" | "source_page" | "source_files" | "first_seen_date" | "last_seen_date" | "times_seen" | "possible_repeat_of" | "raw_text" | "source_language" | "ocr_used" | "extraction_confidence" | "extractor_notes" | "sender_name" | "sender_phone" | "text_variants" | "external_id" | "campaign_ref" | "form_ref" | "listing_ref" | "project_ref" | "enquiry_message" | "enquiry_received_at" | "photo_urls" | "free_text" | null;
             };
             constants?: {
                 /** @enum {string} */
@@ -754,7 +774,7 @@ export interface components {
             sourceDetail?: string;
             headers: string[];
             columnMap: {
-                [key: string]: "route_to" | "needs_review" | "review_reason" | "record_id" | "parent_record_id" | "split_index" | "record_scope" | "deal_type" | "market" | "segment" | "property_type" | "property_detail" | "building_name" | "floor" | "crm_notes" | "land_use" | "side" | "side_evidence" | "sale_mode" | "deadline_date" | "tenancy_status" | "tenure" | "agreement_form" | "is_jodi" | "possession_status" | "possession_date" | "furnishing" | "sector" | "includes_property" | "business_description" | "participant_role" | "signal_type" | "project_name" | "developer_name" | "bhk_min" | "bhk_max" | "features" | "locality" | "city" | "state" | "landmark" | "location_text" | "area_sqft_min" | "area_sqft_max" | "area_basis" | "land_area_value" | "land_area_unit" | "land_area_sqft" | "area_text" | "price_text" | "sale_price_inr_min" | "sale_price_inr_max" | "sale_rate_inr" | "sale_rate_unit" | "price_negotiable" | "rent_monthly_inr_min" | "rent_monthly_inr_max" | "rent_rate_psf" | "deposit_inr" | "deposit_months" | "current_rent_inr" | "yield_pct" | "contact_name" | "company_name" | "party_type" | "phones" | "whatsapp_phone" | "emails" | "rera_number" | "other_contact" | "source_channel" | "source_name" | "source_edition" | "source_supplement" | "source_date" | "source_page" | "source_files" | "first_seen_date" | "last_seen_date" | "times_seen" | "possible_repeat_of" | "raw_text" | "source_language" | "ocr_used" | "extraction_confidence" | "extractor_notes" | "sender_name" | "sender_phone" | "text_variants" | "external_id" | "campaign_ref" | "form_ref" | "listing_ref" | "project_ref" | "enquiry_message" | "enquiry_received_at" | "photo_urls" | "free_text" | null;
+                [key: string]: "route_to" | "needs_review" | "review_reason" | "record_id" | "parent_record_id" | "split_index" | "record_scope" | "deal_type" | "market" | "segment" | "property_type" | "property_detail" | "building_name" | "floor" | "groups_seen" | "senders_seen" | "source_time" | "floor_number" | "floor_band" | "parking_count" | "mandate" | "is_forwarded" | "crm_notes" | "land_use" | "side" | "side_evidence" | "sale_mode" | "deadline_date" | "tenancy_status" | "tenure" | "agreement_form" | "is_jodi" | "possession_status" | "possession_date" | "furnishing" | "sector" | "includes_property" | "business_description" | "participant_role" | "signal_type" | "project_name" | "developer_name" | "bhk_min" | "bhk_max" | "features" | "locality" | "city" | "state" | "landmark" | "location_text" | "area_sqft_min" | "area_sqft_max" | "area_basis" | "land_area_value" | "land_area_unit" | "land_area_sqft" | "area_text" | "price_text" | "sale_price_inr_min" | "sale_price_inr_max" | "sale_rate_inr" | "sale_rate_unit" | "price_negotiable" | "rent_monthly_inr_min" | "rent_monthly_inr_max" | "rent_rate_psf" | "deposit_inr" | "deposit_months" | "current_rent_inr" | "yield_pct" | "contact_name" | "company_name" | "party_type" | "phones" | "whatsapp_phone" | "emails" | "rera_number" | "other_contact" | "source_channel" | "source_name" | "source_edition" | "source_supplement" | "source_date" | "source_page" | "source_files" | "first_seen_date" | "last_seen_date" | "times_seen" | "possible_repeat_of" | "raw_text" | "source_language" | "ocr_used" | "extraction_confidence" | "extractor_notes" | "sender_name" | "sender_phone" | "text_variants" | "external_id" | "campaign_ref" | "form_ref" | "listing_ref" | "project_ref" | "enquiry_message" | "enquiry_received_at" | "photo_urls" | "free_text" | null;
             };
             constants?: Record<string, never>;
         };
@@ -837,6 +857,30 @@ export interface components {
                 id?: string;
                 code?: string;
             }[];
+        };
+        NoteParseRequest: {
+            text: string;
+            /** @enum {string} */
+            subjectType: "offer" | "demand";
+            /** @description The record's deal type; a lease or rent deal reads a bare amount as monthly rent */
+            dealType?: string | null;
+            /**
+             * Format: date
+             * @description Reference date for month names (default today, IST)
+             */
+            today?: string | null;
+        };
+        NoteParseField: {
+            /** @enum {string} */
+            key: "salePriceInr" | "rentMonthlyInr" | "depositInr" | "budgetInrMin" | "budgetInrMax" | "areaSqft" | "bhk" | "availableFrom" | "readyNow" | "moveInBy" | "parking" | "floor" | "totalFloors" | "furnishing" | "negotiable" | "ownerBroker";
+            value: string | number | boolean;
+            /** @description As shown, e.g. "3.2 Cr", "January 2027", "1" */
+            display: string;
+            /** @description The words of the note that gave this value */
+            matched: string;
+        };
+        NoteParseResult: {
+            fields: components["schemas"]["NoteParseField"][];
         };
         ParseRequest: {
             text: string;
@@ -1022,6 +1066,20 @@ export interface components {
             /** Format: date-time */
             enquiryReceivedAt?: string | null;
             photoUrls?: string[];
+            /**
+             * @description CR-014 step 2 - File = the file's side column; Rule = brief 15.1 text rules; null = unknown (Unsure)
+             * @enum {string|null}
+             */
+            sideSource?: "File" | "Rule" | null;
+            /** @description CR-014 step 2 (brief 15.7, 15.8, 16.1) */
+            tags?: ("Starting price" | "Auction" | "Tenanted" | "Under construction" | "Mandate" | "Broker advert" | "Sea view" | "Vastu" | "Parking")[];
+            /** @description CR-014 step 2 row flags shown as the Inbox Flag */
+            flags?: ("low_confidence" | "phone_incomplete" | "price_truncated" | "price_uncertain" | "location_unclear" | "deal_conflict")[];
+            /** @description CR-014 step 2 (brief 13.2) - JV, Equity, Partnership, e-auction or business row */
+            otherOpportunity?: boolean;
+            /** @description CR-014 step 2 (brief 15.5) - every locality the ad names, cleaned; the first is the primary */
+            localities?: string[];
+            parkingCount?: number | null;
             anonymised: boolean;
         };
         IntakeRowBatch: {
@@ -1978,6 +2036,37 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             413: components["responses"]["PayloadTooLarge"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    parseCallNote: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteParseRequest"];
+            };
+        };
+        responses: {
+            /** @description Proposals (never stored) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteParseResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooMany"];
             500: components["responses"]["ServerError"];
         };

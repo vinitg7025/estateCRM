@@ -183,6 +183,104 @@ export function createDashboardReader(db: Kysely<InsightDb>): DashboardReader {
         where tenant_id = ${tenantId} and ${range('raised_at', r.from, r.to)} group by 1`.execute(db);
       return res.rows.map((x) => ({ key: x.key, n: num(x.n) }));
     },
+    async calls(tenantId, r) {
+      const res = await sql<{ total: number; confirming: number }>`
+        select count(*)::int as total, (count(*) filter (where outcome = any(${['confirmed', 'price_changed']})))::int as confirming
+          from rm_call where tenant_id = ${tenantId} and ${range('occurred_at', r.from, r.to)}`.execute(db);
+      return { total: num(res.rows[0]?.total), confirming: num(res.rows[0]?.confirming) };
+    },
+    async matchesIn(tenantId, r) {
+      const res = await sql<{ suggested: number; confirmed: number }>`
+        select (count(*) filter (where ${range('suggested_at', r.from, r.to)}))::int as suggested,
+               (count(*) filter (where ${range('confirmed_at', r.from, r.to)}))::int as confirmed
+          from rm_match where tenant_id = ${tenantId}`.execute(db);
+      return { suggested: num(res.rows[0]?.suggested), confirmed: num(res.rows[0]?.confirmed) };
+    },
+    async proposalsSent(tenantId, r) {
+      const res = await sql<{ n: number }>`select count(*)::int as n from rm_proposal
+        where tenant_id = ${tenantId} and sent_at is not null and ${range('sent_at', r.from, r.to)}`.execute(db);
+      return num(res.rows[0]?.n);
+    },
+    async visitsDone(tenantId, r) {
+      const res = await sql<{ n: number }>`select count(*)::int as n from rm_site_visit
+        where tenant_id = ${tenantId} and completed_at is not null and ${range('completed_at', r.from, r.to)}`.execute(db);
+      return num(res.rows[0]?.n);
+    },
+    async visitsPlanned(tenantId, r) {
+      const res = await sql<{ n: number }>`select count(*)::int as n from rm_site_visit
+        where tenant_id = ${tenantId} and completed_at is null and ${range('scheduled_for', r.from, r.to)}`.execute(db);
+      return num(res.rows[0]?.n);
+    },
+    async dealsInProcess(tenantId) {
+      const res = await sql<{ open: number; overdue: number }>`
+        select count(*)::int as open, (count(*) filter (where overdue))::int as overdue
+          from rm_deal where tenant_id = ${tenantId} and status = 'open'`.execute(db);
+      return { open: num(res.rows[0]?.open), overdue: num(res.rows[0]?.overdue) };
+    },
+    async dealsClosed(tenantId, r) {
+      const res = await sql<{ n: number; value: string | null }>`
+        select count(*)::int as n, coalesce(sum(closing_price_inr), 0)::bigint as value
+          from rm_deal where tenant_id = ${tenantId} and status = 'closed' and closed_at is not null and ${range('closed_at', r.from, r.to)}`.execute(db);
+      return { n: num(res.rows[0]?.n), valueInr: num(res.rows[0]?.value) };
+    },
+    async enquiriesReceived(tenantId, r) {
+      const res = await sql<{ n: number }>`select count(*)::int as n from rm_enquiry
+        where tenant_id = ${tenantId} and ${range('received_at', r.from, r.to)}`.execute(db);
+      return num(res.rows[0]?.n);
+    },
+    async enquiriesWaiting(tenantId) {
+      const res = await sql<{ offers: number; oldest: Date | null }>`
+        select count(distinct e.offer_id)::int as offers, min(e.received_at) as oldest
+          from rm_enquiry e join rm_offer o on o.tenant_id = e.tenant_id and o.id = e.offer_id and o.publication_level = any(${['Anonymous', 'Public']})
+         where e.tenant_id = ${tenantId}
+           and not exists (select 1 from rm_call c where c.tenant_id = e.tenant_id and c.subject_id = e.offer_id and c.occurred_at > e.received_at)`.execute(db);
+      return { offers: num(res.rows[0]?.offers), oldest: res.rows[0]?.oldest ?? null };
+    },
+    async funnel(tenantId) {
+      const res = await sql<Record<string, number>>`
+        select
+          (select count(*)::int from rm_demand where tenant_id = ${tenantId} and merged_into_id is null and void_reason is null) as records,
+          (select count(distinct d.id)::int from rm_demand d where d.tenant_id = ${tenantId} and d.merged_into_id is null and d.void_reason is null
+             and exists (select 1 from rm_call c where c.tenant_id = d.tenant_id and c.subject_id = d.id)) as called,
+          (select count(*)::int from rm_demand where tenant_id = ${tenantId} and merged_into_id is null and void_reason is null and match_confirmed_count > 0) as matched,
+          (select count(distinct demand_id)::int from rm_proposal where tenant_id = ${tenantId} and sent_at is not null) as proposal,
+          (select count(distinct demand_id)::int from rm_site_visit where tenant_id = ${tenantId} and completed_at is not null) as site_visit,
+          (select count(distinct demand_id)::int from rm_deal where tenant_id = ${tenantId} and status = 'open') as in_process,
+          (select count(distinct demand_id)::int from rm_deal where tenant_id = ${tenantId} and status = 'closed') as closed`.execute(db);
+      const x = res.rows[0] ?? {};
+      return { records: num(x['records']), called: num(x['called']), matched: num(x['matched']), proposal: num(x['proposal']), siteVisit: num(x['site_visit']), inProcess: num(x['in_process']), closed: num(x['closed']) };
+    },
+    async completeness(tenantId, r) {
+      const res = await sql<{ supply_pct: string | null; demand_pct: string | null; avg_called: string | null }>`
+        select
+          (select round(100.0 * count(*) filter (where completeness >= 8) / nullif(count(*), 0), 1) from rm_offer
+            where tenant_id = ${tenantId} and completeness is not null and merged_into_id is null and void_reason is null and commercial_status = any(${['Available', 'Upcoming', 'Matched']})) as supply_pct,
+          (select round(100.0 * count(*) filter (where completeness >= 8) / nullif(count(*), 0), 1) from rm_demand
+            where tenant_id = ${tenantId} and completeness is not null and merged_into_id is null and void_reason is null and exit_type is null) as demand_pct,
+          (select round(avg(x.completeness), 1) from (
+              select o.completeness from rm_offer o where o.tenant_id = ${tenantId} and o.completeness is not null
+                and exists (select 1 from rm_call c where c.tenant_id = o.tenant_id and c.subject_id = o.id and ${range('c.occurred_at', r.from, r.to)})
+              union all
+              select d.completeness from rm_demand d where d.tenant_id = ${tenantId} and d.completeness is not null
+                and exists (select 1 from rm_call c where c.tenant_id = d.tenant_id and c.subject_id = d.id and ${range('c.occurred_at', r.from, r.to)})) x) as avg_called`.execute(db);
+      const x = res.rows[0];
+      const f = (v: string | null | undefined) => (v === null || v === undefined ? null : Number(v));
+      return { supplyPct: f(x?.supply_pct), demandPct: f(x?.demand_pct), avgCalled: f(x?.avg_called) };
+    },
+    async sourceQuality(tenantId) {
+      const res = await sql<{ source: string; rows_uploaded: string | null; ready: string | null; with_enquiry: string | null; reached: string | null }>`
+        select coalesce(s.source, o.source) as source, s.rows_uploaded, o.ready, o.with_enquiry, o.reached
+          from (select source_name as source, sum(count)::bigint as rows_uploaded from rm_row_stat
+                 where tenant_id = ${tenantId} and source_name is not null group by 1) s
+          full join (select source_name as source,
+                       (count(*) filter (where listable and publication_level = 'Private'))::bigint as ready,
+                       (count(*) filter (where enquiry_count > 0))::bigint as with_enquiry,
+                       (count(*) filter (where exists (select 1 from rm_call c where c.tenant_id = x.tenant_id and c.subject_id = x.id)))::bigint as reached
+                       from rm_offer x where tenant_id = ${tenantId} and source_name is not null and merged_into_id is null group by 1) o
+            on o.source = s.source
+         order by coalesce(s.rows_uploaded, 0) desc, 1 limit 50`.execute(db);
+      return res.rows.map((x) => ({ source: x.source, rowsUploaded: num(x.rows_uploaded), readyToList: num(x.ready), withEnquiry: num(x.with_enquiry), reachedCall: num(x.reached) }));
+    },
     async sideDefaulted(tenantId, r) {
       const res = await sql<{ key: string | null; n: string }>`
         select coalesce(u.code, s.upload_id::text) as key, sum(s.count)::bigint as n

@@ -5,7 +5,10 @@ import type { operations } from '@11e/contracts/records';
 import { HttpError } from '@11e/http';
 import type { Service } from '@11e/http';
 import type { AppDeps } from '../../deps.js';
-import { attachPhoto, deletePhoto, internalSignedUrl, requestPhotoUpload } from '../../application/photos.js';
+import { attachPhoto, checkPhotos,
+  deletePhoto,
+  orderPhotos,
+  restorePhoto, internalSignedUrl, requestPhotoUpload } from '../../application/photos.js';
 import { contactsBatch, replayReveal, revealContact, scanTerms } from '../../application/privacy.js';
 import type { RevealFields, RevealSubject } from '../../application/privacy.js';
 import { photoDto } from './presenters.js';
@@ -102,6 +105,34 @@ export function registerPrivacyRoutes(svc: Service<Ops>, deps: AppDeps): void {
     'deletePhoto',
     wrap(async (c, { params }) => {
       await guard(() => deletePhoto(app, actorOf(c), params.id));
+      return c.body(null, 204);
+    }),
+  );
+
+  // CR-014 step 4 (brief §32.6): Undo, Checked, and the order (cover first)
+  svc.op(
+    'restorePhoto',
+    wrap(async (c, { params }) => {
+      const actor = actorOf(c);
+      return withIdempotency(c, deps, actor, {}, async () => ({ status: 200, body: photoDto(await restorePhoto(app, actor, params.id), null) }));
+    }),
+  );
+
+  svc.op(
+    'checkPhotos',
+    wrap(async (c, { body }) => {
+      const actor = actorOf(c);
+      return withIdempotency(c, deps, actor, body, async () => ({
+        status: 200,
+        body: { items: (await checkPhotos(app, actor, body.photoIds, body.checked)).map((p) => photoDto(p, null)) },
+      }));
+    }),
+  );
+
+  svc.op(
+    'orderPhotos',
+    wrap(async (c, { params, body }) => {
+      await guard(() => orderPhotos(app, actorOf(c), params.idOrCode, body.photoIds));
       return c.body(null, 204);
     }),
   );

@@ -286,7 +286,7 @@ describe('AS-S2: newspaper 2BHK Andheri West at ₹75K → 2 rent demands', () =
   ];
   it('matches exactly the two relevant rent demands', () => {
     for (const d of relevant) expect(suggest(d, [flat]).keys).toEqual([keyOf(flat)]);
-    expect(suggest(relevant[0] as DemandMx, [flat]).plan.inserts[0]?.score).toBe(95); // same micromarket 0.85
+    expect(suggest(relevant[0] as DemandMx, [flat]).plan.inserts[0]?.score).toBe(94); // same micromarket 0.85 (CR-014 step 6 weights: (0.4·0.85 + 0.4 + 0.05 + 0.1) / 0.95)
     expect(suggest(irrelevant[0] as DemandMx, [flat]).keys).toEqual([]);
     expect(suggest(irrelevant[1] as DemandMx, [flat]).keys).toEqual([]);
     // CR-011: residential BHK is filtered to ±1, so a 4BHK seeker never sees the 2BHK (skipped, no exclusion row)
@@ -343,10 +343,10 @@ describe('CR-011: a 4BHK need lists 3, 4 and 5 BHK (exact first), never the 2BHK
     expect(new Set(plan.inserts.slice(1).map((i) => i.offerSetKey))).toEqual(
       new Set([keyOf(three), keyOf(five)]),
     );
-    // micromarket 0.85, price 1, bhk 1 (exact) vs 0.3 (±1) → 94 vs 82
-    expect(score(four)).toBe(94);
-    expect(score(three)).toBe(82);
-    expect(score(five)).toBe(82);
+    // micromarket 0.85, price 1, bhk 1 (exact) vs 0.3 (±1), weights 0.4 / 0.4 / 0.05 → 93 vs 89
+    expect(score(four)).toBe(93);
+    expect(score(three)).toBe(89);
+    expect(score(five)).toBe(89);
   });
 });
 

@@ -44,12 +44,23 @@
     "outsideLaunchArea": true,
     "recordStage": "Captured",
     "sourceType": "Direct",
-    "ownerUserId": "2f3def6c-4264-4905-a51b-d867356bae90",
+    "sourceName": "8n",
+    "ownerUserId": "def6c426-4905-4b51-ad86-7356bae90bc8",
     "contactPersonIds": [
-      "bc80e040-15af-4696-810d-225b5202fcd8",
-      "61e85a07-987c-45f0-8927-baf844cf31e4"
+      "0e04015a-f696-4210-b225-b5202fcd861e",
+      "85a07987-c5f0-4292-9baf-844cf31e44e7"
     ],
-    "moveInFrom": "2009-11-14",
-    "lastSeenDate": "2011-11-13"
+    "hasContact": true,
+    "sideConfirmed": true,
+    "inScope": true,
+    "completeness": 5,
+    "readyToMatch": true,
+    "matchGap": "kZ",
+    "tags": [
+      "",
+      "km9"
+    ],
+    "moveInFrom": "2028-09-12",
+    "lastSeenDate": "2012-09-15"
   }
 }

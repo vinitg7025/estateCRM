@@ -460,3 +460,38 @@ its own endpoints. Why:
 - **OQ-W1** NFR-16 requires 2-step verification on Google accounts, but web can't verify it for personal Gmail
   accounts. Options: (a) require Google Workspace accounts with 2SV enforced by the 11 Estates Workspace admin;
   (b) accept it as a policy with no technical check.
+
+## CR-014 step 1 delta (approved 2026-12-03)
+- **Migration 0003**: `tenant_settings` (Pilot mode, Keep crm_notes, version) and `export_log` (index `export_log_at`).
+- `GET/PUT /v1/settings/tenant` (PUT Admin, If-Match) writes `tenant.settings_changed.v1` and an audit entry in one
+  transaction. Default before any save: Pilot mode ON only when `ENVIRONMENT_NAME=pilot`. `/v1/me` and server-rendered
+  pages take `environment.pilot` from it.
+- The gateway writes one Export log row for every `GET /v1/inbox?export=true` (row count from the response; `q` stored as
+  its length, `ids` as a count). `POST /v1/me/record-views` writes the access log (`record_viewed`).
+- UI (ADR-0009): screens under `/`, `/[screen]`, `/r/[code]`; the side panel only shows answer tables in the drawer.
+  `allowedDevOrigins: ['127.0.0.1']` in next.config so local development pages hydrate.
+
+## CR-014 step 2 delta (approved 2026-12-04)
+- Other opportunities screen: tab "Other regions and JV" is the Inbox table fixed to `scope=other`, without Config, Complete and Matches, with Business or sector and Region columns, a bulk bar of Mark as Supply, Mark as Demand, Move to Mumbai scope and Download Excel; tab "Desks" keeps the Business, Capital, Equipment, Network and Watchlist panels.
+- Labels (§15.7): Resale, New project, Lease or Rent on screen; tags Auction and Tenanted beside the Type. Stored values are unchanged.
+
+## CR-015 delta (approved 2026-12-04)
+- Route `/v1/notes` → journeys. Inbox without Seen in, Matches and the New matches tile (Playwright T27: 12 named columns). Record screen: Seen in in the header, `OriginalAd` and `NotesBox` (`ui/record/RecordExtras.tsx`), ad text in Source rows.
+
+## CR-014 step 3 delta (approved 2026-12-04)
+- Quick add is one page (`QuickAddCard`): automatic lookup at 10 digits, notes box through `POST /v1/parse` with Undo per field, three save buttons, Merge or Create anyway. Record screen: server score with band, Unknown per core field, Buyer type and Financing, "Record improved" toast. Inbox Complete column in band colours. Person panel "Also known as".
+
+## CR-014 step 4 delta (approved 2026-12-04)
+- Inbox: List button per supply row (greyed with reason), bulk List anonymously with Confirm and skip reasons. `ui/listings/ListingsView.tsx` (§11.3). `ui/record/Photos.tsx` photo manager. Publication card says "With details" and no longer edits a public description.
+
+## CR-014 step 5 delta (approved 2026-12-05)
+- Call screen (`ui/record/RecordView.tsx`, helpers in `call-screen.ts`): six outcome buttons logging `confirmed`, `price_changed`, `already_gone`, `no_answer`, `unwilling`, `wrong_number`; next call default per outcome; Wrong number asks for the correct number and saves it with `PATCH /v1/people/{id}` (records flags the old one).
+- The Complete bar moves as core fields are typed (before Save). Price shows as "55 Cr"; area takes sq ft, sq m, sq yd, acre, gunta; Available from has Ready now; demand move in uses the brief's choices or a date; "More details" holds Parking, Floor, Total floors, Facing, Age of building, Negotiable.
+- Notes box "Type what they told you": on blur it calls `POST /v1/notes/parse`, fills the edit fields and lists each with Keep and Undo; nothing saves until Save and next; the text is then stored as a note and its first 480 characters join the call's History line.
+- Save and next opens the first row of a fresh `GET /v1/calls-list` (Queue of kept in `sessionStorage` under `11e.calls.queueOf.v1`), skipping the record just saved. Gateway routing gains `/v1/notes/parse` → intake.
+
+## CR-014 step 6 delta (approved 2026-12-05)
+- Matches (`ui/matches/MatchesView.tsx`): the table of `GET /v1/match-list`; Confirm match and Not a match call crm-engine (`/v1/matches/{id}/confirm` and `/reject`, Demand agent, Manager, Admin); Not a match asks Price, Area (Too small or Too large), Locality, Timing or Other and removes the row. The record's Matches tab shows the same table for that record, top 5. Gateway route `/v1/match-list` goes to records before `/v1/matches`.
+- Dashboards (`ui/dashboards/OverviewView.tsx`): the page of `GET /v1/dashboards/overview` with the period switch, tiles with "+312 vs last week", the funnel strip, Source quality and the Rejected rows list; Stale tag when a block is over an hour behind; Activity log and Market data are shown greyed until steps 9 and 10.
+- Review (`ui/inbox/InboxView.tsx` preset `review`): the Inbox table with the "Why in Review" column, checkboxes and the four buttons; Apply suggestion and Not a real record show a count first. The upload review cards stay on the second tab.
+- Fix found by the owner test T46: the List button no longer shows on Other opportunities rows.

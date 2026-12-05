@@ -1267,6 +1267,85 @@
         }
       }
     },
+    "/v1/dashboards/overview": {
+      "get": {
+        "operationId": "getOverviewDashboard",
+        "tags": [
+          "dashboards"
+        ],
+        "summary": "Dashboards page of CR-014 step 6 (brief §12): Stock, Listings, Pipeline and Data health on one page, with a period switch",
+        "description": "Every number respects the period except Stock (the current total). Each tile carries its value for the previous period and the change; each block says when its newest event was applied (dataAsOf) and stale=true when that is older than 60 minutes (brief 12.3). Tiles open filtered lists through `drillDown` or `link`.",
+        "security": [
+          {
+            "staffViaWeb": []
+          }
+        ],
+        "x-roles": [
+          "Admin",
+          "Manager",
+          "Demand agent",
+          "Supply agent",
+          "Data operator"
+        ],
+        "x-rate-limit": "per user at web (20 req/s, burst 40)",
+        "x-timeout-ms": 2000,
+        "x-idempotency": "safe (read-only)",
+        "x-emits": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "today",
+                "this_week",
+                "this_month"
+              ],
+              "default": "this_week"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overview",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "private, max-age=30"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
     "/v1/exports": {
       "parameters": [
         {
@@ -2976,6 +3055,36 @@
           },
           "drillDown": {
             "$ref": "#/components/schemas/QueryPlan"
+          },
+          "previousValue": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The same figure for the previous period (CR-014 step 6)"
+          },
+          "changeVsPrevious": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "value minus previousValue, e.g. +312 vs last week"
+          },
+          "note": {
+            "type": "string",
+            "description": "Short words under the number, e.g. \"Step 11\" where a figure waits for a later screen"
+          },
+          "link": {
+            "type": "string",
+            "enum": [
+              "inbox",
+              "calls",
+              "listings",
+              "matches",
+              "rejected-rows",
+              "other-opportunities"
+            ],
+            "description": "The screen a tile opens when it has no query plan"
           }
         }
       },
@@ -3114,6 +3223,165 @@
                       }
                     ]
                   }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Overview": {
+        "type": "object",
+        "required": [
+          "period",
+          "generatedAt",
+          "blocks",
+          "funnel",
+          "sourceQuality"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "today",
+              "this_week",
+              "this_month"
+            ]
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "blockId",
+                "title",
+                "dataAsOf",
+                "stale",
+                "sections"
+              ],
+              "properties": {
+                "blockId": {
+                  "type": "string",
+                  "enum": [
+                    "stock",
+                    "listings",
+                    "pipeline",
+                    "data_health"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "dataAsOf": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "stale": {
+                  "type": "boolean",
+                  "description": "dataAsOf is more than 60 minutes old"
+                },
+                "sections": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "sectionId",
+                      "title",
+                      "tiles"
+                    ],
+                    "properties": {
+                      "sectionId": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "tiles": {
+                        "type": "array",
+                        "items": {
+                          "oneOf": [
+                            {
+                              "$ref": "#/components/schemas/Tile"
+                            },
+                            {
+                              "$ref": "#/components/schemas/GridTile"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "funnel": {
+            "type": "array",
+            "description": "Records, Called, Matched, Proposal, Site visit, In process, Closed, left to right",
+            "items": {
+              "type": "object",
+              "required": [
+                "stage",
+                "label",
+                "count"
+              ],
+              "properties": {
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "records",
+                    "called",
+                    "matched",
+                    "proposal",
+                    "site_visit",
+                    "in_process",
+                    "closed"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "sourceQuality": {
+            "type": "array",
+            "description": "One row per newspaper or channel (brief 12, Source quality)",
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "rowsUploaded",
+                "readyToList",
+                "withEnquiry",
+                "reachedCall"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "rowsUploaded": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "readyToList": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "withEnquiry": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reachedCall": {
+                  "type": "integer",
+                  "minimum": 0
                 }
               }
             }

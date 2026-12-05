@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EXTRACTOR_COLUMNS } from '@11e/testing';
 import {
   STANDARD_COLUMNS,
+  OPTIONAL_STANDARD_COLUMNS,
   chooseLoadSheet,
   headerFingerprint,
   isStrictHeader,
@@ -12,9 +13,9 @@ import {
 } from '../../src/domain/schema.js';
 
 describe('standard schema', () => {
-  it('has the 91 Appendix C columns (same list as the synthetic generator, which is checked against the PRD)', () => {
-    expect(STANDARD_COLUMNS).toHaveLength(91);
-    expect([...STANDARD_COLUMNS]).toEqual([...EXTRACTOR_COLUMNS]);
+  it('has the 91 Appendix C columns (as the synthetic generator) plus the 8 of the 97-column master file (CR-014 step 2)', () => {
+    expect(STANDARD_COLUMNS).toHaveLength(99);
+    expect([...STANDARD_COLUMNS].slice(0, 91)).toEqual([...EXTRACTOR_COLUMNS]);
   });
 
   it('normalises headers: trim, lower-case, spaces and hyphens to _', () => {
@@ -29,12 +30,15 @@ describe('strict vs mapping mode', () => {
     expect(isStrictHeader(shuffled)).toBe(true);
   });
 
-  it('also accepts the 89-column header of older extractor versions, but not a half-migrated one (CR-012)', () => {
-    const legacy = STANDARD_COLUMNS.filter((c) => c !== 'building_name' && c !== 'floor');
+  it('accepts the 89, 91 and 97-column headers and any mix of the optional columns; no repeats or strangers (CR-014 step 2)', () => {
+    const legacy = STANDARD_COLUMNS.filter((c) => !OPTIONAL_STANDARD_COLUMNS.includes(c));
     expect(legacy).toHaveLength(89);
     expect(isStrictHeader(legacy)).toBe(true);
-    expect(isStrictHeader([...legacy, 'building_name'])).toBe(false);
+    expect(isStrictHeader([...legacy, 'building_name'])).toBe(true);
+    expect(isStrictHeader([...legacy, 'groups_seen', 'senders_seen', 'source_time', 'floor_number', 'floor_band', 'parking_count', 'mandate', 'is_forwarded'])).toBe(true);
     expect(isStrictHeader([...legacy, 'floor', 'floor'])).toBe(false);
+    expect(isStrictHeader([...legacy, 'something_else'])).toBe(false);
+    expect(isStrictHeader(legacy.slice(1))).toBe(false);
   });
 
   it('offers building_name and floor as mapping targets', () => {
@@ -131,5 +135,29 @@ describe('mapping validation (LLD §4.2 step 5)', () => {
     expect(validateMapping(map, {}, 'Digi', headers).map((i) => i.code)).toEqual(['digi-reference-missing']);
     expect(validateMapping({ ...map, Campaign: 'campaign_ref' }, {}, 'Digi', headers)).toEqual([]);
     expect(validateMapping(map, {}, 'Digi', ['Text'])).toEqual([]);
+  });
+});
+
+describe('built-in 38-column daily layout (CR-014 S2-6)', () => {
+  it('maps the daily CSV header and ignores other layouts', async () => {
+    const { DAILY_38_MAP, builtInMapFor, suggestMapping } = await import('../../src/domain/schema.js');
+    const header = Object.keys(DAILY_38_MAP);
+    expect(header).toHaveLength(38);
+    const map = builtInMapFor(header)!;
+    expect(map['raw_ad_text']).toBe('raw_text');
+    expect(map['phone_numbers']).toBe('phones');
+    expect(suggestMapping(header, map)['location']).toBe('locality');
+    expect(builtInMapFor(header.slice(1))).toBeUndefined();
+    expect(builtInMapFor(['phone', 'locality', 'price', 'text'])).toBeUndefined();
+  });
+});
+
+describe('suggested mapping stays inside the Mapping contract (CR-014 step 2)', () => {
+  it('never suggests lead_status or follow_up_date', async () => {
+    const { suggestMapping } = await import('../../src/domain/schema.js');
+    const m = suggestMapping(['lead_status', 'follow_up_date', 'mandate', 'raw_text']);
+    expect(m['lead_status']).toBeNull();
+    expect(m['follow_up_date']).toBeNull();
+    expect(m['mandate']).toBe('mandate');
   });
 });

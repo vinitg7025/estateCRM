@@ -15,9 +15,9 @@ beforeAll(async () => {
 afterAll(() => h.close());
 
 describe('contract coverage', () => {
-  it('implements all 31 operations of intake.yaml', () => {
+  it('implements all 32 operations of intake.yaml', () => {
     expect(h.svc.unimplemented()).toEqual([]);
-    expect(h.svc.contract.operations.size).toBe(31);
+    expect(h.svc.contract.operations.size).toBe(32);
   });
 
   it('answers every operation with a status the contract declares', async () => {
