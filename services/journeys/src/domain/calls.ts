@@ -3,13 +3,22 @@ import { addDays } from './dates.js';
 import type { IsoDate } from './dates.js';
 import type { SubjectType } from './lifecurve.js';
 
-export const CALL_OUTCOMES = ['confirmed', 'no_answer', 'already_gone', 'unwilling'] as const;
+export const CALL_OUTCOMES = ['confirmed', 'no_answer', 'already_gone', 'unwilling', 'price_changed', 'wrong_number'] as const;
 export type CallOutcome = (typeof CALL_OUTCOMES)[number];
 
-/** Demands only take confirmed / no_answer; already_gone and unwilling go through the exit (400 outcome-not-allowed). */
+/**
+ * Demands take confirmed / no_answer / wrong_number; already_gone, unwilling and price_changed are for offers
+ * (a demand exits through its own exit; 400 outcome-not-allowed).
+ */
 export function outcomeAllowed(subject: SubjectType, outcome: CallOutcome): boolean {
-  return subject === 'offer' || outcome === 'confirmed' || outcome === 'no_answer';
+  return subject === 'offer' || outcome === 'confirmed' || outcome === 'no_answer' || outcome === 'wrong_number';
 }
+
+/** price_changed acts as confirmed once the new price is saved (CR-014 step 5, S5-6). */
+export const isConfirming = (o: CallOutcome): boolean => o === 'confirmed' || o === 'price_changed';
+
+/** Default days to the next call when the caller names no date (S5-3). */
+export const CONFIRMED_RECALL_DAYS = 14;
 
 export interface AttemptState {
   /** consecutive unanswered calls on the queue item */
@@ -29,6 +38,10 @@ export interface AttemptResult {
 
 /** "Consecutive" is counted per queue item and per person; any answered call resets both (LLD §4.4). */
 export function applyOutcome(state: AttemptState, outcome: CallOutcome, maxAttempts: number): AttemptResult {
+  // A wrong number is not an unanswered attempt (S5-5): counts stay as they were.
+  if (outcome === 'wrong_number') {
+    return { itemAttempts: state.itemAttempts, personConsecutive: state.personConsecutive, attemptNo: state.itemAttempts + 1, unreachable: false };
+  }
   if (outcome !== 'no_answer') {
     return {
       itemAttempts: 0,
@@ -43,10 +56,17 @@ export function applyOutcome(state: AttemptState, outcome: CallOutcome, maxAttem
   return { itemAttempts, personConsecutive, attemptNo: itemAttempts, unreachable: worst >= maxAttempts };
 }
 
-/** No answer: the given date, else the next working day (Sundays skipped). */
+/** No answer / wrong number: the given date, else the next working day (Sundays skipped). */
 export function rescheduleDate(given: IsoDate | null | undefined, today: IsoDate): IsoDate {
   if (given && given > today) return given;
   let next = addDays(today, 1);
   if (new Date(`${next}T00:00:00Z`).getUTCDay() === 0) next = addDays(next, 1);
   return next;
+}
+
+/** The date the record is called again; null for outcomes that end the call list entry (already_gone, unwilling). */
+export function recallDate(outcome: CallOutcome, given: IsoDate | null | undefined, today: IsoDate): IsoDate | null {
+  if (outcome === 'already_gone' || outcome === 'unwilling') return null;
+  if (outcome === 'no_answer' || outcome === 'wrong_number') return rescheduleDate(given, today);
+  return given && given > today ? given : addDays(today, CONFIRMED_RECALL_DAYS);
 }

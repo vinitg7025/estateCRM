@@ -1,6 +1,9 @@
 // Demand, people, quick add, enquiries and source ads routes (REC-04, reads of REC-05 lineage).
 import type { operations } from '@11e/contracts/records';
 import type { Service } from '@11e/http';
+import { adTexts } from './adtext.js';
+import { pilotModeOf } from '../../application/inbox.js';
+import { isStaff } from './inbox.js';
 import type { AppDeps } from '../../deps.js';
 import type { Actor } from '../../application/context.js';
 import { addTouch, changeDemandStage, createDemand, patchDemand } from '../../application/demands.js';
@@ -21,7 +24,15 @@ export function demandViews(deps: AppDeps) {
   const { app } = deps;
   return {
     demands: (actor: Actor, ids: string[]) => app.uow.run(actor, async (tx) => (await tx.q.demandViews(ids)).map(demandDto)),
-    people: (actor: Actor, ids: string[]) => app.uow.run(actor, async (tx) => (await tx.q.personViews(ids)).map(personDto)),
+    people: (actor: Actor, ids: string[]) =>
+      app.uow.run(actor, async (tx) => {
+        const views = await tx.q.personViews(ids);
+        // CR-014 step 1: staff see contacts unless Pilot mode is ON; service callers never do.
+        const masked = !isStaff(actor) || (await pilotModeOf(app, tx));
+        const contacts = masked ? [] : await tx.q.inboxContacts(ids);
+        const byId = new Map(contacts.map((x) => [x.person_id, x]));
+        return views.map((v) => personDto(v, byId.get(v.person.id) ?? null, masked));
+      }),
   };
 }
 
@@ -337,7 +348,12 @@ export function registerDemandRoutes(svc: Service<Ops>, deps: AppDeps): void {
           rows,
           limit,
           (r) => ({ k: key === 'source_date' ? r.source_date : isoKey(r.created_at), id: r.id }),
-          async (items) => (await app.uow.run(actor, (tx) => tx.q.sourceAdViews(items.map((i) => i.id)))).map(sourceAdDto),
+          async (items) =>
+            app.uow.run(actor, async (tx) => {
+              const views = await tx.q.sourceAdViews(items.map((i) => i.id));
+              const texts = await adTexts(app, tx, actor, views.map((v) => v.ad));
+              return views.map((v) => sourceAdDto(v, texts.get(v.ad.id)));
+            }),
         ),
       );
     }),
@@ -348,7 +364,11 @@ export function registerDemandRoutes(svc: Service<Ops>, deps: AppDeps): void {
     wrap(async (c, { params }) => {
       const actor = actorOf(c);
       const [dto] = await guard(() =>
-        app.uow.run(actor, async (tx) => (await tx.q.sourceAdViews([(await mustFind(tx, 'source_ads', params.idOrCode)).id])).map(sourceAdDto)),
+        app.uow.run(actor, async (tx) => {
+          const views = await tx.q.sourceAdViews([(await mustFind(tx, 'source_ads', params.idOrCode)).id]);
+          const texts = await adTexts(app, tx, actor, views.map((v) => v.ad));
+          return views.map((v) => sourceAdDto(v, texts.get(v.ad.id)));
+        }),
       );
       return json(c, dto);
     }),

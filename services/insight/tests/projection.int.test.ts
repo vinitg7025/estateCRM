@@ -37,7 +37,7 @@ describe('subscriptions', () => {
       .map(([type]) => type)
       .sort();
     expect([...HANDLED_EVENTS].sort()).toEqual(routed);
-    expect(routed.length).toBe(64);
+    expect(routed.length).toBe(68); // CR-015: note.added.v1; CR-014 step 6: offer.listability_changed.v1
   });
 });
 

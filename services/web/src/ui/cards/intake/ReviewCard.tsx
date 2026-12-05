@@ -47,7 +47,7 @@ type MergePage = Ok<RecordsOps['listMergeCandidates']>;
 type GapPage = Ok<RecordsOps['listPriceGaps']>;
 type BulkResult = Ok<IntakeOps['bulkResolveReviewItems']>;
 
-const ROUTING_HINT = 'Review never blocks routing: these rows are already loaded and routed; a fix updates them (BRD §4.7).';
+const ROUTING_HINT = 'Review never blocks routing: these rows are already loaded and routed; a fix updates them.';
 
 export function ReviewCard({ spec, shell, patch }: CardProps<ReviewProps>) {
   if (!canReview(shell.me)) {

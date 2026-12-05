@@ -16,12 +16,15 @@ import { VocabularyTab } from './VocabularyTab';
 import { PublicationTab } from './PublicationTab';
 import { ApiKeysTab } from './ApiKeysTab';
 import { AuditTab } from './AuditTab';
+import { ExportLogTab, GeneralTab } from './GeneralTab';
 import type { TabProps } from './types';
 
 export type { TabProps };
 
 
 const VIEWS: Record<TabSlug, ComponentType<TabProps>> = {
+  general: GeneralTab,
+  'export-log': ExportLogTab,
   users: UsersTab,
   capacities: CapacitiesTab,
   'life-curve': LifeCurveTab,
@@ -47,7 +50,7 @@ export function SettingsView({ initialTab }: { initialTab?: string }) {
           Settings are not available for your role ({role}). Ask an Admin if something needs changing.
         </p>
         <Link className="btn" href="/" style={{ alignSelf: 'flex-start' }}>
-          ‹ Back to chat
+          ‹ Back to Inbox
         </Link>
       </div>
     );
@@ -81,7 +84,7 @@ export function SettingsView({ initialTab }: { initialTab?: string }) {
         </div>
       </div>
       <Link className="btn" href="/" style={{ alignSelf: 'flex-start' }}>
-        ‹ Back to chat
+        ‹ Back to Inbox
       </Link>
     </div>
   );

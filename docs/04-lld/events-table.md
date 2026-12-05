@@ -29,6 +29,7 @@ Delivery: at least once; ordering per aggregate; dedupe on eventId. Source: `con
 | `project.updated.v1` | records | listings, insight | Project facts changed (full current facts). |
 | `price_sheet.applied.v1` | records | journeys, crm-engine, insight | A developer price sheet was applied to a project (life-curve basis for Sale, Primary). |
 | `record.note_imported.v1` | records | journeys | A crm_notes value from an upload row belongs to this record (CR-012). Carries no note text (it may hold PII): journeys fetches it from intake GET /internal/v1/uploads/{uploadId}/rows/{rowNo}/note with a service token and stores it as a note marked imported. |
+| `ingested_record.reclassified.v1` | records | intake, insight | Staff set the side of an uploaded record, or marked it Not relevant, from the Inbox (CR-014 step 1). intake closes the open review item of that row. |
 | `offer.voided.v1` | records | journeys, crm-engine, listings, insight | An offer was voided because review changed its side or scope (it was not supply). |
 | `demand.voided.v1` | records | journeys, crm-engine, listings, insight | A demand was voided because review changed its side or scope. |
 | `person.flag_removed.v1` | records | journeys, insight | A person flag was removed. |
@@ -55,21 +56,25 @@ Delivery: at least once; ordering per aggregate; dedupe on eventId. Source: `con
 | `offer.retired.v1` | journeys | records, crm-engine, listings, insight | Offer Inactive (already gone / unwilling). |
 | `lease_renewal.due.v1` | journeys | records | Month 10 of an 11-month lease closed by 11 Estates: create an Upcoming offer. |
 | `watchlist_task.completed.v1` | journeys | insight | Supply follow-up on a Market Signal done. |
+| `note.added.v1` | journeys | insight | A person added a note to a supply or demand record (CR-015). Carries no note text (it may hold PII); for counts only. |
+| `offer.privacy_blocked.v1` | listings | records | A listing attempt was blocked because the public text holds a contact detail; records puts the offer in Review (CR-014 step 6, brief 15.4). |
 | `call.logged.v1` | journeys | records, insight | A call outcome was recorded. |
 | `site_visit.scheduled.v1` | journeys | insight | A site visit was scheduled. |
 | `sourcing_request.updated.v1` | journeys | insight | Sourcing request status changed. |
 | `proposal.feedback_recorded.v1` | journeys | crm-engine, insight | Client feedback on proposal options (feeds match usefulness M6). |
 | `deal.updated.v1` | journeys | insight | Deal stage or follow-up changed. |
 | `queue.counts_changed.v1` | journeys | insight | Per-user queue section counts changed (debounced ≤ 1/min per user). |
-| `match.suggested.v1` | crm-engine | journeys, insight | New or re-ranked suggestion. |
-| `match.confirmed.v1` | crm-engine | journeys, listings, insight | A person confirmed a match. |
-| `match.rejected.v1` | crm-engine | journeys, insight | A person rejected a match. |
-| `match.closed.v1` | crm-engine | journeys, insight | Match closed automatically (offer closed/retired, demand exited). |
-| `match.flagged.v1` | crm-engine | journeys, insight | Match flag raised (price above budget, reconfirm, area/market unknown). |
+| `match.suggested.v1` | crm-engine | journeys, records, insight | New or re-ranked suggestion. |
+| `match.confirmed.v1` | crm-engine | journeys, listings, records, insight | A person confirmed a match. |
+| `match.rejected.v1` | crm-engine | journeys, records, insight | A person rejected a match. |
+| `match.closed.v1` | crm-engine | journeys, records, insight | Match closed automatically (offer closed/retired, demand exited). |
+| `match.flagged.v1` | crm-engine | journeys, records, insight | Match flag raised (price above budget, reconfirm, area/market unknown). |
 | `demand.matching_completed.v1` | crm-engine | journeys, insight | Inventory check for a demand finished (after qualify or re-run). |
-| `match.reopened.v1` | crm-engine | journeys, insight | A closed match reopened (compensation, e.g. deal cancelled or merge undone). |
+| `match.reopened.v1` | crm-engine | journeys, records, insight | A closed match reopened (compensation, e.g. deal cancelled or merge undone). |
+| `offer.listability_changed.v1` | listings | records, insight | Whether an offer passes the listing rules L1 to L9 changed (CR-014 step 4). records shows it as Ready to list and on the List button. |
 | `publication.changed.v1` | listings | records, journeys, insight | Publication level of an offer/project/demand post changed. |
 | `export.completed.v1` | insight | web | Export file ready (24 h link). |
 | `export.failed.v1` | insight | web | Export could not be produced. |
 | `user.changed.v1` | web | journeys, insight | A staff user was invited, changed role, or deactivated. |
+| `tenant.settings_changed.v1` | web | records, intake, insight | Tenant settings changed (CR-014 step 1): Pilot mode masks contacts and anonymises imports; keepCrmNotes imports crm_notes as notes. |
 | `audit.recorded.v1` | * | web | Sensitive action for the audit log (contact view, export, merge/undo, publication, exit, deal close, settings). Automatic actions use the reserved system user 00000000-0000-0000-0000-000000000001. |

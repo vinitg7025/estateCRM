@@ -8,8 +8,7 @@ import {
   headerFingerprint,
   isStrictHeader,
   normaliseHeader,
-  suggestMapping,
-} from '../domain/schema.js';
+  suggestMapping, builtInMapFor } from '../domain/schema.js';
 import type { Upload } from '../domain/upload.js';
 import type { App, StaffActor, SystemActor } from './context.js';
 import { UnreadableFileError } from './ports.js';
@@ -129,7 +128,7 @@ export async function runInspection(app: App, reader: SpreadsheetReader, msg: In
       rowEstimate: stats.dataRows,
       hasMigrationMap,
       mode: strict ? 'strict' : 'mapping',
-      suggestedMapping: strict ? null : suggestMapping(header, template?.columnMap),
+      suggestedMapping: strict ? null : suggestMapping(header, template?.columnMap ?? builtInMapFor(header)),
       templateId: u.templateId ?? template?.id ?? null,
       duplicateOfUploadId: duplicate?.id ?? null,
       status: duplicate ? 'awaiting_duplicate_confirmation' : strict ? 'ready' : 'awaiting_mapping',

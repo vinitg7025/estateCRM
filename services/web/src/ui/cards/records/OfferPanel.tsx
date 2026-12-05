@@ -11,7 +11,7 @@ import type { Ok } from '../../lib/contract';
 import { date, inr, relative, sqft } from '../../lib/format';
 import type { PanelProps } from '../../shell/types';
 import { Chip } from '../Card';
-import { Axis, KV, LifeStage, RecordLink, Tabs } from '../common';
+import { Axis, Flag, KV, LifeStage, RecordLink, Tabs, queueText } from '../common';
 import { cardFor } from '../registry';
 import { Loaded, PagedList, RevealContact, SendButton } from './parts';
 import { OFFER_COMMERCIAL, OFFER_RECORD_STAGES, PUBLICATION_LEVELS, rangeText } from './logic';
@@ -99,12 +99,13 @@ function OfferHeader({ o, j }: { o: Offer; j: Journey | undefined }) {
     <div className="row">
       <span className="chip supply">Supply offer</span>
       <b style={{ fontSize: 16 }}>{price}</b>
-      <span className="small muted">
-        {[o.propertyCode, o.label, o.segment, (o.propertyTypes ?? []).join(', ')].filter(Boolean).join(' · ')}
-      </span>
+      <span className="small muted">{[o.label, o.segment, (o.propertyTypes ?? []).join(', ')].filter(Boolean).join(' · ')}</span>
       {j && <LifeStage stage={j.lifeCurve?.stage} day={j.lifeCurve?.dayCount ?? null} />}
       {o.outsideLaunchArea && <Chip tone="warn">Outside launch area</Chip>}
-      {o.needsReview && <Chip tone="warn">Needs review</Chip>}
+      {o.needsReview && <Flag reason={o.reviewReason ?? o.reviewReasonCode} />}
+      <span className="small faint mono" style={{ marginLeft: 'auto' }}>
+        {o.code}
+      </span>
     </div>
   );
 }
@@ -123,15 +124,15 @@ function Overview({
   shell: PanelProps['shell'];
 }) {
   const j = journey.data;
+  // Developer brief F18: no raw field=value text; the same facts as normal labels, empty ones left out.
   const tags = [
-    o.saleMode && `sale_mode=${o.saleMode}`,
-    o.tenancyStatus && `tenancy_status=${o.tenancyStatus}`,
-    o.tenure && `tenure=${o.tenure}`,
-    o.agreementForm && `agreement_form=${o.agreementForm}`,
-    o.possessionStatus && `possession_status=${o.possessionStatus}`,
-    o.furnishing && `furnishing=${o.furnishing}`,
-    o.isJodi && 'is_jodi=Yes',
+    o.saleMode,
+    o.tenancyStatus,
+    o.tenure,
+    o.agreementForm,
+    o.isJodi && 'Jodi',
   ].filter(Boolean);
+  const bhk = (o.bhkMin ?? o.bhkMax) != null ? `${rangeText(o.bhkMin, o.bhkMax, String)} BHK` : null;
   const parties = (property?.parties ?? []).filter((x) => x.personId);
   return (
     <div>
@@ -147,22 +148,13 @@ function Overview({
       ) : null}
       <Axis name="Publication" steps={PUBLICATION_LEVELS} current={o.publicationLevel ?? 'Private'} />
       <KV
+        hideEmpty
         rows={[
-          [
-            'Stored fields',
-            <span key="f" className="mono small">
-              {[
-                `deal_type=${o.dealType}`,
-                o.market && `market=${o.market}`,
-                o.segment && `segment=${o.segment}`,
-                o.propertyTypes?.length && `property_type=${o.propertyTypes.join('|')}`,
-                (o.bhkMin ?? o.bhkMax) != null && `bhk=${rangeText(o.bhkMin, o.bhkMax, String)}`,
-                ...tags,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>,
-          ],
+          ['Deal', [o.dealType, o.market].filter(Boolean).join(' · ')],
+          ['Type', [o.segment, o.propertyTypes?.join(', '), bhk].filter(Boolean).join(' · ')],
+          ['Tags', tags.join(' · ')],
+          ['Possession', o.possessionStatus],
+          ['Furnishing', o.furnishing],
           ['Location', [o.locality, o.micromarket?.name, o.city].filter(Boolean).join(' · ')],
           ['Area', rangeText(o.areaSqftMin, o.areaSqftMax, sqft) && `${rangeText(o.areaSqftMin, o.areaSqftMax, sqft)}${o.areaBasis ? ` ${o.areaBasis.toLowerCase()}` : ''}`],
           ['Sale price', rangeText(o.salePriceInrMin, o.salePriceInrMax, inr)],
@@ -173,14 +165,13 @@ function Overview({
           ['Sourced for', o.sourcedForDemandCode ? <RecordLink key="d" code={o.sourcedForDemandCode} shell={shell} /> : null],
           [
             'Signals',
-            `${o.signals?.enquiryCount ?? 0} enquiries · ${o.signals?.sightingCount ?? 0} sightings${
-              j?.signals ? ` · ${j.signals.openMatches ?? 0} open matches` : ''
-            }${o.signals?.hasPriceGap ? ' · price gap' : ''}`,
+            `Enquiries ${o.signals?.enquiryCount ?? 0} · Seen ${o.signals?.sightingCount ?? 0}${
+              j?.signals ? ` · Matches ${j.signals.openMatches ?? 0}` : ''
+            }${o.signals?.hasPriceGap ? ' · Price gap between sources' : ''}`,
           ],
-          ['Queue', j?.queue ? `${j.queue.section.replace(/_/g, ' ')}${j.queue.rank != null ? ` #${j.queue.rank}` : ''}${j.queue.reason ? ` · ${j.queue.reason}` : ''}` : null],
+          ['Call list', queueText(j?.queue)],
           ['Source', `${o.sourceType}${o.captureMode ? ` · ${o.captureMode.replace('_', ' ')}` : ''}`],
           ['Last seen', o.lastSeenAt ? relative(o.lastSeenAt) : null],
-          ['Review', o.needsReview ? o.reviewReason ?? o.reviewReasonCode ?? 'yes' : null],
         ]}
       />
       {o.description && <p className="small">{o.description}</p>}

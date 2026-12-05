@@ -29,6 +29,8 @@ export const ROLE_CODES: readonly RoleCode[] = ['Admin', 'Manager', 'Demand agen
 // ------------------------------------------------------------------ tabs and role gates
 
 export type TabSlug =
+  | 'general'
+  | 'export-log'
   | 'users'
   | 'capacities'
   | 'life-curve'
@@ -54,6 +56,7 @@ const A: readonly RoleCode[] = ['Admin'];
 
 /** PRD §2.3: settings, users, API keys and the audit log are Admin; capacities are Admin and Manager. */
 export const SETTINGS_TABS: readonly TabDef[] = [
+  { slug: 'general', label: 'General', view: AM, edit: A },
   { slug: 'users', label: 'Users & roles', view: AM, edit: A },
   { slug: 'capacities', label: 'Capacities', view: AM, edit: AM },
   { slug: 'life-curve', label: 'Life curve', view: AM, edit: A },
@@ -64,6 +67,7 @@ export const SETTINGS_TABS: readonly TabDef[] = [
   { slug: 'publication', label: 'MahaRERA & publication', view: A, edit: A },
   { slug: 'api-keys', label: 'API keys', view: A, edit: A },
   { slug: 'audit', label: 'Audit log', view: A, edit: [] },
+  { slug: 'export-log', label: 'Export log', view: A, edit: [] },
 ];
 
 export const canOpenSettings = (role: string): boolean => AM.includes(role as RoleCode);

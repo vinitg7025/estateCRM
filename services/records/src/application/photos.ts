@@ -59,6 +59,10 @@ export async function requestPhotoUpload(
       source_url: null,
       fetch_error: null,
       created_by: actor.userId,
+      checked_by: null,
+      checked_at: null,
+      hidden_at: null,
+      sort: 1000,
       created_at: tx.now,
       updated_at: tx.now,
     };
@@ -92,11 +96,10 @@ async function markReady(
   });
   const property = await tx.store.get('properties', photo.property_id, { lock: true });
   if (!property) throw notFound('property');
-  await tx.store.update('properties', property.id, {
-    photo_count: property.photo_count + 1,
-    has_real_photos: property.has_real_photos || photo.is_real,
-    version: property.version + 1,
-  });
+  // CR-014 step 4: a new photo goes last; counts and "has real photos" (= one Checked) come from the visible photos
+  const others = await tx.store.find('photos', { property_id: property.id }, { limit: PHOTO_LIMIT * 4 });
+  await tx.store.update('photos', photo.id, { sort: others.reduce((m, p) => (p.id === photo.id ? m : Math.max(m, p.sort + 1)), 0) });
+  await refreshProperty(tx, property.id);
   const propertyOffers = await activeOfferIdsOf(tx, [property.id]);
   const targets = offerIds?.length ? [...new Set(offerIds)] : propertyOffers;
   if (targets.some((id) => !propertyOffers.includes(id))) throw new RecordsError('photo-not-on-property');
@@ -142,35 +145,82 @@ export async function attachPhoto(app: App, actor: Actor, id: string, offerIds: 
   });
 }
 
+/** CR-014 step 4 (§32.6): Delete hides the photo; the file is kept and Undo (restore) brings it back. */
 export async function deletePhoto(app: App, actor: Actor, id: string): Promise<void> {
-  const removed = await app.uow.run(actor, async (tx) => {
+  await setHidden(app, actor, id, true);
+}
+
+export async function restorePhoto(app: App, actor: Actor, id: string): Promise<PhotoRow> {
+  return setHidden(app, actor, id, false);
+}
+
+async function setHidden(app: App, actor: Actor, id: string, hide: boolean): Promise<PhotoRow> {
+  return app.uow.run(actor, async (tx) => {
     const photo = await tx.store.get('photos', id, { lock: true });
-    if (!photo) return null; // already deleted → 204 without events
-    const links = await tx.store.find('offer_photos', { photo_id: id }, { limit: 1000 });
-    await tx.store.delete('offer_photos', { photo_id: id });
-    await tx.store.delete('photos', { id });
+    if (!photo) throw notFound('photo');
+    if ((photo.hidden_at !== null) === hide) return photo; // already so: no events
+    await tx.store.update('photos', id, { hidden_at: hide ? tx.now : null });
+    await refreshProperty(tx, photo.property_id);
     if (photo.status === 'ready') {
-      const property = await tx.store.get('properties', photo.property_id, { lock: true });
-      if (property) {
-        const left = await tx.store.find('photos', { property_id: property.id, status: 'ready' }, { limit: PHOTO_LIMIT * 2 });
-        await tx.store.update('properties', property.id, {
-          photo_count: left.length,
-          has_real_photos: left.some((p) => p.is_real),
-          version: property.version + 1,
+      // Hide and restore can repeat: each event needs a higher aggregate version than the last (added = 1).
+      const version = Math.max(3, Math.floor(tx.now.getTime() / 1000) - 1_700_000_000);
+      if (hide) await tx.events.emit('photo.removed.v1', agg('photo', photo.id, version), { photoId: photo.id, propertyId: photo.property_id });
+      else
+        await tx.events.emit('photo.added.v1', agg('photo', photo.id, version), {
+          photoId: photo.id,
+          propertyId: photo.property_id,
+          origin: photo.origin,
+          isReal: photo.is_real,
+          storagePath: photo.storage_path,
         });
-      }
-      await tx.events.emit('photo.removed.v1', agg('photo', photo.id, 2), { photoId: photo.id, propertyId: photo.property_id });
-      await bumpOffersUpdated(tx, [...new Set([...(await activeOfferIdsOf(tx, [photo.property_id])), ...links.map((l) => l.offer_id)])]);
+      await bumpOffersUpdated(tx, await activeOfferIdsOf(tx, [photo.property_id]));
     }
-    return photo;
+    return (await tx.store.get('photos', id)) as PhotoRow;
   });
-  if (removed && app.photoStore) {
-    try {
-      await app.photoStore.remove(objectPath(removed.storage_path));
-    } catch {
-      // The row is gone; an orphaned object is harmless and private (bucket lifecycle cleans it).
+}
+
+/** Photo count and "has real photos" (= at least one Checked photo, §32.6) of a property, from its visible photos. */
+async function refreshProperty(tx: Tx, propertyId: string) {
+  const property = await tx.store.get('properties', propertyId, { lock: true });
+  if (!property) return;
+  const visible = (await tx.store.find('photos', { property_id: propertyId, status: 'ready' }, { limit: PHOTO_LIMIT * 4 })).filter((p) => p.hidden_at === null);
+  await tx.store.update('properties', propertyId, {
+    photo_count: visible.length,
+    has_real_photos: visible.some((p) => p.checked_at !== null),
+    version: property.version + 1,
+  });
+}
+
+/** CR-014 step 4: tick (or untick) Checked on photos of one property, with the user and the time. */
+export async function checkPhotos(app: App, actor: Actor, photoIds: readonly string[], checked: boolean): Promise<PhotoRow[]> {
+  return app.uow.run(actor, async (tx) => {
+    const rows = await tx.store.getMany('photos', [...new Set(photoIds)]);
+    if (rows.length !== new Set(photoIds).size) throw notFound('photo');
+    const properties = new Set(rows.map((r) => r.property_id));
+    if (properties.size !== 1) throw new RecordsError('validation-failed', 'photos of one property at a time', { errors: [{ field: 'photoIds', code: 'mixed-properties' }] });
+    for (const r of rows) {
+      if ((r.checked_at !== null) === checked) continue;
+      await tx.store.update('photos', r.id, checked ? { checked_by: actor.userId, checked_at: tx.now } : { checked_by: null, checked_at: null });
     }
-  }
+    const propertyId = [...properties][0] as string;
+    await refreshProperty(tx, propertyId);
+    await bumpOffersUpdated(tx, await activeOfferIdsOf(tx, [propertyId]));
+    return tx.store.getMany('photos', rows.map((r) => r.id));
+  });
+}
+
+/** CR-014 step 4: the order of a property's photos; the first is the cover. Photos not named keep their place after. */
+export async function orderPhotos(app: App, actor: Actor, propertyIdOrCode: string, photoIds: readonly string[]): Promise<void> {
+  await app.uow.run(actor, async (tx) => {
+    const property = await mustFind(tx, 'properties', propertyIdOrCode);
+    const all = await tx.store.find('photos', { property_id: property.id }, { limit: PHOTO_LIMIT * 4 });
+    const known = new Set(all.map((p) => p.id));
+    if (photoIds.some((id) => !known.has(id))) throw new RecordsError('photo-not-on-property');
+    const rest = all.filter((p) => !photoIds.includes(p.id)).sort((a, b) => a.sort - b.sort || a.created_at.getTime() - b.created_at.getTime());
+    const order = [...photoIds, ...rest.map((p) => p.id)];
+    for (const [i, id] of order.entries()) await tx.store.update('photos', id, { sort: i });
+    await bumpOffersUpdated(tx, await activeOfferIdsOf(tx, [property.id]));
+  });
 }
 
 export async function listPhotos(
@@ -181,7 +231,7 @@ export async function listPhotos(
 ): Promise<{ rows: PhotoRow[]; urls: Map<string, string> }> {
   const rows = await app.uow.run(actor, async (tx) => {
     const property = await mustFind(tx, 'properties', propertyIdOrCode);
-    return tx.q.listPhotos(property.id, page);
+    return (await tx.q.listPhotos(property.id, page)).filter((p) => p.hidden_at === null);
   });
   const urls = new Map<string, string>();
   if (app.photoStore) {
@@ -226,6 +276,10 @@ export async function queueSheetPhotos(app: App, tx: Tx, propertyId: string, url
       source_url: url,
       fetch_error: null,
       created_by: null,
+      checked_by: null,
+      checked_at: null,
+      hidden_at: null,
+      sort: 1000,
     });
     await tx.enqueueWork(PHOTO_FETCH_QUEUE, { photoId: id });
   }

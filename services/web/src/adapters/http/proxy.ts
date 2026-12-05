@@ -5,6 +5,9 @@ import { HttpError } from '@11e/http';
 import type { ServiceContext, ServiceEnv } from '@11e/http';
 import { MAX_BODY_BYTES } from '../../application/gateway';
 import type { Gateway } from '../../application/gateway';
+import { exportFilters } from '../../application/settings';
+import type { Settings } from '../../application/settings';
+import type { StaffContext } from '../../application/sessions';
 import type { Keyring } from '../crypto';
 import { authenticateStaff, toHttpError } from './security';
 import type { StaffAuthDeps } from './security';
@@ -13,6 +16,8 @@ export interface GatewayRouteDeps {
   gateway: Gateway;
   staffAuth: StaffAuthDeps;
   keyring: Keyring;
+  /** Export log (CR-014 step 1): set by buildApi. */
+  settings?: Settings | undefined;
 }
 
 function clientIp(c: ServiceContext): string {
@@ -29,6 +34,24 @@ async function readBody(c: ServiceContext): Promise<Uint8Array<ArrayBuffer> | nu
   return buf.byteLength ? buf : null;
 }
 
+const isInboxExport = (method: string, url: URL) =>
+  method === 'GET' && url.pathname === '/v1/inbox' && url.searchParams.get('export') === 'true';
+
+/** Download Excel from the Inbox: one Export log entry with the real row count (the page is ≤ 1,000 rows). */
+async function logExport(res: Response, staff: StaffContext, url: URL, settings: Settings): Promise<Response> {
+  const text = await res.text();
+  let rows = 0;
+  try {
+    rows = ((JSON.parse(text) as { items?: unknown[] }).items ?? []).length;
+  } catch {
+    /* not JSON: logged with 0 rows */
+  }
+  await settings.logExport(staff, rows, 'inbox', exportFilters(url.searchParams));
+  const headers = new Headers(res.headers);
+  headers.delete('content-length');
+  return new Response(text, { status: res.status, headers });
+}
+
 export function registerGateway(app: Hono<ServiceEnv>, deps: GatewayRouteDeps): void {
   const handler = async (c: ServiceContext) => {
     const url = new URL(c.req.url);
@@ -37,6 +60,7 @@ export function registerGateway(app: Hono<ServiceEnv>, deps: GatewayRouteDeps): 
     if (route?.service === 'web') throw new HttpError(404, 'not-found');
     if (!route) throw new HttpError(404, 'route-not-found');
     const cookies: string[] = [];
+    let staff: StaffContext | undefined;
     try {
       const res = await deps.gateway.handle(
         {
@@ -48,9 +72,10 @@ export function registerGateway(app: Hono<ServiceEnv>, deps: GatewayRouteDeps): 
           correlationId: c.get('correlationId'),
           clientKey: deps.keyring.hmac('ip-hash', clientIp(c)).toString('hex'),
         },
-        () => authenticateStaff(c, deps.staffAuth, cookies),
+        async () => (staff = await authenticateStaff(c, deps.staffAuth, cookies)),
       );
       for (const sc of cookies) res.headers.append('set-cookie', sc);
+      if (staff && deps.settings && isInboxExport(c.req.method, url) && res.status === 200) return await logExport(res, staff, url, deps.settings);
       return res;
     } catch (err) {
       throw toHttpError(err);

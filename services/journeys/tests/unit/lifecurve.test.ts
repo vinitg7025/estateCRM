@@ -32,10 +32,12 @@ describe('dates (IST)', () => {
   });
 });
 
-describe('category keys (LLD §4.1.1)', () => {
+describe('category keys (LLD §4.1.1, CR-014 step 2: Industrial and Land follow Commercial lease / Resale)', () => {
   it.each([
-    [{ segment: 'Industrial', dealType: 'Lease', market: null }, 'industrial'],
-    [{ segment: 'Land', dealType: 'Sale', market: null }, 'land_jv'],
+    [{ segment: 'Industrial', dealType: 'Lease', market: null }, 'lease_commercial'],
+    [{ segment: 'Land', dealType: 'Lease', market: null }, 'lease_commercial'],
+    [{ segment: 'Land', dealType: 'Sale', market: null }, 'sale_secondary'],
+    [{ segment: 'Industrial', dealType: 'Sale', market: 'Primary' }, 'sale_primary'],
     [{ segment: 'Residential', dealType: 'JV', market: null }, 'land_jv'],
     [{ segment: 'Residential', dealType: 'Pagdi', market: null }, 'sale_secondary'],
     [{ segment: 'Residential', dealType: 'Lease', market: null }, 'lease_residential'],
@@ -46,9 +48,9 @@ describe('category keys (LLD §4.1.1)', () => {
     [{ segment: 'Commercial', dealType: 'Sale', market: null }, 'sale_secondary'],
   ])('offer %o → %s', (input, key) => expect(offerCategory(input)).toBe(key));
 
-  it('JA-2: Industrial wins over JV and Pagdi', () => {
-    expect(offerCategory({ segment: 'Industrial', dealType: 'JV', market: null })).toBe('industrial');
-    expect(offerCategory({ segment: 'Industrial', dealType: 'Pagdi', market: null })).toBe('industrial');
+  it('a JV keeps its own clock; Pagdi counts as resale', () => {
+    expect(offerCategory({ segment: 'Industrial', dealType: 'JV', market: null })).toBe('land_jv');
+    expect(offerCategory({ segment: 'Industrial', dealType: 'Pagdi', market: null })).toBe('sale_secondary');
   });
 
   it('R-12: a multi-deal-type demand takes the shortest thresholds', () => {

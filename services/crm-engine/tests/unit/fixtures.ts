@@ -120,6 +120,7 @@ export function offer(p: Partial<OfferMx> = {}): OfferMx {
     floorBand: null,
     totalFloors: null,
     priceSheetDate: null,
+    sourceUnwilling: false,
     lastSeenDate: null,
     furnishing: null,
     unitCount: null,

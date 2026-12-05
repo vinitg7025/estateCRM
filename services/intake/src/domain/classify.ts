@@ -105,6 +105,7 @@ const UNIT_TO_SQFT: Record<string, number> = {
   acre: 43_560,
   gunta: 1_089,
   bigha: 27_000,
+  hectare: 107_639,
 };
 
 function unitKey(u: string): string | undefined {
@@ -115,6 +116,7 @@ function unitKey(u: string): string | undefined {
   if (/^acres?$/.test(s)) return 'acre';
   if (/^(gunt(h)?as?)$/.test(s)) return 'gunta';
   if (/^bighas?$/.test(s)) return 'bigha';
+  if (/^(hectares?|ha)$/.test(s)) return 'hectare';
   return undefined;
 }
 
@@ -131,7 +133,7 @@ export function extractBhk(text: string): { min: number; max: number } | null {
 
 export function extractArea(text: string): { min: number; max: number } | null {
   const re =
-    /(\d[\d,]*(?:\.\d+)?)\s*(?:(?:-|to)\s*(\d[\d,]*(?:\.\d+)?)\s*)?(sq\.?\s*(?:ft|feet|mt|mtr|m|yd|yds|yards?|metres?|meters?)\.?|sqft|sft|sqm|sqyd|acres?|gunt?has?|bighas?)/i;
+    /(\d[\d,]*(?:\.\d+)?)\s*(?:(?:-|to)\s*(\d[\d,]*(?:\.\d+)?)\s*)?(sq\.?\s*(?:ft|feet|mt|mtr|m|yd|yds|yards?|metres?|meters?)\.?|sqft|sft|sqm|sqyd|acres?|gunt?has?|bighas?|hectares?)/i;
   const m = re.exec(text);
   if (!m) return null;
   const unit = unitKey(m[3] ?? '');

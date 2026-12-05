@@ -22,8 +22,9 @@ export function unitTokens(value: string | null | undefined): string[] {
   return [...new Set([n, n.replace(/\s+/g, '')])];
 }
 
-export const PHOTO_LIMIT = 30;
-export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+// CR-014 step 4 (brief §32.6): 20 photos per property, 15 MB each.
+export const PHOTO_LIMIT = 20;
+export const PHOTO_MAX_BYTES = 15 * 1024 * 1024;
 export type ImageType = 'image/jpeg' | 'image/png' | 'image/webp';
 
 /** Content type from magic bytes; null when not JPG/PNG/WebP. */

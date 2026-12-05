@@ -24,7 +24,7 @@ const PERIODS = [
 
 const tileButton: CSSProperties = { font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer', width: '100%' };
 
-function openTile(shell: ShellActions, dashboard: string, title: string, plan: QueryPlan | undefined, part?: string) {
+export function openTile(shell: ShellActions, dashboard: string, title: string, plan: QueryPlan | undefined, part?: string) {
   if (plan && typeof plan.planId === 'string')
     shell.openPanel({ kind: 'table', title: part ? `${title} · ${part}` : title, props: { plan } });
   else shell.send(tileQuestion(dashboard, title, part));
@@ -40,7 +40,7 @@ function KpiTile({ tile, dashboard, shell }: { tile: Tile; dashboard: string; sh
   );
 }
 
-function BreakdownTile({ tile, dashboard, shell }: { tile: Tile; dashboard: string; shell: ShellActions }) {
+export function BreakdownTile({ tile, dashboard, shell }: { tile: Tile; dashboard: string; shell: ShellActions }) {
   const rows = (tile.breakdown ?? []).slice(0, 12);
   const widths = barWidths(rows.map((r) => r.value));
   return (
@@ -70,7 +70,7 @@ function BreakdownTile({ tile, dashboard, shell }: { tile: Tile; dashboard: stri
   );
 }
 
-function Grid({ tile, dashboard, shell }: { tile: GridTile; dashboard: string; shell: ShellActions }) {
+export function Grid({ tile, dashboard, shell }: { tile: GridTile; dashboard: string; shell: ShellActions }) {
   const cols = tile.columns.slice(0, 12);
   const rows = tile.rows.slice(0, 20);
   const cell = (r: string, c: string) => tile.cells.find((x) => x.row === r && x.column === c);

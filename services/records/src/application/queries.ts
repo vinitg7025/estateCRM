@@ -1,9 +1,12 @@
 // Read-side port: index-backed searches and batched view loading (records LLD §3 indexes, §8 performance).
+import type { InboxContactRow, InboxFilter, InboxQueryRow, InboxSort, InboxTileCounts } from './inbox-model.js';
 import type {
   DemandRow,
   DeskItemRow,
   EnquiryRow,
   MarketDataRow,
+  PriceHistoryRow,
+  InboxMatchRow,
   MergeCandidateRow,
   MergeRow,
   MicromarketRow,
@@ -179,11 +182,23 @@ export interface OfferView {
   offer: OfferRow;
   property: PropertyRow;
   micromarket: MicromarketRef | null;
+  /** Visible ready photos of the property, cover first (CR-014 step 4). */
   photoIds: string[];
+  /** The checked ones among them: the only photos the public may see (§32.6). */
+  checkedPhotoIds: string[];
+  /** Extraction confidence of the ad behind the offer (rule L9); null for typed-in records. */
+  extractionConfidence: number | null;
   contactPersonIds: string[];
+  /** A linked person has a phone, WhatsApp or email (CR-014 step 1). */
+  hasContact: boolean;
   project: { code: string; latestPriceSheetDate: string | null } | null;
   sourcedForDemandCode: string | null;
   externalRef: string | null;
+  /** CR-014 step 3 (score fields 6 and 7): the first linked person's name and party type. */
+  contactName: string | null;
+  partyType: string | null;
+  /** Newspaper or channel of the ad behind the offer, for Source quality (CR-014 step 6); null for typed-in records. */
+  sourceName: string | null;
 }
 
 export interface PropertyView {
@@ -198,6 +213,12 @@ export interface DemandView {
   person: { code: string; initials: string | null } | null;
   micromarkets: MicromarketRef[];
   contactPersonIds: string[];
+  /** A linked person has a phone, WhatsApp or email (CR-014 step 1). */
+  hasContact: boolean;
+  /** CR-014 step 3 (score field 10): the demand person's name. */
+  personName: string | null;
+  /** Newspaper or channel of the ad behind the demand (CR-014 step 6). */
+  sourceName: string | null;
 }
 
 export interface PersonView {
@@ -239,6 +260,15 @@ export interface PropertyCandidateQuery {
 }
 
 export interface Queries {
+  // Inbox (CR-014 step 1)
+  listInbox(
+    now: Date,
+    filter: InboxFilter,
+    sort: InboxSort,
+    page: { offset: number; limit: number },
+  ): Promise<{ rows: InboxQueryRow[]; total: number }>;
+  inboxTiles(now: Date, matchesSeenAt: Date): Promise<InboxTileCounts>;
+  inboxContacts(personIds: readonly string[]): Promise<InboxContactRow[]>;
   // views (batched: no N+1)
   offerViews(ids: readonly string[]): Promise<OfferView[]>;
   propertyViews(ids: readonly string[]): Promise<PropertyView[]>;
@@ -273,6 +303,15 @@ export interface Queries {
   ): Promise<MicromarketRow[]>;
   listVocabularyReleases(page: PageRequest): Promise<VocabularyReleaseRow[]>;
   listMarketData(filter: MarketDataFilter, page: PageRequest): Promise<MarketDataRow[]>;
+  /** CR-014 step 5: price changes of an offer, newest first. */
+  listPriceHistory(offerId: string, page: PageRequest): Promise<PriceHistoryRow[]>;
+  /** CR-014 step 6: open matches for the Matches table, best score first. */
+  listMatchRows(
+    filter: { status?: 'Suggested' | 'Confirmed' | undefined; bundle?: boolean | undefined; demandId?: string | undefined; offerId?: string | undefined },
+    page: { offset: number; limit: number },
+  ): Promise<InboxMatchRow[]>;
+  /** Price changes of an offer since a moment (marks a Price changed call). */
+  recentPriceChanges(offerId: string, since: Date): Promise<PriceHistoryRow[]>;
 
   // dedup and reference lookups
   propertyCandidates(q: PropertyCandidateQuery): Promise<PropertyCandidateData[]>;

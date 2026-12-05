@@ -22,7 +22,7 @@ describe('"/" quick actions', () => {
       slashSuggestions('/')
         .slice(0, 3)
         .map((a) => a.command),
-    ).toEqual(['/queue', '/desks', '/add demand']);
+    ).toEqual(['/calls', '/desks', '/add demand']);
   });
   it('filters by prefix and hides for plain text', () => {
     expect(slashSuggestions('/ad').map((a) => a.command)).toEqual(['/add demand', '/add supply']);
@@ -41,6 +41,9 @@ describe('parseIntent', () => {
     ['/upload', { kind: 'upload' }],
     ['/review', { kind: 'review' }],
     ['/dashboard', { kind: 'dashboard' }],
+    ['/calls', { kind: 'queue' }],
+    ['/dash', { kind: 'dashboard' }],
+    ['/find matches', { kind: 'matches' }],
     ['open inv-00452', { kind: 'open', code: 'INV-00452' }],
     ['Publish INV-00488', { kind: 'publish', code: 'INV-00488' }],
     ['Qualify DEM-000127', { kind: 'qualify', code: 'DEM-000127' }],

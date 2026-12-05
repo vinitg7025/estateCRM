@@ -395,7 +395,15 @@ export interface LocalityDirectory {
   resolver(tenantId: string): Promise<(name: string) => string | undefined>;
 }
 
+/** CR-014 step 1: tenant settings copy and the Inbox review-item closing. */
+export interface SettingsRepository {
+  get(tenantId: string): Promise<{ pilotMode: boolean; keepCrmNotes: boolean; sourceVersion: number } | undefined>;
+  put(tenantId: string, s: { pilotMode: boolean; keepCrmNotes: boolean; sourceVersion: number }): Promise<void>;
+  closeReviewByRef(tenantId: string, externalRef: string, by: string, at: Date): Promise<number>;
+}
+
 export interface Repositories {
+  settings: SettingsRepository;
   uploads: UploadRepository;
   chunks: ChunkRepository;
   fingerprints: FingerprintRepository;

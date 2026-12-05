@@ -26,7 +26,9 @@ export interface Weights extends WeightsBody {
 
 export const DEFAULT_WEIGHTS: Weights = {
   version: 0,
-  factors: { micromarket: 0.25, price: 0.25, area: 0.2, bhk: 0.1, timing: 0.1, furnishing: 0.1 },
+  // CR-014 step 6 (S6-1, brief 10.3, decision Q8): locality 40, price 40, area 10, timing 10. BHK stays a hard filter
+  // (±1, CR-011) with a small weight so the exact BHK still ranks first; furnishing is a note, weight 0.
+  factors: { micromarket: 0.4, price: 0.4, area: 0.1, bhk: 0.05, timing: 0.1, furnishing: 0 },
   tuning: {
     minScore: 40,
     topNPerDemand: 20,

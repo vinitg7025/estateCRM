@@ -47,10 +47,14 @@ export function Tabs<T extends string>({
 }
 
 /** Definition list (prototype dl.kv). Empty values render as "—". */
-export function KV({ rows }: { rows: [string, ReactNode][] }) {
+const isEmpty = (v: ReactNode) => v === null || v === undefined || v === '' || v === false;
+
+/** Label / value list. `hideEmpty` drops rows with no value instead of showing a dash (developer brief F19). */
+export function KV({ rows, hideEmpty = false }: { rows: [string, ReactNode][]; hideEmpty?: boolean }) {
+  const shown = hideEmpty ? rows.filter(([, v]) => !isEmpty(v)) : rows;
   return (
     <dl className="kv">
-      {rows.map(([k, v]) => (
+      {shown.map(([k, v]) => (
         <div key={k} style={{ display: 'contents' }}>
           <dt>{k}</dt>
           <dd>{v === null || v === undefined || v === '' ? '—' : v}</dd>
@@ -211,6 +215,24 @@ const STAGE_TONE: Record<string, 'good' | 'warn' | 'bad' | 'plain'> = {
   Expired: 'bad',
   Paused: 'plain',
 };
+
+/** A review flag as plain text with a one-line reason, not a chip (developer brief F21, §8.7). */
+export function Flag({ reason }: { reason: string | null | undefined }) {
+  return (
+    <span className="small" style={{ color: 'var(--warn, #b45309)' }} title="Needs a human decision in Review">
+      <span aria-hidden="true">⚑ </span>
+      {reason || 'Needs review'}
+    </span>
+  );
+}
+
+/** "must_call" + "new match" → "Must call: new match" — queue entry in plain words (developer brief F21). */
+export function queueText(q: { section: string; rank?: number | null; reason?: string | null } | null | undefined) {
+  if (!q) return null;
+  const section = q.section.replace(/_/g, ' ');
+  const head = section.charAt(0).toUpperCase() + section.slice(1);
+  return `${head}${q.rank != null ? ` (#${q.rank})` : ''}${q.reason ? `: ${q.reason}` : ''}`;
+}
 
 /** Life-curve stage chip (Fresh / Ageing / Stale / Expired / Paused) with the day count. */
 export function LifeStage({ stage, day }: { stage: string | null | undefined; day?: number | null }) {

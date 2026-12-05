@@ -113,6 +113,26 @@ export interface SigningKeyTable {
   updated_at: Ts;
 }
 
+export interface TenantSettingsTable {
+  tenant_id: string;
+  pilot_mode: boolean;
+  keep_crm_notes: boolean;
+  version: number;
+  updated_by: string | null;
+  created_at: Ts;
+  updated_at: Ts;
+}
+
+export interface ExportLogTable {
+  tenant_id: string;
+  id: string;
+  user_id: string;
+  at: Ts;
+  row_count: number;
+  screen: string;
+  filters: ColumnType<Record<string, string>, string, string>;
+}
+
 export interface RoleTable {
   tenant_id: string;
   code: string;
@@ -130,6 +150,8 @@ export interface WebDb extends OutboxDb {
   service_client: ServiceClientTable;
   signing_key: SigningKeyTable;
   role: RoleTable;
+  tenant_settings: TenantSettingsTable;
+  export_log: ExportLogTable;
   idempotency_keys: IdempotencyKeysTable;
   job_leases: JobLeasesTable;
   schema_migrations: { version: string; name: string; checksum: string; applied_at: Date };

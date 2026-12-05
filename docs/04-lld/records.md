@@ -1014,3 +1014,55 @@ G-R6 (`desk_item.*`), G-R10 (R-19), Q-R3 (R-9), Q-R4 (R-10).
 - `offers.sourcing_request_id` (nullable) is set by add-supply and exposed as `Offer.sourcingRequestId`.
 - Lost-to-competing-terms points emit `market_data.recorded.v1` kind `lost_competing`. Photo operations declare 503. An idempotent replay of
   a duplicate-property 409 keeps its `candidates` extension.
+
+## CR-014 step 1 delta (approved 2026-12-03)
+- **Migration 0006** (expand only): `void_reason` accepts `not_relevant`; tables `tenant_settings` (copy of web's settings,
+  id = tenant), `inbox_signals` (last call per offer/demand, from `call.logged.v1`), `inbox_matches` (open matches per
+  record, from `match.suggested/confirmed/rejected/closed/reopened.v1`, dropped when stale by `source_version`).
+- **Indexes**: `offers_not_relevant`, `demands_not_relevant` (Inbox `includeNotRelevant`), `demands_created` (New today,
+  default sort), `inbox_matches_demand` / `inbox_matches_offers` (GIN) / `inbox_matches_new` (match counts, New matches
+  tile), `inbox_signals_tenant`.
+- **§4.20 Inbox** (`adapters/db/inbox.ts`): one SQL over offers+properties and demands, joined to persons, source_ads,
+  inbox_signals and inbox_matches; derived side (Unsure = review code side_defaulted/side_unclear), state, ready-to-list
+  (step 1 rule: supply, Private, no review flag, inside the launch area, locality and price present), enquiry waiting,
+  new match (7 days, no call since). Sorting is over computed columns, so the opaque cursor carries an offset (≤ 100,000);
+  page ≤ 100, ≤ 1,000 with `export=true`. Tiles are cached 5 minutes per tenant and dropped after a bulk action.
+  Speed for 10,000 records (T55) is measured in build step 7.
+- **Bulk**: chunks of 100 per transaction; a side change re-uses the review reclassification (void + re-create from
+  facts) and emits `ingested_record.reclassified.v1`; typed-in records are skipped.
+- **Contacts**: Person and Inbox return `contact` and `name` to staff unless Pilot mode is ON; service callers never get
+  them. `POST /v1/reveals` is deprecated. `hasContact` is added to offer/demand facts (not re-emitted when a phone is
+  added later; the next facts change carries it).
+
+## CR-014 step 2 delta (approved 2026-12-04)
+- Migration `0007_cr014_step2.sql` (expand only): `offers`/`demands` gain `side_source` (File, Rule, User), `tags text[]`, `row_flags text[]`, `in_scope boolean default true`; `properties` gains `extra_localities text[]`.
+- Ingest: a property row with no side becomes an offer with review code `side_unclear` (Unsure) instead of waiting unrouted; a side set by a person (`side_source = 'User'`) is never overwritten by a re-upload. Unsure, out-of-scope and outside-launch-area records go out on the facts events with `sideConfirmed: false` or `inScope: false`, so matching, listing and Calls skip them.
+- Inbox: `outside = outside_launch_area OR NOT in_scope`; `scope=other` lists those rows with Region (city) and Business; bulk action `moveToScope` sets `in_scope = true` (skip reason `already-in-scope`); a side set from the Inbox stores `side_source = 'User'`. Row flags join the Flag text.
+
+## CR-015 delta (approved 2026-12-04)
+- `SourceAd` and `Sighting` responses gain `rawText` and `textVariants` (`adapters/http/adtext.ts`): in full for staff; with Pilot mode on, or for a non-staff caller, passed through the contact redactor (phones, emails, URLs, unit numbers, IDs). §7 changes for `source_ads.raw_text, text_variants` from "reveal only" to "staff APIs; masked in Pilot mode". `sender_name` and `sender_phone` stay reveal only. No schema change.
+
+## CR-014 step 3 delta (approved 2026-12-04)
+- Migration `0008_cr014_step3.sql` (expand only): `completeness` and `unknown_fields` on offers and demands; `buyer_type`, `financing` on demands; `aliases jsonb` on persons (PII).
+- `domain/completeness.ts` (pure): core fields, bands, ready-to-match gap. `application/emit.ts` stores the score on every offer/demand event, so every write path keeps it current; facts carry `completeness`, `readyToMatch`, `matchGap`, and offers `advertiserType`. PATCH accepts `unknownFields` (core keys only), `buyerType`, `financing`.
+- `domain/repost.ts` (pure): P4 (locality, config, area ±3%, price ±5%) and P5 (project + 90% text similarity) for properties of the same phone, ahead of the score-based dedup; split siblings are never compared. Possible duplicates → merge candidate (Review). `PRICE_GAP_THRESHOLD_PCT` 5 → 3 (P7).
+- P3: `rememberNames` keeps the first name and company, fills blanks and stores other names as aliases (create and re-upload paths).
+- Flag texts: `several_units`, `suppressed_duplicate`.
+
+## CR-014 step 4 delta (approved 2026-12-04)
+- Migration `0009_cr014_step4.sql`: photos `checked_by`, `checked_at`, `hidden_at`, `sort` (+ order index); offers `listable`, `with_details_allowed`, `list_block_reason`, `listability_version`.
+- Photos belong to the property: offer facts carry the property's visible photos (photoIds, cover first) and the checked ones as `selectedPhotoIds`; "has real photos" = one Checked photo. Delete hides (photo.removed.v1), restore re-announces (photo.added.v1) with an increasing version. `POST /v1/photos/check`, `POST /v1/photos/{id}/restore`, `PUT /v1/properties/{idOrCode}/photo-order`. Limit 20, 15 MB.
+- Offer facts add `confirmedByPerson` and `extractionConfidence` (L9). `offer.listability_changed.v1` is stored; Inbox Ready to list = side Supply, Private and listable; `listBlockReason` on rows and offers.
+
+## CR-014 step 5 delta (approved 2026-12-05)
+- Migration `0010_cr014_step5.sql`: `offers.source_unwilling`; `properties.facing`, `properties.building_age_years`; table `offer_price_history` (index `(tenant_id, offer_id, changed_at desc, id desc)`); `demands.buyer_type` and `financing` allow the brief values and the old values are translated in the same migration.
+- `emitPriceChanged` writes one `offer_price_history` row per price field that moved (source `edit`, `call`, `price_sheet`, `upload`); `GET /v1/offers/{idOrCode}/price-history` pages them newest first. A `call.logged.v1` with outcome `price_changed` relabels the same user's edits of the last 30 minutes as `call`.
+- `call.logged.v1` consumer: `price_changed` lifts the record like `confirmed`; `wrong_number` flags the person `invalid`; `unwilling` sets `offers.source_unwilling`, flags the person `unwilling` and re-announces the offer (facts carry `sourceUnwilling`).
+- Old buyer type and financing spellings are accepted on input (`legacy` map in `fields.ts`) and never returned (S5-9).
+
+## CR-014 step 6 delta (approved 2026-12-05)
+- Migration `0011_cr014_step6.sql`: `inbox_matches` gains `code`, `score`, `match_status` (Suggested or Confirmed), `flags`, `is_bundle` and an index on score. `match.suggested`, `match.confirmed` and `match.flagged` feed them; a re-ranked suggestion never downgrades a confirmed match.
+- `GET /v1/match-list` (`adapters/http/inbox.ts`): open matches best score first, filters status, bundle, demandId, offerId and `top` (the record screen asks for 5). Names and phones follow the Inbox rules (masked in Pilot mode). `whyItFits` is built by `domain/match-text.ts` from both records' facts; `reconfirm` is the `reconfirm` flag.
+- Review: `GET /v1/inbox?review=true&sort=review` and `reviewGroup` 1 to 5 (possible duplicate of a listed record; Unsure side with a phone and a price; other possible duplicate; other Unsure side; contact detail found in text) computed in the Inbox SQL from `merge_candidates`, the side and `review_reason_code = contact_in_text`. `offer.privacy_blocked.v1` (listings) sets that code unless the offer already has another reason.
+- `POST /v1/inbox/bulk` gains `markNotReal` (removes like Not relevant and closes the record's open duplicate suggestions) and `applySuggestion` (merges a duplicate pair rated 0.9 or more, the listed or older record surviving, through the existing merge with its undo; an Unsure side is confirmed as it stands; anything else is skipped with `no-suggestion` or `not-high-confidence`). Both take up to 100 items (400 above); merges run 5 per transaction with a 10 s budget.
+- Offer and demand facts add `sourceName` (the newspaper or channel of the ad).

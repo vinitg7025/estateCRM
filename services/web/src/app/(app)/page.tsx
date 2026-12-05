@@ -1,9 +1,6 @@
-import { HomeView } from '@/ui/home/HomeView';
+import { InboxPage } from '@/ui/inbox/InboxPage';
 
-export default function HomePage() {
-  return (
-    <div className="scroll">
-      <HomeView />
-    </div>
-  );
+export default async function HomePage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const sp = await searchParams;
+  return <InboxPage tile={sp['tile'] ?? null} />;
 }

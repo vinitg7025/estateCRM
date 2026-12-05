@@ -181,6 +181,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/dashboards/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dashboards page of CR-014 step 6 (brief §12): Stock, Listings, Pipeline and Data health on one page, with a period switch
+         * @description Every number respects the period except Stock (the current total). Each tile carries its value for the previous period and the change; each block says when its newest event was applied (dataAsOf) and stale=true when that is older than 60 minutes (brief 12.3). Tiles open filtered lists through `drillDown` or `link`.
+         */
+        get: operations["getOverviewDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/exports": {
         parameters: {
             query?: never;
@@ -651,6 +671,17 @@ export interface components {
                 drillDown?: components["schemas"]["QueryPlan"];
             }[];
             drillDown?: components["schemas"]["QueryPlan"];
+            /** @description The same figure for the previous period (CR-014 step 6) */
+            previousValue?: number | null;
+            /** @description value minus previousValue, e.g. +312 vs last week */
+            changeVsPrevious?: number | null;
+            /** @description Short words under the number, e.g. "Step 11" where a figure waits for a later screen */
+            note?: string;
+            /**
+             * @description The screen a tile opens when it has no query plan
+             * @enum {string}
+             */
+            link?: "inbox" | "calls" | "listings" | "matches" | "rejected-rows" | "other-opportunities";
         };
         /** @description Classification grid (segment × deal_type, Sale split by market), labels generated */
         GridTile: {
@@ -688,6 +719,41 @@ export interface components {
                 sectionId: string;
                 title: string;
                 tiles: (components["schemas"]["Tile"] | components["schemas"]["GridTile"])[];
+            }[];
+        };
+        Overview: {
+            /** @enum {string} */
+            period: "today" | "this_week" | "this_month";
+            /** Format: date-time */
+            generatedAt: string;
+            blocks: {
+                /** @enum {string} */
+                blockId: "stock" | "listings" | "pipeline" | "data_health";
+                title: string;
+                /** Format: date-time */
+                dataAsOf: string;
+                /** @description dataAsOf is more than 60 minutes old */
+                stale: boolean;
+                sections: {
+                    sectionId: string;
+                    title: string;
+                    tiles: (components["schemas"]["Tile"] | components["schemas"]["GridTile"])[];
+                }[];
+            }[];
+            /** @description Records, Called, Matched, Proposal, Site visit, In process, Closed, left to right */
+            funnel: {
+                /** @enum {string} */
+                stage: "records" | "called" | "matched" | "proposal" | "site_visit" | "in_process" | "closed";
+                label: string;
+                count: number;
+            }[];
+            /** @description One row per newspaper or channel (brief 12, Source quality) */
+            sourceQuality: {
+                source: string;
+                rowsUploaded: number;
+                readyToList: number;
+                withEnquiry: number;
+                reachedCall: number;
             }[];
         };
         CreateExportRequest: {
@@ -1301,6 +1367,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    getOverviewDashboard: {
+        parameters: {
+            query?: {
+                period?: "today" | "this_week" | "this_month";
+            };
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Overview */
+            200: {
+                headers: {
+                    /** @description private, max-age=30 */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
                 };
             };
             400: components["responses"]["BadRequest"];

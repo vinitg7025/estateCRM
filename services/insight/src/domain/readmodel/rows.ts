@@ -37,6 +37,11 @@ export interface OfferRow {
   furnishing: string | null;
   unit_count: number | null;
   source_type: string | null;
+  /** CR-014 step 6: newspaper or channel of the ad (Source quality). */
+  source_name: string | null;
+  completeness: number | null;
+  /** listings' answer to rules L1 to L9 (Ready to list). */
+  listable: boolean | null;
   owner_user_id: string | null;
   sourced_for_demand_id: string | null;
   contact_person_ids: string[];
@@ -89,6 +94,8 @@ export interface DemandRow {
   outside_launch_area: boolean;
   record_stage: string | null;
   source_type: string | null;
+  source_name: string | null;
+  completeness: number | null;
   owner_user_id: string | null;
   contact_person_ids: string[];
   commercial_status: string | null;

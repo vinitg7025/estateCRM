@@ -16,6 +16,7 @@ import { demandLabel, offerLabel } from '../src/domain/labels.js';
 import { demandOutside, launchAreaVerdict } from '../src/domain/launch-area.js';
 import { assertMergeAllowed, fillBlanks, planUndo, sameValue } from '../src/domain/merge.js';
 import { MicromarketIndex } from '../src/domain/micromarket-index.js';
+import { inrWords, whyItFits } from '../src/domain/match-text.js';
 import { maskPhone, normaliseEmail, normalisePhone } from '../src/domain/phone.js';
 import { buildingTokens, imageSize, sniffImage, unitTokens } from '../src/domain/privacy.js';
 import { floorBand, parseFloor, possessionDateStart, priceGapPct } from '../src/domain/property.js';
@@ -358,5 +359,30 @@ describe('parseFloor (CR-012 upload floor text)', () => {
     expect(parseFloor(null)).toEqual({ floorNo: null, totalFloors: null });
     expect(parseFloor('higher floor')).toEqual({ floorNo: null, totalFloors: null });
     expect(parseFloor('15 of 10')).toEqual({ floorNo: 15, totalFloors: null });
+  });
+});
+
+describe('whyItFits (CR-014 step 6, brief 10.3)', () => {
+  const side = (over: Record<string, unknown> = {}) => ({
+    localities: ['Khar West'], bhk_min: 3, bhk_max: 3, property_types: ['Apartment'], price_min: null, price_max: null, price_kind: 'sale' as const, area_sqft_min: null, area_sqft_max: null, ...over,
+  });
+  it('same locality, config, price within the budget', () => {
+    expect(whyItFits(side({ price_kind: 'budget', price_max: 80_000_000 }), [side({ price_min: 74_000_000 })])).toBe('Same locality, 3BHK, price 7.4 Cr is within the 8 Cr budget');
+  });
+  it('says so when the price is above the budget, and when the locality differs', () => {
+    const text = whyItFits(side({ price_kind: 'budget', price_max: 50_000_000 }), [side({ localities: ['Santacruz West'], price_min: 74_000_000 })]);
+    expect(text).toBe('Nearby: Santacruz West, 3BHK, price 7.4 Cr is above the 5 Cr budget');
+  });
+  it('rent carries /month; a bundle names its units and combined area', () => {
+    expect(whyItFits(side({ price_kind: 'budget_rent', price_max: 300_000 }), [side({ price_kind: 'rent', price_min: 250_000 })])).toContain('2.5 L/month is within the 3 L/month budget');
+    const bundle = whyItFits(side({ price_kind: 'budget', price_max: 80_000_000, area_sqft_min: 6000 }), [side({ price_min: 30_000_000, area_sqft_min: 3200 }), side({ price_min: 40_000_000, area_sqft_min: 3000 })]);
+    expect(bundle).toContain('2 units together');
+    expect(bundle).toContain('7 Cr is within the 8 Cr budget');
+    expect(bundle).toContain('6,200 sq ft combined');
+  });
+  it('inrWords', () => {
+    expect(inrWords(68_500_000)).toBe('6.85 Cr');
+    expect(inrWords(850_000)).toBe('8.5 L');
+    expect(inrWords(95_000)).toBe('95,000');
   });
 });

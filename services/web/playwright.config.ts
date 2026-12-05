@@ -36,7 +36,19 @@ export default defineConfig({
       url: `${BASE_URL}/health/live`,
       reuseExistingServer: true,
       timeout: 120_000,
-      env: { WEB_LOCAL_EMAIL_SIGNIN: 'true' },
+      // Contract mocks, whatever a developer's .env.local points the gateway at (already-set variables win).
+      env: {
+        WEB_LOCAL_EMAIL_SIGNIN: 'true',
+        // Mutating requests are Origin-checked (CSRF): the app's origin is the test server's.
+        WEB_APP_ORIGIN: BASE_URL,
+        APP_ORIGIN: BASE_URL,
+        SVC_INTAKE_URL: 'http://127.0.0.1:4011',
+        SVC_RECORDS_URL: 'http://127.0.0.1:4012',
+        SVC_JOURNEYS_URL: 'http://127.0.0.1:4013',
+        SVC_CRM_ENGINE_URL: 'http://127.0.0.1:4014',
+        SVC_LISTINGS_URL: 'http://127.0.0.1:4015',
+        SVC_INSIGHT_URL: 'http://127.0.0.1:4016',
+      },
     },
   ],
 });

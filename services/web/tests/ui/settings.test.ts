@@ -49,9 +49,10 @@ const user = (p: Partial<User> = {}): User => ({
 });
 
 describe('tab visibility per role (PRD §2.3)', () => {
-  it('Admin sees all ten tabs and edits all but vocabulary and audit', () => {
+  it('Admin sees all twelve tabs (General and Export log added by CR-014) and edits all but vocabulary and logs', () => {
     const tabs = visibleTabs('Admin').map((t) => t.slug);
     expect(tabs).toEqual([
+      'general',
       'users',
       'capacities',
       'life-curve',
@@ -62,6 +63,7 @@ describe('tab visibility per role (PRD §2.3)', () => {
       'publication',
       'api-keys',
       'audit',
+      'export-log',
     ]);
     expect(canEdit('users', 'Admin')).toBe(true);
     expect(canEdit('vocabulary', 'Admin')).toBe(false);
@@ -92,9 +94,9 @@ describe('tab visibility per role (PRD §2.3)', () => {
 
   it('?tab= deep link falls back to the first visible tab when unknown or not allowed', () => {
     expect(resolveTab('audit', 'Admin')).toBe('audit');
-    expect(resolveTab('audit', 'Manager')).toBe('users');
-    expect(resolveTab('nonsense', 'Admin')).toBe('users');
-    expect(resolveTab(undefined, 'Manager')).toBe('users');
+    expect(resolveTab('audit', 'Manager')).toBe('general');
+    expect(resolveTab('nonsense', 'Admin')).toBe('general');
+    expect(resolveTab(undefined, 'Manager')).toBe('general');
   });
 });
 

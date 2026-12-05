@@ -20,6 +20,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notes on a supply or demand record, newest first (staff notes and notes imported from uploads; CR-015) */
+        get: operations["listNotes"];
+        put?: never;
+        /**
+         * Add a note to a supply or demand record (CR-015 C15-4)
+         * @description Notes are added, never overwritten. 404 not-found when the record is unknown to journeys. The text is personal data: never logged, never put in an event.
+         */
+        post: operations["addNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notes/{noteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete your own note within 24 hours (CR-015 C15-4) */
+        delete: operations["deleteNote"];
+        options?: never;
+        head?: never;
+        /**
+         * Change the text of your own note within 24 hours (CR-015 C15-4)
+         * @description 403 not-own-note (someone else's note, or an imported note); 409 note-locked (more than 24 hours old).
+         */
+        patch: operations["editNote"];
+        trace?: never;
+    };
+    "/v1/calls-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calls list (CR-014 step 1, PRD §5.6.3) - ranked calls for today, no capacity
+         * @description Today's calls for the supply and demand teams in one ranked list. Ranks (brief §8.1): 1 listed record with an enquiry and no
+         *     call since; 2 new match; 3 demand with a follow-up due or past; 4 owner supply with completeness under 8; 5 supply with
+         *     completeness under 8; 6 Ageing or Stale on the life curve; 7 everything else with a contact; 8 added by hand. Ranks 1-3 are the
+         *     Must call queue, 4-8 Should call. Records with no phone, WhatsApp or email (hasContact=false in the record facts) never appear.
+         *     Until the completeness score exists (step 3), ranks 4 and 5 hold owner supply and other supply that is not yet Verified.
+         */
+        get: operations["getCallsList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/calls-list/additions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add records to today's calls list by hand (Inbox bulk action Add to calls; rank 8) */
+        post: operations["addToCallsList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/queues/me/sections/{section}": {
         parameters: {
             query?: never;
@@ -141,7 +226,7 @@ export interface paths {
         put?: never;
         /**
          * Log a call or meeting outcome (C-08); drives life curve, attempts, retire
-         * @description One transaction: insert call, update queue item (done / attempts), and by outcome: confirmed → life curve day 0 (+ Upcoming→Available if availableNow, Dormant demand → reactivated, New demand → Contacted); no_answer → attempt+1, reschedule next working day, 3rd consecutive → personUnreachable=true and item closed (offer) or moved to to_contact/unreachable (demand); already_gone / unwilling (offer only) → Inactive + offer.retired.v1. confirmed on an Inactive offer reactivates it (R-12; derived status, usually Available). Every call emits call.logged.v1 (records sets the unreachable flag from personUnreachable).
+         * @description One transaction: insert call, update queue item (done / attempts), and by outcome: confirmed → life curve day 0 (+ Upcoming→Available if availableNow, Dormant demand → reactivated, New demand → Contacted); no_answer → attempt+1, reschedule next working day, 3rd consecutive → personUnreachable=true and item closed (offer) or moved to to_contact/unreachable (demand); already_gone / unwilling (offer only) → Inactive + offer.retired.v1. confirmed on an Inactive offer reactivates it (R-12; derived status, usually Available). Every call emits call.logged.v1 (records sets the unreachable flag from personUnreachable). CR-014 step 5: price_changed acts as confirmed (the new price is sent by web to records, which keeps the price history); wrong_number is not an attempt and leaves the attempt counts unchanged (records flags the number); unwilling (offer) no longer retires: the offer keeps its status, records marks the source unwilling (never listed, still matched) and the record leaves Calls. Every outcome except already_gone and unwilling schedules the record for nextCallDate (default: confirmed / price_changed +14 days, no_answer and wrong_number next working day) with reason call_back. An unreachable demand leaves Calls (S5-7) until an enquiry, a new match or a manual add.
          */
         post: operations["logCall"];
         delete?: never;
@@ -903,6 +988,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Note: {
+            /** Format: uuid */
+            id: string;
+            subjectType: string;
+            /** Format: uuid */
+            subjectId: string;
+            /** @enum {string} */
+            source: "staff" | "upload";
+            /** @description "note" for staff notes; "imported from upload <code>" for imported ones */
+            label: string;
+            /** @description The note (personal data possible; null after retention purge) */
+            text: string | null;
+            /** Format: uuid */
+            authorUserId: string | null;
+            authorName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            editedAt: string | null;
+            /** @description The caller wrote it less than 24 hours ago */
+            editable: boolean;
+        };
+        NotePage: {
+            items: components["schemas"]["Note"][];
+            nextCursor: string | null;
+        };
         Accepted: {
             /** Format: uuid */
             jobId: string;
@@ -1033,6 +1144,40 @@ export interface components {
             unreachable?: boolean;
             version: number;
         };
+        CallsListItem: {
+            /**
+             * Format: uuid
+             * @description Queue item id, or the subject id for rank 8 additions
+             */
+            id: string;
+            /** @enum {string} */
+            subjectType: "offer" | "demand";
+            /** Format: uuid */
+            subjectId: string;
+            subjectCode: string;
+            callRank: number;
+            /** @enum {string} */
+            queue: "must_call" | "should_call";
+            /** @description One plain sentence, e.g. "Enquiry from website, 6 hours ago.", "Matched to 2 demands.", "Owner, not yet called.", "Price missing.", "Call back as agreed." (CR-014 step 5) */
+            reasonText: string;
+            /** Format: date-time */
+            reasonAt?: string | null;
+            /** Format: uuid */
+            assignedUserId?: string | null;
+            lifeStage?: components["schemas"]["LifeStage"] | null;
+            dayCount?: number | null;
+            attempts: number;
+            /** Format: date */
+            nextCallDate?: string | null;
+        };
+        CallsListPage: {
+            items: components["schemas"]["CallsListItem"][];
+            nextCursor: string | null;
+            callsDoneToday: number;
+            callsLeft: number;
+            /** Format: date-time */
+            generatedAt?: string;
+        };
         QueueSectionSummary: {
             /** @enum {string} */
             section: "must_call" | "should_call" | "sourcing_requests" | "watchlist_tasks" | "to_contact" | "to_qualify" | "reconfirm_due" | "needs_sourcing" | "in_sourcing" | "sourcing_requests_open" | "open_matches" | "proposals_out" | "site_visits_this_week" | "deals_follow_up" | "dormant_revisits";
@@ -1151,7 +1296,7 @@ export interface components {
              */
             channel: "call" | "meeting";
             /** @enum {string} */
-            outcome: "confirmed" | "no_answer" | "already_gone" | "unwilling";
+            outcome: "confirmed" | "no_answer" | "already_gone" | "unwilling" | "price_changed" | "wrong_number";
             /** @description Upcoming offer confirmed as available now → Available */
             availableNow?: boolean | null;
             knownPriceInr?: components["schemas"]["Money"] | null;
@@ -1176,7 +1321,7 @@ export interface components {
             /** @enum {string} */
             channel?: "call" | "meeting";
             /** @enum {string} */
-            outcome: "confirmed" | "no_answer" | "already_gone" | "unwilling";
+            outcome: "confirmed" | "no_answer" | "already_gone" | "unwilling" | "price_changed" | "wrong_number";
             attemptNo: number;
             knownPriceInr?: components["schemas"]["Money"] | null;
             /** Format: date */
@@ -1950,6 +2095,226 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueueSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    listNotes: {
+        parameters: {
+            query: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+                subjectType: "offer" | "demand";
+                subjectId: string;
+            };
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of notes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    addNote: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+                /** @description UUID; 24 h replay window per user+route. Same key with a different body → 409 idempotency-key-reused. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    subjectType: "offer" | "demand";
+                    /** Format: uuid */
+                    subjectId: string;
+                    text: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Note added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    deleteNote: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path: {
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    editNote: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path: {
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": {
+                    text: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Note changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    getCallsList: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+                /** @description everyone, or a user id (that user's assigned records) */
+                queueOf?: string;
+            };
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ranked calls with today's counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallsListPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    addToCallsList: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+                /** @description UUID; 24 h replay window per user+route. Same key with a different body → 409 idempotency-key-reused. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    items: {
+                        /** @enum {string} */
+                        subjectType: "offer" | "demand";
+                        /** Format: uuid */
+                        subjectId: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Added and skipped rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        added: number;
+                        alreadyListed: number;
+                        skipped: {
+                            /** Format: uuid */
+                            subjectId: string;
+                            /** @enum {string} */
+                            reason: "unknown-record" | "no-contact" | "closed";
+                        }[];
+                    };
                 };
             };
             400: components["responses"]["BadRequest"];

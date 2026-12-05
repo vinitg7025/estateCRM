@@ -36,6 +36,16 @@ const flat = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('properties and offers', () => {
+  it('a typed variant of a known place shows the clean name; unknown text is kept (CR-014 step 2, T25)', async () => {
+    const t = await readyTenant(h);
+    const sup = await h.staff(t, 'Supply agent');
+    const r = await h.call('POST', '/v1/properties', sup, flat({ locality: 'Bandra (W)', buildingName: 'Variant Test CHS', unitNo: '1201' }));
+    expect(r.status).toBe(201);
+    expect((r.body['property'] as Record<string, unknown>)['locality']).toBe('Bandra West');
+    const u = await h.call('POST', '/v1/properties', sup, flat({ locality: 'Nowhere Nagar', buildingName: 'Unknown Place CHS', unitNo: '1301' }));
+    expect((u.body['property'] as Record<string, unknown>)['locality']).toBe('Nowhere Nagar');
+  });
+
   it('creates a property with one offer per deal type, masked parties and offer.created.v1 events', async () => {
     const t = await readyTenant(h);
     const sup = await h.staff(t, 'Supply agent');

@@ -31,6 +31,7 @@ export function composeApp(config: Config, db: Kysely<RecordsDb>, overrides: Par
     photoStore: createPhotoStore(config),
     images: createImageFetcher(),
     tenantIds: config.tenantIds,
+    pilotModeDefault: config.environment === 'pilot',
     knownTenants: () => knownTenants(db),
     ...overrides,
   });

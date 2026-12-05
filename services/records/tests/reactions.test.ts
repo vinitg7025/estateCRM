@@ -54,6 +54,33 @@ describe('journeys reactions', () => {
     expect((await h.call('GET', `/v1/offers/${offer.id}`, sup)).body['recordStage']).toBe('Contacted');
   });
 
+  // CR-014 step 5 (S5-4 to S5-6): the new call outcomes
+  it('call.logged price_changed: the saved price is kept in the history as a call change; wrong_number flags the number', async () => {
+    const { t, sup, offer, personId } = await setup();
+    const before = (await h.call('GET', `/v1/offers/${offer.id}`, sup)).body as { version: number };
+    const patched = await h.call('PATCH', `/v1/offers/${offer.id}`, { ...sup, 'if-match': String(before.version) }, { rentMonthlyInrMin: 65_000 });
+    expect(patched.status).toBe(200);
+    const history = await h.call('GET', `/v1/offers/${offer.id}/price-history`, sup);
+    expect(history.status).toBe(200);
+    expect(history.body.items).toEqual([expect.objectContaining({ field: 'rentMonthlyInrMin', previousInr: 60_000, currentInr: 65_000, source: 'edit' })]);
+    await h.deliver({ eventType: 'call.logged.v1', tenantId: t, data: { callId: randomUUID(), subjectType: 'offer', subjectId: offer.id, personId, outcome: 'price_changed', calledBy: (history.body.items as { changedBy: string }[])[0]!.changedBy } });
+    expect(((await h.call('GET', `/v1/offers/${offer.id}/price-history`, sup)).body.items as { source: string }[])[0]?.source).toBe('call');
+    expect((await h.call('GET', `/v1/offers/${offer.id}`, sup)).body['recordStage']).toBe('Contacted');
+    await h.deliver({ eventType: 'call.logged.v1', tenantId: t, data: { callId: randomUUID(), subjectType: 'offer', subjectId: offer.id, personId, outcome: 'wrong_number' } });
+    expect((await h.call('GET', `/v1/people/${personId}`, sup)).body['flags']).toContain('invalid');
+  });
+
+  it('call.logged unwilling: the offer is marked sourceUnwilling (announced in its facts) and the person flagged', async () => {
+    const { t, sup, offer, personId } = await setup();
+    await h.deliver({ eventType: 'call.logged.v1', tenantId: t, data: { callId: randomUUID(), subjectType: 'offer', subjectId: offer.id, personId, outcome: 'unwilling' } });
+    const o = (await h.call('GET', `/v1/offers/${offer.id}`, sup)).body;
+    expect(o['sourceUnwilling']).toBe(true);
+    expect(o['status'] ?? 'active').not.toBe('Inactive');
+    expect((await h.call('GET', `/v1/people/${personId}`, sup)).body['flags']).toContain('unwilling');
+    const updated = (await h.events(t, 'offer.updated.v1')).at(-1)?.data as { facts?: { sourceUnwilling?: boolean } } | undefined;
+    expect(updated?.facts?.sourceUnwilling ?? (updated as { sourceUnwilling?: boolean } | undefined)?.sourceUnwilling).toBe(true);
+  });
+
   it('demand.exited / reactivated apply by version; Lost with a competing price records market data; flagPerson', async () => {
     const { t, demand } = await setup();
     const mgr = await h.staff(t, 'Manager');

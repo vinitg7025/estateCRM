@@ -5,6 +5,8 @@ export interface MicromarketNode {
   id: string;
   parent_id: string | null;
   level: string;
+  /** Display name ("Khar West"); optional for callers that build nodes by hand. */
+  name?: string;
   name_norm: string;
   aliases_norm: readonly string[];
   city_norm: string;

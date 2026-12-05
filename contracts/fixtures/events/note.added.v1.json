@@ -1,0 +1,18 @@
+{
+  "eventId": "d653533c-2cc5-441c-8e86-2103d889355f",
+  "eventType": "note.added.v1",
+  "schemaVersion": 1,
+  "occurredAt": "2026-01-01T00:00:00.000Z",
+  "correlationId": "fixture-note.added.v1",
+  "producer": "journeys",
+  "tenantId": "00000000-0000-4000-8000-000000000001",
+  "aggregateType": "note",
+  "aggregateId": "c435896e-d8c5-4234-8711-051f892dd01e",
+  "aggregateVersion": 1,
+  "data": {
+    "noteId": "8c94555e-8664-48b7-a76e-459966094f27",
+    "subjectType": "offer",
+    "subjectId": "f796da7e-c219-4c3b-bcd1-0f5824395fd1",
+    "authorUserId": "6280c186-dc71-4e29-ac7f-ffff269fa610"
+  }
+}

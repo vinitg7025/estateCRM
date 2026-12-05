@@ -55,7 +55,16 @@ function offerFactsFrom(d: OfferEventData, prev: OfferFacts | undefined, version
     locality: d.locality ?? null,
     micromarket: d.micromarket ?? null,
     city: d.city ?? null,
+    // CR-014 step 4: side and scope are their own listing rules (L1, L2) with their own reasons
     outsideLaunchArea: d.outsideLaunchArea ?? false,
+    sideConfirmed: d.sideConfirmed !== false,
+    inScope: d.inScope !== false,
+    hasContact: d.hasContact ?? null,
+    extractionConfidence: d.extractionConfidence ?? null,
+    confirmedByPerson: d.confirmedByPerson ?? false,
+    sourceUnwilling: d.sourceUnwilling ?? false,
+    tags: d.tags ?? [],
+    advertiserType: d.advertiserType ?? null,
     tenancyStatus: d.tenancyStatus ?? null,
     saleMode: d.saleMode ?? null,
     possessionStatus: d.possessionStatus ?? null,
@@ -377,7 +386,8 @@ export const handlers: HandlerTable = {
       sourceStoragePath: d.storagePath,
       hasTextDetected: d.hasTextDetected ?? null,
     });
-    if (inserted)
+    // CR-014 step 4: a photo restored by Undo arrives again: reopen and process it once more
+    if (inserted || (await store.reopenPhoto(d.photoId)))
       await store.enqueue({ kind: 'photo-process', tenantId: store.tenantId, photoId: d.photoId });
     void s;
   },

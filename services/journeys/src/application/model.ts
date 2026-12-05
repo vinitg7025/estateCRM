@@ -44,6 +44,13 @@ export interface OfferViewRow extends Common {
   publication_level: string;
   price_sheet_date: IsoDate | null;
   contact_person_ids: string[];
+  has_contact: boolean | null;
+  /** CR-014 step 3: completeness score from records (0 to 10). */
+  completeness: number | null;
+  advertiser_type: string | null;
+  /** CR-014 step 5: call outcome Not interested; the record leaves Calls for good. */
+  source_unwilling: boolean;
+  side_confirmed: boolean;
   captured_on: IsoDate;
   last_seen_on: IsoDate;
   voided: boolean;
@@ -75,6 +82,10 @@ export interface DemandViewRow extends Common {
   owner_user_id: string | null;
   touch_count: number;
   contact_person_ids: string[];
+  has_contact: boolean | null;
+  /** CR-014 step 3: completeness score from records (0 to 10). */
+  completeness: number | null;
+  side_confirmed: boolean;
   voided: boolean;
   captured_on: IsoDate;
   last_seen_on: IsoDate;
@@ -213,7 +224,7 @@ export interface CallRow extends Common {
   person_id: string | null;
   queue_item_id: string | null;
   channel: 'call' | 'meeting';
-  outcome: 'confirmed' | 'no_answer' | 'already_gone' | 'unwilling';
+  outcome: 'confirmed' | 'no_answer' | 'already_gone' | 'unwilling' | 'price_changed' | 'wrong_number';
   attempt_no: number;
   known_price_inr: number | null;
   next_call_date: IsoDate | null;
@@ -377,13 +388,17 @@ export interface NotificationRow extends Common {
 export interface SubjectNoteRow extends Common {
   subject_type: 'offer' | 'demand' | 'person' | 'property';
   subject_id: string;
-  source: 'upload';
-  upload_id: string;
+  source: 'upload' | 'staff';
+  upload_id: string | null;
   upload_code: string | null;
-  row_no: number;
+  row_no: number | null;
   label: string;
   note: string | null;
+  /** When the note was written (imported notes: when imported). */
   imported_at: Date;
+  /** CR-015: staff notes only. */
+  author_user_id: string | null;
+  edited_at: Date | null;
 }
 
 export interface WatchlistTaskRow extends Common, Versioned {
@@ -411,6 +426,27 @@ export interface MergeLogRow extends Common {
   row_id: string;
   before: Record<string, unknown>;
   undone_at: Date | null;
+}
+
+/** CR-014 step 1: one row of the Calls list as the read adapter returns it. */
+export interface CallsListRow {
+  subject_type: 'offer' | 'demand';
+  subject_id: string;
+  subject_code: string;
+  item_id: string;
+  call_rank: number;
+  reason: string;
+  reason_ref: string | null;
+  reason_at: Date | null;
+  assignee_user_id: string | null;
+  attempts: number;
+  next_call_date: IsoDate | null;
+  life_stage: string | null;
+  day_count: number | null;
+  /** CR-014 step 5: facts the reason sentence names. */
+  price_missing: boolean;
+  is_owner: boolean;
+  open_matches: number;
 }
 
 /** Tenant-scoped entity tables addressable by id through the generic row port. */
@@ -455,9 +491,9 @@ export type NewRow<T extends TableName> = Omit<Tables[T], Defaulted | DefaultedO
 
 /** Per-table columns with database defaults (optional on insert). */
 type DefaultedOf<T extends TableName> = T extends 'offer_view'
-  ? 'property_types' | 'outside_launch_area' | 'record_stage' | 'has_real_photos' | 'publication_level' | 'contact_person_ids' | 'voided' | 'publication_version' | 'facts_version' | 'stage_version' | 'merged_into'
+  ? 'property_types' | 'outside_launch_area' | 'record_stage' | 'has_real_photos' | 'publication_level' | 'contact_person_ids' | 'has_contact' | 'side_confirmed' | 'voided' | 'publication_version' | 'facts_version' | 'stage_version' | 'merged_into'
   : T extends 'demand_view'
-    ? 'property_types' | 'micromarkets' | 'localities' | 'outside_launch_area' | 'record_stage' | 'touch_count' | 'contact_person_ids' | 'voided' | 'facts_version' | 'merged_into'
+    ? 'property_types' | 'micromarkets' | 'localities' | 'outside_launch_area' | 'record_stage' | 'touch_count' | 'contact_person_ids' | 'has_contact' | 'side_confirmed' | 'voided' | 'facts_version' | 'merged_into'
     : T extends 'match_view'
       ? 'is_bundle' | 'flags' | 'closed_reason'
       : T extends 'person_state'
@@ -507,5 +543,5 @@ type DefaultedOf<T extends TableName> = T extends 'offer_view'
                                                   : T extends 'proposal_link_opens'
                                                     ? 'ip_hash' | 'ua_family'
                                                     : T extends 'subject_notes'
-                                                      ? 'source' | 'upload_code' | 'note'
+                                                      ? 'source' | 'upload_code' | 'note' | 'author_user_id' | 'edited_at'
                                                       : never;

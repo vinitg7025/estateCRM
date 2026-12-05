@@ -3,7 +3,7 @@
 export const SERVICE = 'journeys';
 export const SCHEMA = 'journeys';
 /** Newest file in migrations/ (a test keeps them in step). /health/ready reports "behind" until it is applied. */
-export const EXPECTED_MIGRATION = '0006';
+export const EXPECTED_MIGRATION = '0011';
 
 export interface Config {
   port: number;

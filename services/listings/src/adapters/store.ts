@@ -94,6 +94,14 @@ function offerOf(r: Selectable<OfferInputTable>): OfferFacts {
     mergedIntoId: r.merged_into_id,
     recordsVersion: r.records_version,
     journeysVersion: r.journeys_version,
+    sideConfirmed: r.side_confirmed,
+    inScope: r.in_scope,
+    hasContact: r.has_contact,
+    extractionConfidence: n(r.extraction_confidence),
+    confirmedByPerson: r.confirmed_by_person,
+    sourceUnwilling: r.source_unwilling,
+    tags: r.tags,
+    advertiserType: r.advertiser_type,
   };
 }
 
@@ -142,6 +150,14 @@ function offerRow(o: OfferFacts) {
     merged_into_id: o.mergedIntoId,
     records_version: o.recordsVersion,
     journeys_version: o.journeysVersion,
+    side_confirmed: o.sideConfirmed,
+    in_scope: o.inScope,
+    has_contact: o.hasContact,
+    extraction_confidence: o.extractionConfidence,
+    confirmed_by_person: o.confirmedByPerson,
+    source_unwilling: o.sourceUnwilling,
+    tags: o.tags,
+    advertiser_type: o.advertiserType,
   };
 }
 
@@ -210,11 +226,18 @@ function publicationOf(r: Selectable<PublicationTable>): Publication {
     publishedAt: r.published_at,
     version: r.version,
     updatedAt: r.updated_at,
+    showPrice: r.show_price,
+    showPhotos: r.show_photos,
+    views: r.views,
+    listableSent: r.listable_sent,
   };
 }
 
 function publicationRow(p: Publication) {
   return {
+    show_price: p.showPrice,
+    show_photos: p.showPhotos,
+    listable_sent: p.listableSent,
     level: p.level,
     ceiling: p.ceiling,
     ceiling_reasons: p.ceilingReasons,
@@ -465,6 +488,10 @@ export function createStore(trx: Transaction<ListingsDb>, tenantId: string, corr
               ? 'project_input'
               : 'demand_input';
         const c = await t.selectFrom(table).select('code').where('id', '=', pub.subjectId).executeTakeFirst();
+        const stage =
+          pub.subjectType === 'offer'
+            ? await t.selectFrom('offer_input').select('record_stage').where('id', '=', pub.subjectId).executeTakeFirst()
+            : undefined;
         const item = await t
           .selectFrom('public_item')
           .select('payload')
@@ -474,6 +501,7 @@ export function createStore(trx: Transaction<ListingsDb>, tenantId: string, corr
           publication: pub,
           code: c?.code ?? '',
           label: typeof item?.payload['label'] === 'string' ? (item.payload['label'] as string) : null,
+          verified: stage ? stage.record_stage === 'Verified' || stage.record_stage === 'Qualified' : false,
         });
       }
       return out;
@@ -694,6 +722,15 @@ export function createStore(trx: Transaction<ListingsDb>, tenantId: string, corr
         .set({ status: 'removed', updated_at: now() })
         .where('id', '=', id)
         .execute();
+    },
+    async reopenPhoto(id) {
+      const r = await t
+        .updateTable('photo')
+        .set({ status: 'pending', updated_at: now() })
+        .where('id', '=', id)
+        .where('status', '=', 'removed')
+        .executeTakeFirst();
+      return Number(r.numUpdatedRows ?? 0) > 0;
     },
     async markPhotoReady(id, privatePath, width, height) {
       await t
@@ -990,6 +1027,37 @@ export function createStore(trx: Transaction<ListingsDb>, tenantId: string, corr
           reason: c.reason,
           ...(c.publication.publicId ? { publicId: c.publication.publicId } : {}),
         },
+      });
+    },
+    async emitListability(l) {
+      await writeEvent(trx, {
+        eventType: 'offer.listability_changed.v1',
+        tenantId,
+        aggregateType: 'listability',
+        aggregateId: l.offerId,
+        // strictly increasing per offer: the publication version after this save (one publication per offer)
+        aggregateVersion: l.publication.version + 1,
+        correlationId,
+        producer: SERVICE,
+        data: {
+          offerId: l.offerId,
+          listable: l.listable,
+          withDetailsAllowed: l.withDetailsAllowed,
+          reasonCode: l.reasonCode,
+          reason: l.reason,
+        },
+      });
+    },
+    async emitPrivacyBlocked(b) {
+      await writeEvent(trx, {
+        eventType: 'offer.privacy_blocked.v1',
+        tenantId,
+        aggregateType: 'privacy_block',
+        aggregateId: b.offerId,
+        aggregateVersion: b.publication.version + 1,
+        correlationId,
+        producer: SERVICE,
+        data: { offerId: b.offerId, found: b.found },
       });
     },
     async emitAudit(a) {

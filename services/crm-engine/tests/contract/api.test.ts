@@ -179,6 +179,17 @@ describe('matches', () => {
       (await call('GET', `/v1/matches/${randomUUID()}/explanation`, { headers: await h.staff() })).status,
     ).toBe(404);
   });
+
+  it('CR-014 step 5 (S5-4): unwilling supply stays matched and the explanation says so', async () => {
+    const m = await single();
+    const before = await call('GET', `/v1/matches/${m?.id}/explanation`, { headers: await h.staff() });
+    expect(before.body['notes']).toEqual([]);
+    await deliver(h, envelopeFor(h, 'offer.updated.v1', offer, 2, officeFacts(offer, { code: offerCode, sourceUnwilling: true })));
+    await settle(h);
+    const after = await call('GET', `/v1/matches/${m?.id}/explanation`, { headers: await h.staff() });
+    expect(after.body['notes']).toEqual([expect.stringContaining('Owner not willing')]);
+    expect((await single())?.id).toBe(m?.id);
+  });
 });
 
 describe('confirm and reject', () => {
@@ -459,7 +470,7 @@ describe('exclusions, runs, weights', () => {
     const w = await call('GET', '/v1/weights', { headers: await h.staff('Data operator') });
     expect(w.body).toMatchObject({
       version: 0,
-      factors: { micromarket: 0.25, price: 0.25, area: 0.2 },
+      factors: { micromarket: 0.4, price: 0.4, area: 0.1, bhk: 0.05, timing: 0.1, furnishing: 0 },
       tuning: { minScore: 40, topNPerDemand: 20 },
     });
     const body = { ...w.body, factors: { ...(w.body['factors'] as object), price: 0.3 } };

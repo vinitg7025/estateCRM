@@ -1,0 +1,21 @@
+{
+  "eventId": "b7259da7-664c-4db2-8dcf-1c2f15451f55",
+  "eventType": "ingested_record.reclassified.v1",
+  "schemaVersion": 1,
+  "occurredAt": "2026-01-01T00:00:00.000Z",
+  "correlationId": "fixture-ingested_record.reclassified.v1",
+  "producer": "records",
+  "tenantId": "00000000-0000-4000-8000-000000000001",
+  "aggregateType": "ingested_record",
+  "aggregateId": "363643fb-55a8-4b74-8ebe-d47f3dae07d5",
+  "aggregateVersion": 1,
+  "data": {
+    "externalSource": "yA",
+    "externalRef": "iYP",
+    "subjectType": "offer",
+    "subjectId": "6f93f988-352b-4a15-a593-aa92f3df4033",
+    "action": "side_set",
+    "side": "Demand",
+    "changedBy": "56391cac-bee5-48d4-9d6b-35848325dd07"
+  }
+}

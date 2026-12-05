@@ -72,4 +72,5 @@ export function priceGapPct(existing: number | null, other: number | null): numb
   return Math.round((Math.abs(other - existing) / existing) * 10000) / 100;
 }
 
-export const PRICE_GAP_THRESHOLD_PCT = 5;
+// CR-014 step 3 (brief §15.3 P7): a second source flags a price gap above 3% (was 5%, A-39).
+export const PRICE_GAP_THRESHOLD_PCT = 3;

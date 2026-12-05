@@ -23,14 +23,14 @@ const sample: Record<string, string> = {
 };
 
 describe('records contract', () => {
-  it('implements all 69 operations', () => {
-    expect(h.svc.contract.operations.size).toBe(69);
+  it('implements all 77 operations', () => {
+    expect(h.svc.contract.operations.size).toBe(77);
     expect(h.svc.unimplemented()).toEqual([]);
   });
 
   it('every secured operation answers 401 problem+json without credentials', async () => {
     const ops = [...h.svc.contract.operations.values()].filter((o) => o.security.length > 0);
-    expect(ops.length).toBe(67);
+    expect(ops.length).toBe(75); // CR-014 step 6: listMatchRows
     for (const op of ops) {
       const path = op.path.replace(/\{(\w+)\}/g, (_, k: string) => sample[k] ?? 'x');
       const res = await h.app.request(path, {

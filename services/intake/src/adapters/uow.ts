@@ -1,5 +1,6 @@
 // UnitOfWork on Kysely: repositories bound to a transaction, the transactional outbox (libs/outbox writeEvent) and
 // pgmq work queues written in the same transaction as the state change (CLAUDE.md §3.4).
+import { settingsRepository } from './repositories/settings.js';
 import { withTransaction } from '@11e/db';
 import type { Kysely, Transaction } from '@11e/db';
 import { queueSend, writeEvent } from '@11e/outbox';
@@ -21,6 +22,7 @@ type Db = Kysely<IntakeDb> | Transaction<IntakeDb>;
 
 export function repositories(db: Db): Repositories {
   return {
+    settings: settingsRepository(db),
     uploads: uploadRepository(db),
     chunks: chunkRepository(db),
     fingerprints: fingerprintRepository(db),

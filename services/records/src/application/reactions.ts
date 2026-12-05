@@ -1,6 +1,7 @@
 // Reactions to journeys / listings / intake events (REC-10, records LLD §5.2, §4.15, §4.16). Each handler runs in
 // the drain transaction (exactly-once effects with processed_events); stale events are dropped by version; automatic
 // changes use the system actor (R-7) and bump the retention anchor of linked people (NFR-18).
+import { recordCallSignal } from './inbox.js';
 import type { EventDataMap } from '@11e/contracts/events';
 import { liftOfferStage } from '../domain/record-stage.js';
 import { routeRow } from '../domain/routing.js';
@@ -56,7 +57,8 @@ export async function onSiteVisitCompleted(tx: Tx, data: Data<'site_visit.comple
   if (demand) await touchPeople(tx, [demand.person_id]);
 }
 
-export async function onCallLogged(tx: Tx, data: Data<'call.logged.v1'>) {
+export async function onCallLogged(tx: Tx, data: Data<'call.logged.v1'>, at: Date = tx.now) {
+  await recordCallSignal(tx, data.subjectType, data.subjectId, at);
   if (data.personId) {
     const person = await tx.store.get('persons', data.personId, { lock: true });
     if (person && person.status === 'active') {
@@ -64,7 +66,34 @@ export async function onCallLogged(tx: Tx, data: Data<'call.logged.v1'>) {
       if (data.personUnreachable) await setFlag(tx, (await tx.store.get('persons', person.id))!, 'unreachable', 'add', 'call not answered');
     }
   }
-  if (data.subjectType === 'offer' && data.outcome === 'confirmed') await liftToContacted(tx, data.subjectId);
+  if (data.subjectType === 'offer' && (data.outcome === 'confirmed' || data.outcome === 'price_changed')) await liftToContacted(tx, data.subjectId);
+  if (data.subjectType === 'offer' && data.outcome === 'price_changed') await markLastPriceChangeAsCall(tx, data.subjectId, data.calledBy ?? null);
+  if (data.outcome === 'wrong_number' && data.personId) {
+    const person = await tx.store.get('persons', data.personId, { lock: true });
+    if (person && person.status === 'active') await setFlag(tx, person, 'invalid', 'add', 'wrong number');
+  }
+  if (data.subjectType === 'offer' && data.outcome === 'unwilling') await markSourceUnwilling(tx, data.subjectId, data.personId ?? null);
+}
+
+/** S5-6: the price saved just before a Price changed call is a call change in the history (the save comes first). */
+async function markLastPriceChangeAsCall(tx: Tx, offerId: string, by: string | null): Promise<void> {
+  const recent = await tx.q.recentPriceChanges(offerId, new Date(tx.now.getTime() - 30 * 60_000));
+  for (const row of recent.filter((x) => x.source === 'edit' && (!by || x.changed_by === by)))
+    await tx.store.update('offer_price_history', row.id, { source: 'call' });
+}
+
+/** S5-4: Not interested. The offer is never listed, stays matched, and the person is flagged unwilling. */
+async function markSourceUnwilling(tx: Tx, offerId: string, personId: string | null): Promise<void> {
+  const offer = await tx.store.get('offers', offerId, { lock: true });
+  if (!offer || offer.status !== 'active') return;
+  if (!offer.source_unwilling) {
+    await tx.store.update('offers', offer.id, { source_unwilling: true });
+    await bumpOffersUpdated(tx, [offer.id]);
+  }
+  if (personId) {
+    const person = await tx.store.get('persons', personId, { lock: true });
+    if (person && person.status === 'active') await setFlag(tx, person, 'unwilling', 'add', 'not interested');
+  }
 }
 
 async function recordMarketData(app: App, tx: Tx, point: Omit<MarketDataRow, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>) {

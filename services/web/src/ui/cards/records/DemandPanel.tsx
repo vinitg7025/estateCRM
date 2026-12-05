@@ -12,7 +12,7 @@ import type { Body, Ok } from '../../lib/contract';
 import { date, inr, relative, sqft } from '../../lib/format';
 import type { PanelProps, ShellActions } from '../../shell/types';
 import { ActionButton, Chip, Done, ErrorNote, useAction } from '../Card';
-import { Axis, Input, KV, LifeStage, RecordLink, Select, Tabs } from '../common';
+import { Axis, Flag, Input, KV, LifeStage, RecordLink, Select, Tabs, queueText } from '../common';
 import { cardFor } from '../registry';
 import { List, Loaded, PagedList, RevealContact, SendButton } from './parts';
 import { CallRow } from './shared';
@@ -42,7 +42,10 @@ export function DemandPanel({ props, shell }: PanelProps<{ code: string }>) {
             </span>
             {journey.data && <LifeStage stage={journey.data.lifeCurve?.stage} day={journey.data.lifeCurve?.dayCount ?? null} />}
             {journey.data?.exit && <Chip tone="bad">{journey.data.exit.type}</Chip>}
-            {d.needsReview && <Chip tone="warn">Needs review</Chip>}
+            {d.needsReview && <Flag reason={d.reviewReason ?? d.reviewReasonCode} />}
+            <span className="small faint mono" style={{ marginLeft: 'auto' }}>
+              {d.code}
+            </span>
           </div>
           <Tabs tabs={TABS} value={tab} onChange={setTab} label={`${d.code} sections`} />
           <div role="tabpanel" aria-label={tab}>
@@ -118,6 +121,7 @@ function Overview({ d, journey, shell }: { d: Demand; journey: Resource<Journey>
         <p className="small muted">Commercial status is not available right now.</p>
       ) : null}
       <KV
+        hideEmpty
         rows={[
           ['Wants', [rangeText(d.areaSqftMin, d.areaSqftMax, sqft), d.areaBasis?.toLowerCase()].filter(Boolean).join(' ') || null],
           ['Where', <List key="w" values={[...(d.localities ?? []), ...(d.micromarkets ?? []).map((m) => m.name)]} />],
@@ -128,14 +132,13 @@ function Overview({ d, journey, shell }: { d: Demand; journey: Resource<Journey>
           ['Touches', `${d.touchCount ?? 0}`],
           ['Source', `${d.sourceType}${d.captureMode ? ` · ${d.captureMode.replace('_', ' ')}` : ''}`],
           ['Live matches', j?.liveMatches != null ? String(j.liveMatches) : null],
-          ['Queue', j?.queue ? `${j.queue.section.replace(/_/g, ' ')}${j.queue.reason ? ` · ${j.queue.reason}` : ''}` : null],
+          ['Call list', queueText(j?.queue)],
           [
             'Exit',
             j?.exit
               ? `${j.exit.type}${j.exit.reason ? ` · ${j.exit.reason}` : ''}${j.exit.revisitDate ? ` · revisit ${date(j.exit.revisitDate)}` : ''}`
               : null,
           ],
-          ['Review', d.needsReview ? d.reviewReason ?? d.reviewReasonCode ?? 'yes' : null],
         ]}
       />
       {shell.me.role !== 'Supply agent' && !exited && (

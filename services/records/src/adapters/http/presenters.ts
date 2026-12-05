@@ -1,5 +1,6 @@
 // Stored rows → contract DTOs (records.yaml schemas). Contacts, unit/wing/floor and raw text are never included;
 // they are read through POST /v1/reveals. Labels are generated here from stored fields (BRD §4.2).
+import { demandReadiness, offerReadiness } from '../../application/completeness.js';
 import { demandLabel, offerLabel } from '../../domain/labels.js';
 import { maskPhone } from '../../domain/phone.js';
 import type {
@@ -124,6 +125,15 @@ export function offerDto(v: OfferView) {
     externalRef: v.externalRef,
     status: o.status === 'merged' ? 'merged' : 'active',
     mergedIntoId: o.merged_into_id,
+    // CR-014 step 4: listings' answer to rules L1 to L9
+    listable: o.listable,
+    withDetailsAllowed: o.with_details_allowed,
+    listBlockReason: o.list_block_reason,
+    sourceUnwilling: o.source_unwilling,
+    // CR-014 step 3 (§14)
+    completeness: offerReadiness(v).completeness,
+    matchGap: offerReadiness(v).matchGap,
+    unknownFields: o.unknown_fields ?? [],
     createdAt: o.created_at.toISOString(),
     updatedAt: o.updated_at.toISOString(),
     version: o.version,
@@ -162,6 +172,8 @@ export function propertyDto(v: PropertyView) {
     features: p.features,
     amenities: p.amenities,
     parking: p.parking,
+    facing: p.facing,
+    buildingAgeYears: p.building_age_years,
     projectId: p.project_id,
     offers: v.offers.map((o) => offerSummary(o, p.segment)),
     parties: v.parties.map((x) => ({
@@ -239,7 +251,11 @@ export function priceSheetDto(s: PriceSheetRow) {
   };
 }
 
-export function sightingDto(s: SightingRow, adCodes: Map<string, string>) {
+/** CR-015 C15-1: the original ad text, as staff see contacts (in full; contacts masked when Pilot mode is on). */
+export type AdText = { rawText: string | null; textVariants: string | null };
+const noText: AdText = { rawText: null, textVariants: null };
+
+export function sightingDto(s: SightingRow, adCodes: Map<string, string>, texts: Map<string, AdText> = new Map()) {
   const sourceType = s.source_type === 'Channel' || s.source_type === 'Digi' || s.source_type === 'Direct' ? s.source_type : undefined;
   return {
     id: s.id,
@@ -254,6 +270,7 @@ export function sightingDto(s: SightingRow, adCodes: Map<string, string>) {
     ...(sourceType ? { sourceType } : {}),
     sourceName: s.source_name,
     seenOn: s.seen_on,
+    ...(s.source_ad_id ? (texts.get(s.source_ad_id) ?? noText) : noText),
   };
 }
 
@@ -290,6 +307,12 @@ export function photoDto(p: PhotoRow, url: string | null) {
     height: p.height,
     fetchError: p.fetch_error,
     createdAt: p.created_at.toISOString(),
+    // CR-014 step 4 (§32.6)
+    checked: p.checked_at !== null,
+    checkedBy: p.checked_by,
+    checkedAt: p.checked_at ? p.checked_at.toISOString() : null,
+    sort: p.sort,
+    isCover: false,
   };
 }
 
@@ -346,6 +369,12 @@ export function demandDto(v: DemandView) {
     outsideLaunchArea: d.outside_launch_area,
     status: d.status === 'merged' ? 'merged' : 'active',
     mergedIntoId: d.merged_into_id,
+    // CR-014 step 3 (§14, §8.4)
+    completeness: demandReadiness(v).completeness,
+    matchGap: demandReadiness(v).matchGap,
+    unknownFields: d.unknown_fields ?? [],
+    buyerType: d.buyer_type === 'Company' ? 'Tenant (company)' : d.buyer_type,
+    financing: d.financing === 'Own funds' ? 'Self funded' : d.financing === 'Home loan' ? 'Bank loan' : d.financing === 'Not known yet' ? 'Not sure' : d.financing,
     createdAt: d.created_at.toISOString(),
     updatedAt: d.updated_at.toISOString(),
     version: d.version,
@@ -368,7 +397,11 @@ export function touchDto(t: TouchRow) {
   };
 }
 
-export function personDto(v: PersonView) {
+export function personDto(
+  v: PersonView,
+  contact?: { phones: string[]; whatsapp: string | null; emails: string[] } | null,
+  masked = true,
+) {
   const p = v.person;
   const deps = Array.isArray(p.dependencies) ? (p.dependencies as Record<string, unknown>[]) : [];
   return {
@@ -393,6 +426,11 @@ export function personDto(v: PersonView) {
     createdAt: p.created_at.toISOString(),
     updatedAt: p.updated_at.toISOString(),
     version: p.version,
+    contactMasked: masked,
+    name: masked || p.purged_at ? null : p.name,
+    // CR-014 step 3 (P3): other names and companies seen with this phone, hidden like the name
+    aliases: masked || p.purged_at ? [] : (p.aliases ?? []).map((a) => ({ name: a.name ?? null, company: a.company ?? null })),
+    contact: !masked && contact ? { phones: contact.phones, whatsappPhone: contact.whatsapp, emails: contact.emails } : null,
   };
 }
 
@@ -415,7 +453,7 @@ export function enquiryDto(e: EnquiryRow) {
   };
 }
 
-export function sourceAdDto(v: SourceAdView) {
+export function sourceAdDto(v: SourceAdView, text?: AdText) {
   const a = v.ad;
   return {
     id: a.id,
@@ -435,6 +473,7 @@ export function sourceAdDto(v: SourceAdView) {
     splitCount: a.split_count,
     children: v.children,
     hasRawText: a.raw_text !== null,
+    ...(text ?? noText),
     createdAt: a.created_at.toISOString(),
   };
 }

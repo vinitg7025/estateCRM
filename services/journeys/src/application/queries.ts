@@ -3,6 +3,7 @@
 import type { IsoDate } from '../domain/dates.js';
 import type { GapCell } from './facts.js';
 import type {
+  CallsListRow,
   CallRow,
   CapacityRow,
   DealEventRow,
@@ -124,6 +125,8 @@ export interface Queries {
   // subjects and projections
   curveBySubject(subjectType: 'offer' | 'demand', subjectId: string): Promise<LifeCurveRow | undefined>;
   dueCurves(today: IsoDate, limit: number): Promise<LifeCurveRow[]>;
+  /** Every curve in id order after `afterId` (one-time announcement back fill). */
+  curvesAfter(afterId: string | null, limit: number): Promise<LifeCurveRow[]>;
   offersOfProject(projectId: string, limit: number): Promise<OfferViewRow[]>;
   linkContacts(subjectType: 'offer' | 'demand', subjectId: string, personIds: readonly string[]): Promise<void>;
   subjectsOfPerson(personId: string, limit: number): Promise<SubjectContactRow[]>;
@@ -163,6 +166,15 @@ export interface Queries {
   // lists (keyset pages; the adapter owns the ORDER BY of each list)
   listCalls(f: { subjectId?: string; personId?: string; loggedBy?: string; from?: Date; to?: Date }, after: Position | undefined, limit: number): Promise<CallRow[]>;
   callsLoggedSince(userId: string, since: Date): Promise<number>;
+  /** CR-014 step 1: the Calls list (ranks 1-8), due today or before, one row per record, contactable records only. */
+  callsList(
+    f: { assignee?: string | undefined; now: Date; endOfToday: Date; today: string },
+    page: { offset: number; limit: number },
+  ): Promise<{ rows: CallsListRow[]; total: number }>;
+  /** Calls logged since `since` by one user, or by everyone. */
+  callsLoggedCount(userId: string | null, since: Date): Promise<number>;
+  /** Rank 8: adds a record by hand (false when it is already on the list). */
+  addCallsListItem(row: { id: string; subjectType: 'offer' | 'demand'; subjectId: string; subjectCode: string; addedBy: string; at: Date }): Promise<boolean>;
   listCapacities(team: string | undefined, after: Position | undefined, limit: number): Promise<CapacityRow[]>;
   listSourcingRequests(f: ListFilter, after: Position | undefined, limit: number): Promise<SourcingRequestRow[]>;
   listProposals(f: ListFilter, after: Position | undefined, limit: number): Promise<ProposalRow[]>;
@@ -195,6 +207,12 @@ export interface Queries {
   noteOfUploadRow(uploadId: string, rowNo: number): Promise<SubjectNoteRow | undefined>;
   /** Inserts unless the upload row already has a note; true when inserted. */
   insertSubjectNote(row: NewRow<'subject_notes'>): Promise<boolean>;
+  /** CR-015: a record's notes (imported and staff), newest first, keyset on (imported_at, id). */
+  listSubjectNotes(subjectId: string, after: Position | undefined, limit: number): Promise<SubjectNoteRow[]>;
+  insertStaffNote(row: { id: string; subjectType: 'offer' | 'demand'; subjectId: string; authorUserId: string; label: string; note: string; at: Date }): Promise<SubjectNoteRow>;
+  getSubjectNote(id: string): Promise<SubjectNoteRow | undefined>;
+  editStaffNote(id: string, note: string, at: Date): Promise<SubjectNoteRow | undefined>;
+  deleteStaffNote(id: string): Promise<boolean>;
 
   // merges
   repoint(mergeId: string, target: RepointTarget, from: string, to: string, limit: number): Promise<number>;

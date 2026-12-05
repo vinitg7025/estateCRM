@@ -1,5 +1,6 @@
 // Postgres implementation of the application ports (Rows, Queries, EventSink, WorkQueue, TxRunner). Every business
 // query filters on tenant_id and runs on an index listed in the LLD / migrations; every list is bounded.
+import { CALL_SCORE_BELOW } from '../domain/queue.js';
 import { sql, tenantScope, withTransaction } from '@11e/db';
 import type { Kysely, Transaction } from '@11e/db';
 import { queueSend, writeEvent } from '@11e/outbox';
@@ -7,7 +8,7 @@ import type { EventType } from '@11e/outbox';
 import type { RawBuilder } from 'kysely';
 import { istDate } from '../domain/dates.js';
 import { DEMAND_SECTIONS, SUPPLY_SECTIONS } from '../domain/queue.js';
-import type { NewRow, TableName, Tables } from '../application/model.js';
+import type { CallsListRow, NewRow, TableName, Tables } from '../application/model.js';
 import type { EventSink, Rows, Tx, TxMeta, TxRunner, WorkMessage, WorkQueue } from '../application/ports.js';
 import type { CloseFilter, Queries, RepointTarget, SectionItem } from '../application/queries.js';
 import { SCHEMA, SERVICE } from '../config.js';
@@ -332,6 +333,15 @@ function makeQueries(db: Db, t: string): Queries {
         db,
       );
     },
+    async curvesAfter(afterId, limit) {
+      return rowsOf(
+        afterId
+          ? sql<Tables['life_curve']>`select * from life_curve where tenant_id = ${t} and id > ${afterId}
+              order by id limit ${limit}`
+          : sql<Tables['life_curve']>`select * from life_curve where tenant_id = ${t} order by id limit ${limit}`,
+        db,
+      );
+    },
     async offersOfProject(projectId, limit) {
       return rowsOf(
         sql<Tables['offer_view']>`select * from offer_view where tenant_id = ${t} and project_id = ${projectId}
@@ -651,6 +661,91 @@ function makeQueries(db: Db, t: string): Queries {
         db,
       );
     },
+    async callsList(f, page) {
+      const mine = (col: string) => (f.assignee ? sql`and ${sql.ref(col)} = ${f.assignee}` : sql``);
+      const r = await rowsOf(
+        sql<CallsListRow & { total: number }>`
+          with items as (
+            select q.subject_type, q.subject_id, coalesce(q.subject_code, ov.code, dv.code) as subject_code, q.id as item_id,
+              q.reason, q.reason_ref,
+              -- an enquiry's due time is its answer deadline; the sentence counts from when it arrived (T35)
+              case when q.reason = 'enquiry' then q.created_at else coalesce(q.due_at, q.created_at) end as reason_at, q.assignee_user_id, q.attempts, q.next_call_date,
+              case
+                when q.reason = 'enquiry' then 1
+                when q.reason in ('match', 'open_matches') then 2
+                when q.team = 'demand' then 3
+                -- CR-014 step 3 (brief §8.1, §14.5): supply below the score threshold, owners first
+                when q.subject_type = 'offer' and ov.advertiser_type = 'Owner' and coalesce(ov.completeness, 0) < ${CALL_SCORE_BELOW} then 4
+                when q.subject_type = 'offer' and coalesce(ov.completeness, 0) < ${CALL_SCORE_BELOW} then 5
+                when q.reason in ('reconfirm', 'stale_public') or lc.stage in ('Ageing', 'Stale') then 6
+                else 7 end as call_rank,
+              case when q.section = 'deals_follow_up' then 0 else 1 end as sub_order,
+              q.priority, q.rank_score,
+              (q.subject_type = 'offer' and ov.sale_price_inr_min is null and ov.rent_monthly_inr_min is null) as price_missing,
+              coalesce(ov.advertiser_type = 'Owner', false) as is_owner,
+              (case when q.subject_type = 'offer'
+                then (select count(*) from match_offers mo join match_view mv on mv.tenant_id = mo.tenant_id and mv.id = mo.match_id
+                      where mo.tenant_id = q.tenant_id and mo.offer_id = q.subject_id and mv.status in ('Suggested', 'Confirmed'))
+                else (select count(*) from match_view mv where mv.tenant_id = q.tenant_id and mv.demand_id = q.subject_id and mv.status in ('Suggested', 'Confirmed'))
+               end)::int as open_matches
+            from queue_items q
+            left join offer_view ov on q.subject_type = 'offer' and ov.tenant_id = q.tenant_id and ov.id = q.subject_id
+            left join demand_view dv on q.subject_type = 'demand' and dv.tenant_id = q.tenant_id and dv.id = q.subject_id
+            left join life_curve lc on lc.tenant_id = q.tenant_id and lc.subject_type = q.subject_type and lc.subject_id = q.subject_id
+            where q.tenant_id = ${t} and q.status = 'open' and q.subject_type in ('offer', 'demand')
+              and (q.section in ('must_call', 'should_call') or q.due_at is null or q.due_at < ${f.endOfToday})
+              and coalesce(ov.voided, dv.voided, false) = false
+              and coalesce(ov.has_contact, dv.has_contact, true)
+              and coalesce(ov.side_confirmed, dv.side_confirmed, true)
+              and not coalesce(ov.outside_launch_area, dv.outside_launch_area, false)
+              -- CR-014 step 5: Not interested and Unreachable records leave Calls; a Next call date hides a record until that day
+              and not coalesce(ov.source_unwilling, false)
+              and q.reason <> 'unreachable'
+              and (q.next_call_date is null or q.next_call_date <= ${f.today}::date)
+              ${mine('q.assignee_user_id')}
+            union all
+            select a.subject_type, a.subject_id, a.subject_code, a.id, 'manual', null, a.added_at, a.added_by, 0, null,
+              8, 1, 0, null, false, false, 0
+            from calls_list_additions a
+            where a.tenant_id = ${t} and a.status = 'open'
+              and not exists (select 1 from calls c where c.tenant_id = a.tenant_id and c.subject_id = a.subject_id and c.logged_at > a.added_at)
+              ${mine('a.added_by')}
+          ),
+          best as (
+            select distinct on (subject_id) * from items
+            order by subject_id, call_rank, sub_order, priority desc, rank_score desc nulls last, reason_at
+          )
+          select b.subject_type, b.subject_id, b.subject_code, b.item_id, b.call_rank, b.reason, b.reason_ref, b.reason_at,
+            b.assignee_user_id, b.attempts, b.next_call_date, lc.stage as life_stage, lc.day_count,
+            b.price_missing, b.is_owner, b.open_matches,
+            (count(*) over ())::int as total
+          from best b
+          left join life_curve lc on lc.tenant_id = ${t} and lc.subject_type = b.subject_type and lc.subject_id = b.subject_id
+          order by b.call_rank, b.sub_order, b.priority desc, b.rank_score desc nulls last, b.reason_at, b.subject_id
+          offset ${page.offset} limit ${page.limit}`,
+        db,
+      );
+      const total = r[0]?.total ?? 0;
+      return { rows: r.map((row) => ({ ...row, total: undefined }) as CallsListRow), total };
+    },
+    async callsLoggedCount(userId, since) {
+      const r = await firstOf(
+        userId
+          ? sql<{ n: number }>`select count(*)::int as n from calls where tenant_id = ${t} and logged_by = ${userId} and logged_at >= ${since}`
+          : sql<{ n: number }>`select count(*)::int as n from calls where tenant_id = ${t} and logged_at >= ${since}`,
+        db,
+      );
+      return r?.n ?? 0;
+    },
+    async addCallsListItem(row) {
+      const r = await rowsOf(
+        sql<{ id: string }>`insert into calls_list_additions (id, tenant_id, subject_type, subject_id, subject_code, added_by, added_at)
+          values (${row.id}, ${t}, ${row.subjectType}, ${row.subjectId}, ${row.subjectCode}, ${row.addedBy}, ${row.at})
+          on conflict (tenant_id, subject_id) where status = 'open' do nothing returning id`,
+        db,
+      );
+      return r.length === 1;
+    },
     async callsLoggedSince(userId, since) {
       const r = await firstOf(
         sql<{ n: number }>`select count(*)::int as n from calls where tenant_id = ${t} and logged_by = ${userId} and logged_at >= ${since}`,
@@ -915,6 +1010,38 @@ function makeQueries(db: Db, t: string): Queries {
         values (${uuidv7()}, ${t}, ${row.subject_type}, ${row.subject_id}, ${row.source ?? 'upload'}, ${row.upload_id},
           ${row.upload_code ?? null}, ${row.row_no}, ${row.label}, ${row.note ?? null}, ${row.imported_at})
         on conflict (tenant_id, upload_id, row_no) do nothing`.execute(db);
+      return Number(r.numAffectedRows ?? 0) > 0;
+    },
+
+    // ------------------------------------------------------------------------------------------ staff notes (CR-015)
+    async listSubjectNotes(subjectId, after, limit) {
+      const at = after ? new Date(String(after['k'])) : null;
+      const id = after ? String(after['id']) : null;
+      const r = await sql<Tables['subject_notes']>`select * from subject_notes where tenant_id = ${t} and subject_id = ${subjectId}
+          ${at && id ? sql`and (imported_at, id) < (${at}, ${id})` : sql``}
+        order by imported_at desc, id desc limit ${limit}`.execute(db);
+      return r.rows;
+    },
+    async insertStaffNote(row) {
+      const r = await sql<Tables['subject_notes']>`insert into subject_notes (id, tenant_id, subject_type, subject_id, source,
+          label, note, imported_at, author_user_id)
+        values (${row.id}, ${t}, ${row.subjectType}, ${row.subjectId}, 'staff', ${row.label}, ${row.note}, ${row.at},
+          ${row.authorUserId})
+        returning *`.execute(db);
+      return r.rows[0]!;
+    },
+    async getSubjectNote(id) {
+      return firstOf(sql<Tables['subject_notes']>`select * from subject_notes where tenant_id = ${t} and id = ${id}`, db);
+    },
+    async editStaffNote(id, note, at) {
+      return firstOf(
+        sql<Tables['subject_notes']>`update subject_notes set note = ${note}, edited_at = ${at}, updated_at = now()
+          where tenant_id = ${t} and id = ${id} and source = 'staff' returning *`,
+        db,
+      );
+    },
+    async deleteStaffNote(id) {
+      const r = await sql`delete from subject_notes where tenant_id = ${t} and id = ${id} and source = 'staff'`.execute(db);
       return Number(r.numAffectedRows ?? 0) > 0;
     },
 

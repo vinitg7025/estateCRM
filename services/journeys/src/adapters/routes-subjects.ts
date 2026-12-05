@@ -7,9 +7,36 @@ import { exitDemandRequest, qualifyDemand, reactivateDemandRequest } from '../ap
 import { notFoundErr } from '../application/errors.js';
 import { retireOfferCore } from '../application/offers.js';
 import { demandByIdOrCode, demandJourneyView, lifeCurveView, offerByIdOrCode, offerJourneyView } from '../application/views.js';
+import { addNote, deleteNote, editNote, listNotes } from '../application/staff-notes.js';
+import { encodeCursor } from '@11e/http';
 import type { Http } from './http.js';
 
 export function registerSubjectRoutes(svc: Service<operations>, http: Http): void {
+  // CR-015 C15-4: notes on a record.
+  svc.op('listNotes', async (c, { query }) => {
+    const p = http.staff(c);
+    const r = await http.tx(c, (tx) =>
+      listNotes(tx, p, query.subjectType, query.subjectId, http.cursor(c, query.cursor), http.limit(query.limit)),
+    );
+    return c.json({ items: r.items, nextCursor: r.next ? encodeCursor(r.next) : null } as never);
+  });
+
+  svc.op('addNote', async (c, { body }) => {
+    const p = http.staff(c);
+    return http.post(c, body, 201, (tx) => addNote(tx, p, body));
+  });
+
+  svc.op('editNote', async (c, { params, body }) => {
+    const p = http.staff(c);
+    return c.json((await http.tx(c, (tx) => editNote(tx, p, params.noteId, body.text))) as never);
+  });
+
+  svc.op('deleteNote', async (c, { params }) => {
+    const p = http.staff(c);
+    await http.tx(c, (tx) => deleteNote(tx, p, params.noteId));
+    return c.body(null, 204);
+  });
+
   svc.op('logCall', async (c, { body }) => {
     const p = http.staff(c);
     return http.post(c, body, 201, (tx) => logCall(tx, p, body));

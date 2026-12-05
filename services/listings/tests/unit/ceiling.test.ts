@@ -5,11 +5,13 @@ import {
   computeDemandCeiling,
   computeOfferCeiling,
   computeProjectCeiling,
+  firstReason,
+  NEVER_PUBLISHABLE,
+  REASON_SHORT,
 } from '../../src/domain/ceiling.js';
 import type { OfferCeilingInput } from '../../src/domain/ceiling.js';
 import { demand, offer, project } from './fixtures.js';
 
-const pilot = { agentNumberRequired: false };
 const production = { agentNumberRequired: true };
 
 const input = (over: Partial<OfferCeilingInput> = {}): OfferCeilingInput => ({
@@ -62,20 +64,35 @@ describe('offer ceiling', () => {
     ).toContain('retired_unwilling');
   });
 
-  it('Sale/Primary needs the project RERA number', () => {
-    const o = offer({
-      dealType: 'Sale',
-      market: 'Primary',
-      rentMonthlyInrMin: null,
-      salePriceInrMin: 1_20_00_000,
-    });
-    expect(computeOfferCeiling(input({ offer: o }), production)).toEqual({
-      ceiling: 'Private',
-      reasons: ['project_rera_missing'],
-    });
-    expect(
-      computeOfferCeiling(input({ offer: o, projectReraNumber: 'P51800012345' }), production).ceiling,
-    ).toBe('Public');
+  it('CR-014 step 4 (brief §11.4): no RERA number is required, for a new project or the agent', () => {
+    const o = offer({ dealType: 'Sale', market: 'Primary', rentMonthlyInrMin: null, salePriceInrMin: 1_20_00_000 });
+    expect(computeOfferCeiling(input({ offer: o }), production).ceiling).toBe('Public');
+    expect(computeOfferCeiling(input({ agentNumberSet: false }), production).ceiling).toBe('Public');
+  });
+
+  it('CR-014 step 4 rules L1 to L9: each missing fact caps at Private with its own reason', () => {
+    const cap = (over: Parameters<typeof offer>[0], showPrice = true) =>
+      computeOfferCeiling(input({ offer: offer(over), showPrice }), production);
+    expect(cap({ sideConfirmed: false }).reasons).toContain('side_unconfirmed');
+    expect(cap({ inScope: false }).reasons).toContain('out_of_scope');
+    expect(cap({ locality: null, micromarket: null }).reasons).toContain('no_locality');
+    expect(cap({ bhkMin: null, bhkMax: null, propertyTypes: [] }).reasons).toContain('no_config');
+    expect(cap({ areaSqftMin: null, areaSqftMax: null, landAreaSqft: null }).reasons).toContain('no_area');
+    expect(cap({ rentMonthlyInrMin: null, rentMonthlyInrMax: null, salePriceInrMin: null, salePriceInrMax: null }).reasons).toContain('no_price');
+    expect(cap({ rentMonthlyInrMin: null, rentMonthlyInrMax: null, salePriceInrMin: null, salePriceInrMax: null }, false).reasons).not.toContain('no_price');
+    expect(cap({ hasContact: false }).reasons).toContain('no_contact');
+    expect(cap({ extractionConfidence: 0.7 }).reasons).toContain('low_confidence');
+    expect(cap({ extractionConfidence: 0.7, confirmedByPerson: true }).reasons).not.toContain('low_confidence');
+    expect(cap({ sideConfirmed: false }).ceiling).toBe('Private');
+  });
+
+  it('CR-014 step 5 (S5-4): Not interested caps at Private with its own reason and is never publishable', () => {
+    const r = computeOfferCeiling(input({ offer: offer({ sourceUnwilling: true }) }), production);
+    expect(r.ceiling).toBe('Private');
+    expect(r.reasons).toContain('source_unwilling');
+    expect(firstReason(r.reasons)).toBe('source_unwilling');
+    expect(NEVER_PUBLISHABLE).toContain('source_unwilling');
+    expect(REASON_SHORT.source_unwilling).toBe('Owner not willing to work with us');
   });
 
   it('A-L1: Stale keeps Anonymous for items already published but blocks new publishing', () => {
@@ -107,14 +124,6 @@ describe('offer ceiling', () => {
     expect(computeOfferCeiling(input({ classifiable: false }), production).ceiling).toBe('Private');
   });
 
-  it('the agent number is mandatory in production only (pilot: "registration pending", questionnaire A7)', () => {
-    expect(computeOfferCeiling(input({ agentNumberSet: false }), production)).toEqual({
-      ceiling: 'Private',
-      reasons: ['agent_rera_missing'],
-    });
-    expect(computeOfferCeiling(input({ agentNumberSet: false }), pilot).ceiling).toBe('Public');
-  });
-
   it('the lowest cap decides when several apply', () => {
     const r = computeOfferCeiling(
       input({
@@ -129,22 +138,16 @@ describe('offer ceiling', () => {
 });
 
 describe('project ceiling (Private or Public, A-L3)', () => {
-  it('needs the RERA numbers and one live configuration', () => {
+  it('needs one live configuration; no RERA number (CR-014 step 4)', () => {
     expect(
-      computeProjectCeiling(
-        { project: project(), agentNumberSet: true, configurationCeilings: ['Anonymous'] },
-        production,
-      ),
+      computeProjectCeiling({ project: project(), agentNumberSet: true, configurationCeilings: ['Anonymous'] }, production),
     ).toEqual({ ceiling: 'Public', reasons: [] });
     expect(
       computeProjectCeiling(
         { project: project({ reraNumber: null }), agentNumberSet: false, configurationCeilings: ['Private'] },
         production,
       ),
-    ).toEqual({
-      ceiling: 'Private',
-      reasons: ['agent_rera_missing', 'project_rera_missing', 'project_no_live_configuration'],
-    });
+    ).toEqual({ ceiling: 'Private', reasons: ['project_no_live_configuration'] });
   });
 });
 

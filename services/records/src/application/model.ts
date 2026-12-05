@@ -71,6 +71,8 @@ export interface PersonRow extends Versioned {
   party_type: string | null;
   participant_role: string | null;
   other_contact: string | null; // PII
+  /** CR-014 step 3 (P3): other names and companies seen with this phone. PII. */
+  aliases: { name?: string | null; company?: string | null; seenAt: string }[];
   flags: string[];
   dependencies: unknown;
   status: 'active' | 'merged';
@@ -131,6 +133,7 @@ export interface PropertyRow extends Versioned {
   property_types: string[];
   property_detail: string | null;
   land_use: string | null;
+  extra_localities: string[];
   locality: string | null;
   locality_norm: string | null;
   micromarket_id: string | null;
@@ -148,6 +151,9 @@ export interface PropertyRow extends Versioned {
   parking: number | null;
   building_key: string | null;
   total_floors: number | null;
+  /** CR-014 step 5 (brief §8.3 fields 13 and 14), optional. */
+  facing: string | null;
+  building_age_years: number | null;
   area_sqft_min: number | null;
   area_sqft_max: number | null;
   area_basis: string | null;
@@ -170,7 +176,7 @@ export interface PropertyRow extends Versioned {
 }
 
 export type RecordStatus = 'active' | 'merged' | 'voided';
-export type VoidReason = 'side_changed' | 'scope_changed' | 'duplicate_discarded';
+export type VoidReason = 'side_changed' | 'scope_changed' | 'duplicate_discarded' | 'not_relevant';
 export type SourceType = 'Channel' | 'Digi' | 'Direct';
 export type CaptureMode = 'uploaded' | 'typed_in';
 
@@ -236,6 +242,21 @@ export interface OfferRow extends Versioned {
   retired_reason: string | null;
   staff_edited_fields: string[];
   status: RecordStatus;
+  side_source: 'File' | 'Rule' | 'User' | null;
+  tags: string[];
+  row_flags: string[];
+  in_scope: boolean;
+  /** CR-014 step 3: core fields filled, 0 to 10 (brief §14). */
+  completeness: number;
+  /** Core fields marked "Unknown, owner will not say" (count as filled). */
+  unknown_fields: string[];
+  /** CR-014 step 4: listings' answer to rules L1 to L9 (null until listings has judged the offer). */
+  /** CR-014 step 5: call outcome Not interested; never listed, still matched. */
+  source_unwilling: boolean;
+  listable: boolean | null;
+  with_details_allowed: boolean | null;
+  list_block_reason: string | null;
+  listability_version: number;
   void_reason: VoidReason | null;
   merged_into_id: string | null;
 }
@@ -300,6 +321,17 @@ export interface DemandRow extends Versioned {
   last_seen_at: Date | null;
   staff_edited_fields: string[];
   status: RecordStatus;
+  side_source: 'File' | 'Rule' | 'User' | null;
+  tags: string[];
+  row_flags: string[];
+  in_scope: boolean;
+  /** CR-014 step 3: core fields filled, 0 to 10 (brief §14). */
+  completeness: number;
+  /** Core fields marked "Unknown, owner will not say" (count as filled). */
+  unknown_fields: string[];
+  /** Brief §8.4 values (CR-014 step 5); Company, Own funds, Home loan and Not known yet are read-only legacy values. */
+  buyer_type: 'End user' | 'Investor' | 'Tenant (company)' | 'Tenant (family)' | 'Company' | null;
+  financing: 'Self funded' | 'Bank loan' | 'Not sure' | 'Own funds' | 'Home loan' | 'Not known yet' | null;
   void_reason: VoidReason | null;
   merged_into_id: string | null;
 }
@@ -537,6 +569,13 @@ export interface PhotoRow extends Row {
   source_url: string | null;
   fetch_error: string | null;
   created_by: string | null;
+  /** CR-014 step 4 (§32.6): a person saw no phone, watermark or name board. */
+  checked_by: string | null;
+  checked_at: Date | null;
+  /** Deleted by a person: kept, never shown (Undo restores it). */
+  hidden_at: Date | null;
+  /** Order on the property; the first visible photo is the cover. */
+  sort: number;
 }
 
 export interface OfferPhotoRow {
@@ -544,6 +583,17 @@ export interface OfferPhotoRow {
   offer_id: string;
   photo_id: string;
   sort: number;
+}
+
+/** CR-014 step 5 (S5-6): one change of one price field of an offer. */
+export interface PriceHistoryRow extends Row {
+  offer_id: string;
+  field: string;
+  previous_inr: number | null;
+  current_inr: number | null;
+  source: 'edit' | 'call' | 'price_sheet' | 'upload';
+  changed_by: string | null;
+  changed_at: Date;
 }
 
 export type MarketSource = 'closed_by_us' | 'closed_elsewhere' | 'reported' | 'lost_competing';
@@ -604,6 +654,47 @@ export interface RevealLogRow {
   created_at: Date;
 }
 
+/** CR-014 step 1: copy of the tenant settings owned by web (tenant.settings_changed.v1); id = tenant_id. */
+export interface TenantSettingsRow {
+  id: string;
+  tenant_id: string;
+  pilot_mode: boolean;
+  keep_crm_notes: boolean;
+  source_version: number;
+  created_at: Date;
+  updated_at: Date;
+}
+
+/** CR-014 step 1: last call per offer or demand (call.logged.v1); id = subject id. */
+export interface InboxSignalRow {
+  id: string;
+  tenant_id: string;
+  subject_type: 'offer' | 'demand';
+  last_call_at: Date | null;
+  calls: number;
+  created_at: Date;
+  updated_at: Date;
+}
+
+/** CR-014 step 1: open matches per record (match.*.v1); id = match id. */
+export interface InboxMatchRow {
+  id: string;
+  tenant_id: string;
+  demand_id: string;
+  offer_ids: string[];
+  status: 'open' | 'closed';
+  suggested_at: Date;
+  /** CR-014 step 6: what the Matches table shows. */
+  code: string | null;
+  score: number | null;
+  match_status: 'Suggested' | 'Confirmed';
+  flags: string[];
+  is_bundle: boolean;
+  source_version: number;
+  created_at: Date;
+  updated_at: Date;
+}
+
 /** Every business table by name (for generic repositories). */
 export interface Tables {
   code_sequences: CodeSequenceRow;
@@ -635,9 +726,13 @@ export interface Tables {
   photos: PhotoRow;
   offer_photos: OfferPhotoRow;
   market_data_points: MarketDataRow;
+  offer_price_history: PriceHistoryRow;
   upload_batches: UploadBatchRow;
   upload_migrations: UploadMigrationRow;
   inbound_versions: InboundVersionRow;
   reveal_log: RevealLogRow;
   note_imports: NoteImportRow;
+  tenant_settings: TenantSettingsRow;
+  inbox_signals: InboxSignalRow;
+  inbox_matches: InboxMatchRow;
 }

@@ -2,7 +2,8 @@
 // caller's transaction (LLD §4.2, §4.3, §4.7, §4.8). Used by the staff use cases, the event consumers and the jobs.
 import { decideDowngrade } from '../domain/autoDowngrade.js';
 import type { CeilingResult } from '../domain/ceiling.js';
-import { computeDemandCeiling, computeOfferCeiling, computeProjectCeiling } from '../domain/ceiling.js';
+import { computeDemandCeiling, computeOfferCeiling, computeProjectCeiling, firstReason, reasonsBelow, REASON_MESSAGES, REASON_SHORT } from '../domain/ceiling.js';
+import type { ReasonCode } from '../domain/ceiling.js';
 import { hasContactLikeDigits, publicIdFrom } from '../domain/ids.js';
 import { demandLabel, supplyLabel } from '../domain/labels.js';
 import { changeType, isVisible, rank } from '../domain/levels.js';
@@ -85,6 +86,7 @@ export async function evaluate(
           readyRealSelectedPhotos: await readyRealSelected(store, facts.offer),
           currentLevel: pub.level,
           classifiable: offerClassifiable(facts.offer),
+          showPrice: pub.showPrice,
         },
         s.policy,
       );
@@ -139,6 +141,10 @@ export async function newPublication(s: Services, store: Store, type: SubjectTyp
     publicId: null,
     publicDescription: null,
     descriptionSource: 'generated',
+    showPrice: true,
+    showPhotos: null,
+    views: 0,
+    listableSent: null,
     lastScanId: null,
     lastChangeReason: null,
     lastChangedBy: null,
@@ -251,7 +257,9 @@ async function build(
     const o = facts.offer;
     const projectPub = facts.project ? await store.getPublication('project', facts.project.id) : undefined;
     const projectPublicId = projectPub && isVisible(projectPub.level) ? projectPub.publicId : null;
-    const photos = pub.level === 'Public' ? await offerPhotos(s, store, o, pub) : [];
+    // CR-014 step 4 (§32.6): checked photos at either level when Show photos is on (default: on at With details only)
+    const showPhotos = pub.showPhotos ?? pub.level === 'Public';
+    const photos = showPhotos ? await offerPhotos(s, store, o, pub) : [];
     const payload = publicOffer({
       ...common,
       offer: o,
@@ -259,9 +267,12 @@ async function build(
       projectPublicId,
       projectReraNumber: facts.project?.reraNumber ?? null,
       photos,
-      staffDescription: pub.descriptionSource === 'staff' ? pub.publicDescription : null,
+      // §17.4: generated text only; a staff-typed description is no longer used (S4-3)
+      staffDescription: null,
+      showPrice: pub.showPrice,
     });
-    const sale = o.dealType !== 'Lease';
+    const sale = o.dealType !== 'Lease' && pub.showPrice;
+    const rentShown = o.dealType === 'Lease' && pub.showPrice;
     return {
       payload,
       filters: {
@@ -279,8 +290,8 @@ async function build(
         areaSqftMin: o.areaSqftMin,
         areaSqftMax: o.areaSqftMax,
         salePriceInrMin: sale ? o.salePriceInrMin : null,
-        rentMonthlyInrMin: sale ? null : o.rentMonthlyInrMin,
-        priceSortInr: sale ? o.salePriceInrMin : o.rentMonthlyInrMin,
+        rentMonthlyInrMin: rentShown ? o.rentMonthlyInrMin : null,
+        priceSortInr: sale ? o.salePriceInrMin : rentShown ? o.rentMonthlyInrMin : null,
         possessionSort: periodStart(o.possessionDate),
         saleMode: o.saleMode,
         tenancyStatus: o.tenancyStatus,
@@ -485,6 +496,26 @@ export async function reconcile(
     before.ceiling !== pub.ceiling ||
     before.reasons !== pub.ceilingReasons.join(',') ||
     before.life !== pub.lifeStage;
+  // CR-014 step 4: tell records whether the offer passes L1 to L9 (Ready to list, the List button's reason).
+  if (type === 'offer') {
+    const anon = reasonsBelow(result.reasons as ReasonCode[], 'Anonymous');
+    const listable = rank(result.ceiling) >= rank('Anonymous');
+    const withDetails = rank(result.ceiling) >= rank('Public');
+    const code = listable ? (withDetails ? null : firstReason(result.reasons as ReasonCode[])) : firstReason(anon.length ? anon : (result.reasons as ReasonCode[]));
+    const sent = `${listable}|${withDetails}|${code ?? ''}`;
+    if (sent !== pub.listableSent) {
+      pub.listableSent = sent;
+      await store.emitListability({
+        publication: pub,
+        offerId: subjectId,
+        listable,
+        withDetailsAllowed: withDetails,
+        reasonCode: code,
+        reason: code ? (REASON_SHORT[code] ?? REASON_MESSAGES[code]) : null,
+      });
+      await savePublication(s, store, pub);
+    }
+  }
   if (changed) await savePublication(s, store, pub);
   if (changed || options.refresh || isVisible(pub.level) || before.level !== pub.level)
     await syncProjection(s, store, pub, facts, settings, { rewrite: options.refresh === true });

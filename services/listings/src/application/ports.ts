@@ -150,6 +150,8 @@ export interface PublicationSummaryRow {
   publication: Publication;
   code: string;
   label: string | null;
+  /** CR-014 step 4 (Listings screen): the record is Verified (offers). */
+  verified?: boolean;
 }
 
 export interface PublicListFilter {
@@ -269,6 +271,8 @@ export interface Store {
     hasTextDetected: boolean | null;
   }): Promise<boolean>;
   markPhotoRemoved(id: string): Promise<void>;
+  /** CR-014 step 4: a photo restored by Undo is processed again; true when it was removed. */
+  reopenPhoto(id: string): Promise<boolean>;
   markPhotoReady(id: string, privatePath: string, width: number, height: number): Promise<void>;
   /** Counts a failed attempt; `failed` at maxAttempts. Returns the attempts so far. */
   markPhotoAttempt(id: string, maxAttempts: number): Promise<number>;
@@ -314,6 +318,10 @@ export interface Store {
 
   // events (outbox, same transaction)
   emitPublicationChanged(change: PublicationChange): Promise<void>;
+  /** CR-014 step 4: offer.listability_changed.v1 to records. */
+  emitListability(l: { publication: Publication; offerId: string; listable: boolean; withDetailsAllowed: boolean; reasonCode: string | null; reason: string | null }): Promise<void>;
+  /** CR-014 step 6: offer.privacy_blocked.v1 to records (Review group 5). */
+  emitPrivacyBlocked(b: { publication: Publication; offerId: string; found: ('phone' | 'email' | 'link' | 'handle' | 'unit' | 'address' | 'building')[] }): Promise<void>;
   emitAudit(entry: AuditEntry): Promise<void>;
   /** Enqueue slow work in the same transaction. */
   enqueue(item: WorkItem): Promise<void>;
@@ -351,7 +359,15 @@ export interface ImageProcessor {
   /** EXIF/GPS and other metadata stripped. */
   sanitise(
     bytes: Uint8Array,
-  ): Promise<{ bytes: Uint8Array; width: number; height: number; contentType: string; ext: string }>;
+  ): Promise<{
+    bytes: Uint8Array;
+    width: number;
+    height: number;
+    contentType: string;
+    ext: string;
+    /** CR-014 step 4: a 400 px JPEG thumbnail, when the processor makes one. */
+    thumb?: { bytes: Uint8Array; width: number; height: number };
+  }>;
 }
 
 /** Supabase Storage buckets listings-photos (private) and listings-public (public CDN). */

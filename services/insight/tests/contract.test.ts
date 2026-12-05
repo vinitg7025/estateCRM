@@ -17,8 +17,8 @@ const operations = Object.entries(spec.paths as Record<string, Record<string, { 
 );
 
 describe('insight contract', () => {
-  it('implements all 20 operations', async () => {
-    expect(operations).toHaveLength(20);
+  it('implements all 21 operations', async () => {
+    expect(operations).toHaveLength(21);
     // live / ready are served by libs/http createService itself (before any operation route)
     expect(h.svc.unimplemented().filter((o) => o !== 'live' && o !== 'ready')).toEqual([]);
     expect((await h.app.request('/health/live')).status).toBe(200);

@@ -46,13 +46,13 @@ export function resolveIntent(intent: Intent, ctx: IntentContext): IntentResult 
       return {
         text: 'Your queue is open in the side panel.',
         cards: [],
-        panel: { kind: 'queue', title: 'My queue' },
+        panel: { kind: 'queue', title: 'Calls' },
       };
     case 'desks':
       return {
         text: 'Desks and Watchlist are open in the side panel.',
         cards: [],
-        panel: { kind: 'desks', title: 'Desks & Watchlist' },
+        panel: { kind: 'desks', title: 'Other opportunities' },
       };
     case 'dashboard':
       return { cards: [card('dashboard-summary')], panel: { kind: 'dashboards', title: 'Dashboards' } };
@@ -66,6 +66,8 @@ export function resolveIntent(intent: Intent, ctx: IntentContext): IntentResult 
       return { cards: [card('matches', intent.demand ? { demand: intent.demand } : {})] };
     case 'upload':
       return { cards: [card('upload')] };
+    case 'list':
+      return { text: 'Ready to list is open in the Inbox.', cards: [] };
     case 'review':
       return { cards: [card('review')] };
     case 'exports':

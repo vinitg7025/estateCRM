@@ -63,7 +63,7 @@ describe('POST /v1/parse', () => {
       contacts: { phones: ['+919000011111'] },
       usedModel: false,
       needsReview: false,
-      vocabularyVersion: 'v0.6',
+      vocabularyVersion: 'v0.6.1',
     });
     expect(seen).toEqual([]);
   });
@@ -110,5 +110,31 @@ describe('POST /v1/parse', () => {
         })
       ).status,
     ).toBe(403);
+  });
+});
+
+describe('POST /v1/notes/parse (CR-014 step 5)', () => {
+  it('T38: proposes price, available from and parking from the brief sentence; nothing reaches the model', async () => {
+    seen.length = 0;
+    const agent = await h.staff(newTenant(), 'Supply agent');
+    const r = await h.call('POST', '/v1/notes/parse', agent, {
+      text: 'owner wants 3.2 cr, vacant, available from Jan, one parking',
+      subjectType: 'offer',
+      dealType: 'Sale',
+      today: '2026-12-04',
+    });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('cache-control')).toBe('no-store');
+    const fields = r.body['fields'] as { key: string; value: unknown; display: string }[];
+    expect(fields.map((f) => f.key).sort()).toEqual(['availableFrom', 'parking', 'salePriceInr']);
+    expect(fields.find((f) => f.key === 'salePriceInr')).toMatchObject({ value: 32_000_000, display: '3.2 Cr' });
+    expect(fields.find((f) => f.key === 'availableFrom')).toMatchObject({ value: '2027-01-01', display: 'January 2027' });
+    expect(seen).toEqual([]);
+  });
+
+  it('rejects an empty note and an unknown subject type', async () => {
+    const agent = await h.staff(newTenant(), 'Supply agent');
+    expect((await h.call('POST', '/v1/notes/parse', agent, { text: '', subjectType: 'offer' })).status).toBe(400);
+    expect((await h.call('POST', '/v1/notes/parse', agent, { text: 'x', subjectType: 'deal' })).status).toBe(400);
   });
 });

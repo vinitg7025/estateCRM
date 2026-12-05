@@ -2,6 +2,7 @@
 // processed_events dedupe; projections apply only when the event's aggregateVersion is newer than what is stored.
 import type { EventDataMap, EventType } from '@11e/contracts/events';
 import { istDate } from '../domain/dates.js';
+import type { IsoDate } from '../domain/dates.js';
 import { isLiveOffer } from '../domain/commercial.js';
 import { teamOf, teamForRole } from '../domain/queue.js';
 import type { Section } from '../domain/queue.js';
@@ -54,15 +55,19 @@ const supplyCounts = (status: string, stage: string | undefined) =>
 
 // ---------------------------------------------------------------------------------------------------------- offers
 
+/** Brief §15.6 (CR-014 step 2): a record never confirmed counts from its first sighting, never from a later date. */
+const firstSighting = (firstSeen: string | null | undefined, current: IsoDate): IsoDate =>
+  firstSeen && firstSeen < current ? (firstSeen as IsoDate) : current;
+
 async function offerCreated(tx: Tx, e: Incoming<'offer.created.v1'>) {
   const d = e.data;
   const existing = await tx.rows.get('offer_view', d.offerId, { forUpdate: true });
   const facts = { ...offerFacts(d, occurred(e)), facts_version: e.aggregateVersion };
   let view: OfferViewRow;
   if (!existing) {
-    view = await tx.rows.insert('offer_view', { id: d.offerId, ...facts, captured_on: istDate(occurred(e)) });
+    view = await tx.rows.insert('offer_view', { id: d.offerId, ...facts, captured_on: firstSighting(d.firstSeenDate, istDate(occurred(e))) });
   } else if (existing.facts_version < e.aggregateVersion) {
-    view = (await tx.rows.update('offer_view', d.offerId, facts)) ?? existing;
+    view = (await tx.rows.update('offer_view', d.offerId, { ...facts, captured_on: firstSighting(d.firstSeenDate, existing.captured_on) })) ?? existing;
   } else {
     view = existing;
   }
@@ -140,7 +145,7 @@ async function offerUpdated(tx: Tx, e: Incoming<'offer.updated.v1'>) {
     return;
   }
   if (before.facts_version >= e.aggregateVersion || before.voided) return;
-  const view = (await tx.rows.update('offer_view', d.offerId, { ...offerFacts(d, occurred(e)), facts_version: e.aggregateVersion })) ?? before;
+  const view = (await tx.rows.update('offer_view', d.offerId, { ...offerFacts(d, occurred(e)), facts_version: e.aggregateVersion, captured_on: firstSighting(d.firstSeenDate, before.captured_on) })) ?? before;
   await linkContacts(tx, 'offer', view.id, view.contact_person_ids);
 
   const oj = await tx.rows.get('offer_journey', view.id);
@@ -621,6 +626,22 @@ async function matchClosed(tx: Tx, e: Incoming<'match.closed.v1'>) {
       await notify(tx, demand.owner_user_id, {
         kind: 'match_closed',
         title: `${match.code} on ${demand.code} closed: ${d.reason === 'leased_to_another_client' ? 'leased' : 'sold'} to another client`,
+        subject: { type: 'demand', id: demand.id, code: demand.code },
+      });
+    }
+  }
+  // CR-014 step 5 (S5-8): a call said Already sold or rented; the demand's owner hears about every matched offer
+  if (d.reason === 'offer_retired') {
+    const demand = await tx.rows.get('demand_view', d.demandId);
+    if (demand) {
+      const codes: string[] = [];
+      for (const id of match.offer_ids) {
+        const o = await tx.rows.get('offer_view', id);
+        if (o) codes.push(o.code);
+      }
+      await notify(tx, demand.owner_user_id, {
+        kind: 'match_closed',
+        title: `${codes.join(', ') || match.code} you matched for ${demand.code} is sold or rented`,
         subject: { type: 'demand', id: demand.id, code: demand.code },
       });
     }

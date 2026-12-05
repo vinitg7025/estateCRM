@@ -287,3 +287,18 @@ describe('gateway proxy', () => {
     expect(g.seen[0]?.headers['authorization']).toBeUndefined();
   });
 });
+
+describe('CR-014 step 1: Export log on Inbox downloads', () => {
+  it('a GET /v1/inbox?export=true writes one Export log entry with the row count and PII-free filters', async () => {
+    const g = await gatewayHarness(async () => json({ items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], nextCursor: null, total: 3 }));
+    const user = g.memory.add(makeUser({ role: 'Supply agent' }));
+    const res = await g.app.request('/v1/inbox?export=true&limit=1000&side=Unsure&q=98200', g.as(user.id));
+    expect(res.status).toBe(200);
+    expect((await res.json()).items).toHaveLength(3);
+    expect(g.settingsStore.exports).toEqual([
+      expect.objectContaining({ userId: user.id, rowCount: 3, screen: 'inbox', filters: { side: 'Unsure', qLength: '5' } }),
+    ]);
+    await g.app.request('/v1/inbox?limit=50', g.as(user.id));
+    expect(g.settingsStore.exports).toHaveLength(1);
+  });
+});

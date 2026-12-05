@@ -46,6 +46,14 @@ export function offer(over: Partial<OfferFacts> = {}): OfferFacts {
     mergedIntoId: null,
     recordsVersion: 1,
     journeysVersion: 1,
+    sideConfirmed: true,
+    inScope: true,
+    hasContact: true,
+    extractionConfidence: null,
+    confirmedByPerson: false,
+    sourceUnwilling: false,
+    tags: [],
+    advertiserType: null,
     ...over,
   };
 }

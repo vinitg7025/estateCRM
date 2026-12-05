@@ -44,12 +44,23 @@
     "outsideLaunchArea": false,
     "recordStage": "Captured",
     "sourceType": "Digi",
-    "ownerUserId": "60ca1440-98a2-4a93-9a72-163a870065ba",
+    "sourceName": "aVOe",
+    "ownerUserId": "44098a2a-935a-4721-93a8-70065ba174da",
     "contactPersonIds": [
-      "174dad34-c6f5-4360-8a33-f0cf7cc511e3",
-      "81a7c691-a0b8-4d7a-9bba-0fb2e0355157"
+      "d34c6f53-600a-433f-8cf7-cc511e381a7c",
+      "691a0b8d-7a5b-4ba0-bb2e-03551575df06"
     ],
-    "moveInFrom": "2011-10-30",
-    "lastSeenDate": "2000-05-11"
+    "hasContact": true,
+    "sideConfirmed": true,
+    "inScope": true,
+    "completeness": 1,
+    "readyToMatch": true,
+    "matchGap": "r2KyNlCkd",
+    "tags": [
+      "",
+      "gsVb4"
+    ],
+    "moveInFrom": "2025-05-13",
+    "lastSeenDate": "2005-12-25"
   }
 }

@@ -49,10 +49,18 @@ describe('POST /v1/uploads', () => {
     expect(Number(String(b['code']).slice(4))).toBe(Number(String(a['code']).slice(4)) + 1);
   });
 
-  it('refuses anonymise=false in pilot mode (409 anonymise-required)', async () => {
-    const r = await h.call('POST', '/v1/uploads', await h.staff(newTenant()), body({ anonymise: false }));
-    expect(r.status).toBe(409);
-    expect(r.body['code']).toBe('anonymise-required');
+  it('anonymise and crm_notes default from the tenant settings; only an Admin may go against them (CR-014 step 1)', async () => {
+    const t = newTenant();
+    // before web sends settings: the deployment's pilot policy (anonymise on), crm_notes off
+    expect(await create(t)).toMatchObject({ anonymise: true, importCrmNotes: false });
+    const refused = await h.call('POST', '/v1/uploads', await h.staff(t, 'Supply agent'), body({ anonymise: false }));
+    expect(refused.status).toBe(403);
+    expect(await create(t, await h.staff(t, 'Admin'), { anonymise: false })).toMatchObject({ anonymise: false });
+    await h.db
+      .insertInto('tenant_settings')
+      .values({ tenant_id: t, pilot_mode: false, keep_crm_notes: true, source_version: 1 })
+      .execute();
+    expect(await create(t)).toMatchObject({ anonymise: false, importCrmNotes: true });
   });
 
   it('rejects a file name that does not match the MIME type (415)', async () => {
@@ -158,13 +166,14 @@ describe('PATCH /v1/uploads/{idOrCode}', () => {
     expect(stale.status).toBe(412);
   });
 
-  it('refuses anonymise=false in the pilot and other users without Admin/Manager', async () => {
+  it('anonymise against the setting needs an Admin; other users without Admin/Manager cannot patch', async () => {
     const t = newTenant();
     const owner = await h.staff(t, 'Supply agent');
     const u = await create(t, owner);
     const off = await h.call('PATCH', `/v1/uploads/${String(u['id'])}`, owner, { anonymise: false });
-    expect(off.status).toBe(409);
-    expect(off.body['code']).toBe('anonymise-required');
+    expect(off.status).toBe(403);
+    const admin = await h.call('PATCH', `/v1/uploads/${String(u['id'])}`, await h.staff(t, 'Admin'), { anonymise: false });
+    expect(admin.status).toBe(200);
     const stranger = await h.call(
       'PATCH',
       `/v1/uploads/${String(u['id'])}`,

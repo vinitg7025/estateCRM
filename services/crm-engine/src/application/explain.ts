@@ -25,6 +25,8 @@ export interface Explanation {
   hardFilters: { filter: HardFilterName; passed: boolean; detail?: string }[];
   factors: FactorResult[];
   flags: { flag: MatchFlag; detail?: string }[];
+  /** Plain sentences for the demand agent (CR-014 step 5): e.g. the owner is not willing. */
+  notes: string[];
   bundle: {
     grouping: BundleGrouping;
     combinedAreaSqft: number;
@@ -40,6 +42,9 @@ const FLAG_DETAIL: Record<MatchFlag, string> = {
   area_basis_unknown: 'area basis unknown: compared with a ±25% tolerance, no conversion',
   market_unknown: 'the offer market (Primary / Secondary) is unknown',
 };
+
+const UNWILLING_NOTE = 'Owner not willing to work with us: speak to the supply team before offering this one.';
+const notesOf = (offers: readonly { sourceUnwilling: boolean }[]): string[] => (offers.some((o) => o.sourceUnwilling) ? [UNWILLING_NOTE] : []);
 
 /** One check per filter name: passed when every offer passed it; the first failing offer's detail. */
 function mergeChecks(
@@ -91,6 +96,7 @@ export async function explainMatch(
       hardFilters: [],
       factors: m.factors,
       flags: m.flags.map((f) => ({ flag: f, detail: FLAG_DETAIL[f] })),
+      notes: notesOf(offers),
       bundle: null,
     };
   }
@@ -119,6 +125,7 @@ export async function explainMatch(
           hardFilters,
           factors: scored.factors,
           flags: scored.flags.map((f) => ({ flag: f, detail: FLAG_DETAIL[f] })),
+          notes: notesOf(ordered),
           bundle: {
             grouping: b.grouping,
             combinedAreaSqft: scored.combinedAreaSqft,
@@ -140,6 +147,7 @@ export async function explainMatch(
       flag: f,
       detail: f === 'price_above_budget' && priceNote ? priceNote : FLAG_DETAIL[f],
     })),
+    notes: notesOf(ordered),
     bundle: null,
   };
 }

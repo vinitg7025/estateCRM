@@ -112,6 +112,26 @@ export interface DashboardReader {
   reviewOpenByReason(tenantId: string): Promise<CountRow[]>;
   mergeCandidates(tenantId: string, range: DayRange): Promise<CountRow[]>;
   sideDefaulted(tenantId: string, range: DayRange): Promise<CountRow[]>;
+
+  // ---- Overview dashboard (CR-014 step 6, brief §12). Every figure is one aggregate over a read model table.
+  /** Calls logged in the range, and how many ended Confirmed or Price changed. */
+  calls(tenantId: string, range: DayRange): Promise<{ total: number; confirming: number }>;
+  /** Matches suggested and matches confirmed in the range. */
+  matchesIn(tenantId: string, range: DayRange): Promise<{ suggested: number; confirmed: number }>;
+  proposalsSent(tenantId: string, range: DayRange): Promise<number>;
+  visitsDone(tenantId: string, range: DayRange): Promise<number>;
+  /** Visits scheduled in the range that are not completed. */
+  visitsPlanned(tenantId: string, range: DayRange): Promise<number>;
+  dealsInProcess(tenantId: string): Promise<{ open: number; overdue: number }>;
+  dealsClosed(tenantId: string, range: DayRange): Promise<{ n: number; valueInr: number }>;
+  enquiriesReceived(tenantId: string, range: DayRange): Promise<number>;
+  /** Listed offers with an enquiry and no call since, and the oldest such enquiry. */
+  enquiriesWaiting(tenantId: string): Promise<{ offers: number; oldest: Date | null }>;
+  /** Demand records that reached each stage of the funnel. */
+  funnel(tenantId: string): Promise<{ records: number; called: number; matched: number; proposal: number; siteVisit: number; inProcess: number; closed: number }>;
+  /** Share of active supply and demand with 8 or more fields filled, and the average score of records called in the range. */
+  completeness(tenantId: string, calledRange: DayRange): Promise<{ supplyPct: number | null; demandPct: number | null; avgCalled: number | null }>;
+  sourceQuality(tenantId: string): Promise<{ source: string; rowsUploaded: number; readyToList: number; withEnquiry: number; reachedCall: number }[]>;
 }
 
 // ------------------------------------------------------------------------------------------ chat (INS-04)

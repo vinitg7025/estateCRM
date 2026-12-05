@@ -37,6 +37,7 @@ jobs:
     retention-purge: '30 22 * * 6' # Sunday 04:00 IST
     expire-idempotency-keys: '20 * * * *' # hourly
     reconcile-counters: '0 22 * * *' # nightly 03:30 IST
+    republish-offer-facts: on-demand # one-time back fill when offer facts gain a field (CR-014 step 2)
   journeys:
     life-curve-nightly: '30 20 * * *' # 02:00 IST, must finish by 04:00 IST (NFR-9)
     demand-gap-refresh: '15 21 * * *' # 02:45 IST

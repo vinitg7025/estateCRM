@@ -32,6 +32,10 @@
       "name": "Life curve"
     },
     {
+      "name": "Notes",
+      "description": "Notes on supply and demand records (CR-015)"
+    },
+    {
       "name": "Offers"
     },
     {
@@ -123,6 +127,558 @@
         "x-rate-limit": "20/s per user, burst 40 (token bucket at web)",
         "x-timeout-ms": 2000,
         "x-idempotency": "safe (read-only)",
+        "x-emits": []
+      }
+    },
+    "/v1/notes": {
+      "get": {
+        "operationId": "listNotes",
+        "summary": "Notes on a supply or demand record, newest first (staff notes and notes imported from uploads; CR-015)",
+        "tags": [
+          "Notes"
+        ],
+        "security": [
+          {
+            "staffViaWeb": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "subjectType",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "offer",
+                "demand"
+              ]
+            }
+          },
+          {
+            "name": "subjectId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of notes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "x-roles": [
+          "Admin",
+          "Manager",
+          "Demand agent",
+          "Supply agent",
+          "Data operator"
+        ],
+        "x-rate-limit": "20/s per user, burst 40 (token bucket at web)",
+        "x-timeout-ms": 2000,
+        "x-idempotency": "Safe, read-only.",
+        "x-emits": [],
+        "x-paginated": true
+      },
+      "post": {
+        "operationId": "addNote",
+        "summary": "Add a note to a supply or demand record (CR-015 C15-4)",
+        "tags": [
+          "Notes"
+        ],
+        "description": "Notes are added, never overwritten. 404 not-found when the record is unknown to journeys. The text is personal data: never logged, never put in an event.",
+        "security": [
+          {
+            "staffViaWeb": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "subjectType": {
+                    "type": "string",
+                    "enum": [
+                      "offer",
+                      "demand"
+                    ]
+                  },
+                  "subjectId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "required": [
+                  "subjectType",
+                  "subjectId",
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Note added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "x-roles": [
+          "Admin",
+          "Manager",
+          "Demand agent",
+          "Supply agent",
+          "Data operator"
+        ],
+        "x-rate-limit": "20/s per user, burst 40 (token bucket at web)",
+        "x-timeout-ms": 2000,
+        "x-idempotency": "Idempotency-Key (UUID, 24 h, per user+route); replay returns the original status and body",
+        "x-emits": [
+          "note.added.v1"
+        ]
+      }
+    },
+    "/v1/notes/{noteId}": {
+      "parameters": [
+        {
+          "name": "noteId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "editNote",
+        "summary": "Change the text of your own note within 24 hours (CR-015 C15-4)",
+        "tags": [
+          "Notes"
+        ],
+        "description": "403 not-own-note (someone else's note, or an imported note); 409 note-locked (more than 24 hours old).",
+        "security": [
+          {
+            "staffViaWeb": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/merge-patch+json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Note changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "x-roles": [
+          "Admin",
+          "Manager",
+          "Demand agent",
+          "Supply agent",
+          "Data operator"
+        ],
+        "x-rate-limit": "20/s per user, burst 40 (token bucket at web)",
+        "x-timeout-ms": 2000,
+        "x-idempotency": "Full replacement of the text, idempotent by design.",
+        "x-emits": []
+      },
+      "delete": {
+        "operationId": "deleteNote",
+        "summary": "Delete your own note within 24 hours (CR-015 C15-4)",
+        "tags": [
+          "Notes"
+        ],
+        "security": [
+          {
+            "staffViaWeb": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "x-roles": [
+          "Admin",
+          "Manager",
+          "Demand agent",
+          "Supply agent",
+          "Data operator"
+        ],
+        "x-rate-limit": "20/s per user, burst 40 (token bucket at web)",
+        "x-timeout-ms": 2000,
+        "x-idempotency": "DELETE of a note already gone returns 404.",
+        "x-emits": []
+      }
+    },
+    "/v1/calls-list": {
+      "get": {
+        "operationId": "getCallsList",
+        "summary": "Calls list (CR-014 step 1, PRD §5.6.3) - ranked calls for today, no capacity",
+        "tags": [
+          "Queues"
+        ],
+        "description": "Today's calls for the supply and demand teams in one ranked list. Ranks (brief §8.1): 1 listed record with an enquiry and no\ncall since; 2 new match; 3 demand with a follow-up due or past; 4 owner supply with completeness under 8; 5 supply with\ncompleteness under 8; 6 Ageing or Stale on the life curve; 7 everything else with a contact; 8 added by hand. Ranks 1-3 are the\nMust call queue, 4-8 Should call. Records with no phone, WhatsApp or email (hasContact=false in the record facts) never appear.\nUntil the completeness score exists (step 3), ranks 4 and 5 hold owner supply and other supply that is not yet Verified.",
+        "security": [
+          {
+            "staffViaWeb": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "queueOf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "everyone"
+            },
+            "description": "everyone, or a user id (that user's assigned records)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ranked calls with today's counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallsListPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "x-roles": [
+          "Admin",
+          "Manager",
+          "Demand agent",
+          "Supply agent"
+        ],
+        "x-rate-limit": "20/s per user, burst 40 (token bucket at web)",
+        "x-timeout-ms": 2000,
+        "x-idempotency": "safe (read-only)",
+        "x-emits": [],
+        "x-pagination": "cursor (limit default 25, max 100); response {items, nextCursor, callsDoneToday, callsLeft}"
+      }
+    },
+    "/v1/calls-list/additions": {
+      "post": {
+        "operationId": "addToCallsList",
+        "summary": "Add records to today's calls list by hand (Inbox bulk action Add to calls; rank 8)",
+        "tags": [
+          "Queues"
+        ],
+        "security": [
+          {
+            "staffViaWeb": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 1000,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "subjectType": {
+                          "type": "string",
+                          "enum": [
+                            "offer",
+                            "demand"
+                          ]
+                        },
+                        "subjectId": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "subjectType",
+                        "subjectId"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "items"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Added and skipped rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "added": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "alreadyListed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "subjectId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "unknown-record",
+                              "no-contact",
+                              "closed"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "subjectId",
+                          "reason"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "added",
+                    "alreadyListed",
+                    "skipped"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "x-roles": [
+          "Admin",
+          "Manager",
+          "Demand agent",
+          "Supply agent"
+        ],
+        "x-rate-limit": "2/s per user (each call up to 1,000 rows)",
+        "x-timeout-ms": 30000,
+        "x-idempotency": "Idempotency-Key (24 h, per user+route); replay returns the original body.",
         "x-emits": []
       }
     },
@@ -698,7 +1254,7 @@
         "tags": [
           "Calls"
         ],
-        "description": "One transaction: insert call, update queue item (done / attempts), and by outcome: confirmed → life curve day 0 (+ Upcoming→Available if availableNow, Dormant demand → reactivated, New demand → Contacted); no_answer → attempt+1, reschedule next working day, 3rd consecutive → personUnreachable=true and item closed (offer) or moved to to_contact/unreachable (demand); already_gone / unwilling (offer only) → Inactive + offer.retired.v1. confirmed on an Inactive offer reactivates it (R-12; derived status, usually Available). Every call emits call.logged.v1 (records sets the unreachable flag from personUnreachable).",
+        "description": "One transaction: insert call, update queue item (done / attempts), and by outcome: confirmed → life curve day 0 (+ Upcoming→Available if availableNow, Dormant demand → reactivated, New demand → Contacted); no_answer → attempt+1, reschedule next working day, 3rd consecutive → personUnreachable=true and item closed (offer) or moved to to_contact/unreachable (demand); already_gone / unwilling (offer only) → Inactive + offer.retired.v1. confirmed on an Inactive offer reactivates it (R-12; derived status, usually Available). Every call emits call.logged.v1 (records sets the unreachable flag from personUnreachable). CR-014 step 5: price_changed acts as confirmed (the new price is sent by web to records, which keeps the price history); wrong_number is not an attempt and leaves the attempt counts unchanged (records flags the number); unwilling (offer) no longer retires: the offer keeps its status, records marks the source unwilling (never listed, still matched) and the record leaves Calls. Every outcome except already_gone and unwilling schedules the record for nextCallDate (default: confirmed / price_changed +14 days, no_answer and wrong_number next working day) with reason call_back. An unreachable demand leaves Calls (S5-7) until an enquiry, a new match or a manual add.",
         "security": [
           {
             "staffViaWeb": []
@@ -4792,6 +5348,104 @@
       }
     },
     "schemas": {
+      "Note": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subjectType": {
+            "type": "string"
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "staff",
+              "upload"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "\"note\" for staff notes; \"imported from upload <code>\" for imported ones"
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The note (personal data possible; null after retention purge)"
+          },
+          "authorUserId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "authorName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "editedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "editable": {
+            "type": "boolean",
+            "description": "The caller wrote it less than 24 hours ago"
+          }
+        },
+        "required": [
+          "id",
+          "subjectType",
+          "subjectId",
+          "source",
+          "label",
+          "text",
+          "authorUserId",
+          "authorName",
+          "createdAt",
+          "editedAt",
+          "editable"
+        ]
+      },
+      "NotePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
       "Accepted": {
         "type": "object",
         "additionalProperties": false,
@@ -5343,6 +5997,136 @@
           "version"
         ]
       },
+      "CallsListItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Queue item id, or the subject id for rank 8 additions"
+          },
+          "subjectType": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "demand"
+            ]
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subjectCode": {
+            "type": "string"
+          },
+          "callRank": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          },
+          "queue": {
+            "type": "string",
+            "enum": [
+              "must_call",
+              "should_call"
+            ]
+          },
+          "reasonText": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "One plain sentence, e.g. \"Enquiry from website, 6 hours ago.\", \"Matched to 2 demands.\", \"Owner, not yet called.\", \"Price missing.\", \"Call back as agreed.\" (CR-014 step 5)"
+          },
+          "reasonAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "assignedUserId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "lifeStage": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LifeStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dayCount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nextCallDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        },
+        "required": [
+          "id",
+          "subjectType",
+          "subjectId",
+          "subjectCode",
+          "callRank",
+          "queue",
+          "reasonText",
+          "attempts"
+        ]
+      },
+      "CallsListPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallsListItem"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "callsDoneToday": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "callsLeft": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "callsDoneToday",
+          "callsLeft"
+        ]
+      },
       "QueueSectionSummary": {
         "type": "object",
         "additionalProperties": false,
@@ -5841,7 +6625,9 @@
               "confirmed",
               "no_answer",
               "already_gone",
-              "unwilling"
+              "unwilling",
+              "price_changed",
+              "wrong_number"
             ]
           },
           "availableNow": {
@@ -5934,7 +6720,9 @@
               "confirmed",
               "no_answer",
               "already_gone",
-              "unwilling"
+              "unwilling",
+              "price_changed",
+              "wrong_number"
             ]
           },
           "attemptNo": {

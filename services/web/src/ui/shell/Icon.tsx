@@ -1,5 +1,15 @@
 // Line icons from the prototype (ICON map). Decorative: always aria-hidden; the button carries the label.
 const PATHS = {
+  inbox: <path d="M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z" />,
+  match: <path d="M8 7h12M8 7l3-3M8 7l3 3M16 17H4M16 17l-3-3M16 17l-3 3" />,
+  contacts: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+    </>
+  ),
+  lists: <path d="M4 6h16M4 12h16M4 18h10" />,
+  listing: <path d="M3 11l9-7 9 7v9H3zM9 20v-6h6v6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   queue: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
   dash: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,

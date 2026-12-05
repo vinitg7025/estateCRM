@@ -9,6 +9,7 @@ export type Intent =
   | { kind: 'add-supply'; demand?: string }
   | { kind: 'matches'; demand?: string }
   | { kind: 'upload' }
+  | { kind: 'list' }
   | { kind: 'review' }
   | { kind: 'dashboard' }
   | { kind: 'exports' }
@@ -31,14 +32,15 @@ export interface SlashAction {
 
 /** The "/" menu, in the prototype's order (docs/prototype, SLASH). */
 export const SLASH_ACTIONS: readonly SlashAction[] = [
-  { command: '/queue', label: 'My queue' },
-  { command: '/desks', label: 'Business / Capital desks, Network, Watchlist' },
-  { command: '/add demand', label: 'Quick add a requirement (phone first)' },
-  { command: '/add supply', label: 'Add supply' },
-  { command: '/matches', label: 'Matches to confirm' },
-  { command: '/upload', label: 'Upload a sheet' },
+  { command: '/calls', label: 'Calls' },
+  { command: '/desks', label: 'Other opportunities (business, capital, network, watchlist)' },
+  { command: '/add demand', label: 'Quick add demand (phone first)' },
+  { command: '/add supply', label: 'Quick add supply' },
+  { command: '/find matches', label: 'Matches to confirm' },
+  { command: '/upload', label: 'Upload file' },
+  { command: '/list', label: 'Ready to list' },
   { command: '/review', label: 'Review uncertain merges and unclear rows' },
-  { command: '/dashboard', label: 'Dashboards' },
+  { command: '/dash', label: 'Dashboards' },
   { command: '/exports', label: 'My exports' },
 ];
 
@@ -71,6 +73,7 @@ export function parseIntent(input: string): Intent {
     const arg = rest.join(' ');
     switch (cmd) {
       case '/queue':
+      case '/calls':
         return { kind: 'queue' };
       case '/desks':
         return { kind: 'desks' };
@@ -79,11 +82,15 @@ export function parseIntent(input: string): Intent {
           return dem ? { kind: 'add-supply', demand: dem } : { kind: 'add-supply' };
         return { kind: 'quick-add', side: arg.startsWith('demand') || !arg ? 'Demand' : 'Supply' };
       case '/matches':
+      case '/find':
         return dem ? { kind: 'matches', demand: dem } : { kind: 'matches' };
       case '/upload':
         return { kind: 'upload' };
+      case '/list':
+        return { kind: 'list' };
       case '/review':
         return { kind: 'review' };
+      case '/dash':
       case '/dashboard':
       case '/dashboards':
         return { kind: 'dashboard' };
@@ -125,4 +132,36 @@ export function parseIntent(input: string): Intent {
 export function titleFor(text: string): string {
   const t = text.replace(/^\//, '').trim();
   return t.length > 46 ? `${t.slice(0, 45)}…` : t;
+}
+
+/**
+ * CR-014 step 1 (rule 6.4): commands that open a screen in the main area instead of answering in the drawer.
+ * Returns the route, or null for anything answered in the drawer.
+ */
+export function routeForIntent(intent: Intent, role: string): string | null {
+  switch (intent.kind) {
+    case 'queue':
+      return '/calls';
+    case 'desks':
+      return '/other';
+    case 'dashboard':
+      return '/dashboards';
+    case 'upload':
+      return '/upload';
+    case 'review':
+      return '/review';
+    case 'list':
+      return '/?tile=readyToList';
+    case 'matches':
+      return intent.demand ? null : '/matches';
+    case 'quick-add':
+      return intent.text ? null : `/quick-add?side=${intent.side}`;
+    case 'add-supply':
+      return intent.demand ? null : '/quick-add?side=Supply';
+    case 'open':
+      return /^(INV|DEM|PER|PRJ|PRP|BIZ|CAP|EQP|WCH)-/.test(intent.code) ? `/r/${intent.code}` : null;
+    default:
+      void role;
+      return null;
+  }
 }

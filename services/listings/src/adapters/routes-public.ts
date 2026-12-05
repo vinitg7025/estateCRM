@@ -1,6 +1,7 @@
 // Public website API routes (US-33): per-key rate limit (R-1), edge-cache headers, cursors bound to the query.
 import type { operations } from '@11e/contracts/listings';
 import { HttpError } from '@11e/http';
+import { sql } from '@11e/db';
 import type { Service, ServiceContext } from '@11e/http';
 import { principalOf } from '@11e/auth';
 import type { PublicCursor } from '../application/ports.js';
@@ -83,6 +84,11 @@ export function registerPublicRoutes(svc: Service<operations>, deps: AppDeps): v
   const publicGet = async (c: ServiceContext, type: PublicSubjectType, publicId: string) => {
     const tenantId = await website(c);
     const item = await run(() => getPublic(s, tenantId, c.get('correlationId'), type, publicId));
+    // CR-014 step 4 (S4-9): count a detail view of a listing (until website analytics arrive in step 12)
+    if (type === 'listing')
+      await sql`update listings.publication set views = views + 1 where tenant_id = ${tenantId} and public_id = ${publicId}`
+        .execute(deps.db)
+        .catch(() => undefined);
     cacheable(c);
     return c.json(item.payload);
   };

@@ -8,7 +8,7 @@ export async function emitAudit(
   tx: Tx,
   a: {
     id?: string;
-    action: 'contact_viewed' | 'contacts_exported' | 'records_merged' | 'merge_undone';
+    action: 'contact_viewed' | 'contacts_exported' | 'records_merged' | 'merge_undone' | 'inbox_bulk_action';
     actorUserId: string;
     subjectType: string;
     subjectId: string;

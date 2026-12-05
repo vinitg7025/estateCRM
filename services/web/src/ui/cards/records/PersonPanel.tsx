@@ -10,7 +10,7 @@ import type { Body, Ok } from '../../lib/contract';
 import type { PanelProps, ShellActions } from '../../shell/types';
 import { ActionButton, Chip, Done, ErrorNote, useAction } from '../Card';
 import { Input, KV, Select } from '../common';
-import { Loaded, PagedList, RevealContact } from './parts';
+import { Loaded, PagedList } from './parts';
 import { CallRow } from './shared';
 import { FLAG_LABELS, roleAllows, ROLES } from './logic';
 
@@ -34,20 +34,28 @@ export function PersonPanel({ props, shell }: PanelProps<{ code: string }>) {
               </Chip>
             ))}
           </div>
+          {(p.aliases ?? []).length > 0 && (
+            // CR-014 step 3 (brief §15.3 P3): other names and companies seen with this phone; nothing is renamed.
+            <p className="small muted">
+              Also known as: {(p.aliases ?? []).map((a) => [a.name, a.company].filter(Boolean).join(', ')).filter(Boolean).join(' · ')}
+            </p>
+          )}
           <KV
             rows={[
               ['Party type', p.partyType],
               ['Participant role', p.participantRole],
-              ['Phones', (p.phonesMasked ?? []).join(', ') || null],
-              ['Email', p.hasEmail ? 'on file' : null],
-              ['WhatsApp', p.hasWhatsapp ? 'on file' : null],
+              // CR-014 step 1: contacts in full unless Pilot mode is on
+              ['Name', p.name ?? null],
+              ['Phones', (p.contact?.phones ?? p.phonesMasked ?? []).join(', ') || null],
+              ['Email', p.contact ? p.contact.emails.join(', ') || null : p.hasEmail ? 'on file' : null],
+              ['WhatsApp', p.contact ? p.contact.whatsappPhone : p.hasWhatsapp ? 'on file' : null],
               [
                 'Linked',
                 `${p.linked?.offers ?? 0} offers · ${p.linked?.demands ?? 0} demands · ${p.linked?.enquiries ?? 0} enquiries`,
               ],
             ]}
           />
-          <RevealContact subjects={[{ type: 'person', id: p.id, label: p.displayName }]} />
+          {p.contactMasked && <p className="small muted">Contacts are hidden while Pilot mode is on.</p>}
           <Flags p={p} shell={shell} onChanged={res.reload} />
           <PagedList<R['schemas']['Demand']>
             title="Demands"

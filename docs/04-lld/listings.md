@@ -678,3 +678,16 @@ built only from allow-listed fields and passes by construction, but it's scanned
 - **OQ-L4** `publicDescriptionSource` (records' free source text) isn't fetched in Phase 1, because source text can
   hide contacts. The public description is generated from fields or written by staff in C-12. Confirm that this is
   acceptable.
+
+## CR-014 step 4 delta (approved 2026-12-04)
+- Migration `0003_cr014_step4.sql`: offer facts for L1, L2, L6, L9 and honest wording (`side_confirmed`, `in_scope`, `has_contact`, `extraction_confidence`, `confirmed_by_person`, `tags`, `advertiser_type`); publication `show_price`, `show_photos`, `views`, `listable_sent`.
+- Ceiling: RERA caps removed; new reasons `side_unconfirmed`, `out_of_scope`, `no_locality`, `no_config`, `no_area`, `no_price` (unless Show price off), `no_contact`, `low_confidence` (< 0.85 and not confirmed); `REASON_SHORT` words; `firstReason`. Reconcile emits `offer.listability_changed.v1` (records) when listable / with details / first reason change.
+- Public text `listingText` (§17.4 template, honest wording); description and checked photos at both levels; price omitted when Show price is off; staff description ignored. Scan text = generated text + amenities.
+- `POST /v1/publications/bulk` (list_anonymous, take_down, upgrade; per-row skip reasons). Views counted on public detail reads. Publication summaries add publishedAt, lastChangedBy, views, showPrice, showPhotos, verified.
+- Renditions with `sharp` (`adapters/images.ts`): rotate, ≤ 1,600 px JPEG, 400 px thumbnail, no metadata. A restored photo is reopened and processed again.
+
+## CR-014 step 5 delta (approved 2026-12-05)
+- Migration `0004_cr014_step5.sql`: `offer_input.source_unwilling` (from the offer facts). Ceiling reason `source_unwilling` caps at Private, is never publishable and reads "Owner not willing to work with us" on the greyed List button.
+
+## CR-014 step 6 delta (approved 2026-12-05)
+- When a publish attempt is blocked by the privacy scan, listings emits `offer.privacy_blocked.v1` (offer id and the kinds found: phone, email, link, handle, unit, address, building) in the same transaction as the scan row, so records can show the offer in Review.

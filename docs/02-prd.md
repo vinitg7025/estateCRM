@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Project | 11 Estates CRM (estateCRM) |
-| Version | 0.7 |
-| Date | 2026-09-30 |
+| Version | 0.8 |
+| Date | 2026-12-03 |
 | Based on | `docs/01-brd.md` v0.6 (approved 2026-09-24 via CR-003); worked scenarios from `docs/inputs/vinit-journeys-artifact.md` |
-| Status | APPROVED 2026-09-24; v0.7 (CR-005, CR-006, CR-012) re-approved 2026-09-30 (frozen; changes via Change Request) |
+| Status | APPROVED 2026-09-24; v0.7 (CR-005, CR-006, CR-012) re-approved 2026-09-30; v0.8 (CR-014 step 1) approved 2026-12-03 (frozen; changes via Change Request) |
 
 ### Change log
 | Version | Change |
@@ -17,6 +17,7 @@
 | 0.5.1 | CR-005 (2026-09-24): new §8.4, the Phase 1a pilot on free plans with temporary NFR relaxations and a paid-plan gate. |
 | 0.6 | CR-006 (2026-09-24): aligned with Vinit's extractor master file. Appendix C is now the exact 89-column upload schema. Area is a range plus a basis. Source ads with split records. Extractor dedup trusted, with possible repeats sent to review. Idempotent master re-uploads with migration maps. Review reason codes. Outside-MMR flag. CRM working columns ignored. Pilot anonymise switch. Unknown market. |
 | 0.7 | CR-012 (2026-09-30): Appendix C gains optional `building_name` and `floor` (91 columns; strict mode accepts the 89-column files of older extractor versions too). `crm_notes` is imported as a note on the record instead of being ignored. Proposal feedback gains "maybe" (neutral). CR-011: residential matching allows ±1 BHK. |
+| 0.8 | CR-014 step 1 (2026-12-03), from the owner's Developer Brief of 2026-11-29: the Inbox table is the home screen; a 12-item sidebar whose items open screens in the main area; chat becomes a command bar with an answer drawer; the Calls list replaces My queue (no capacity); the record screen of brief §8.2/§8.6–8.8; phones shown to all staff roles with dial and WhatsApp, governed by a tenant Pilot mode switch; Export log and record access log. New §5.6 is authoritative where it differs from §5.1–5.5. Roles unchanged. |
 
 ### Decisions for this PRD
 | # | Decision | Source |
@@ -271,6 +272,9 @@ To contact, To qualify, Reconfirm due, In sourcing, Sourcing requests open, Open
 
 ## 5. User interface (chat-first + My queue)
 
+> **v0.8:** §5.6 (CR-014 step 1) supersedes §5.1–§5.3 and the My queue rule R-UI-4 where they differ. Contact reveal
+> (R-VIS-3: Show contact with a purpose) is replaced by §5.6.5.
+
 ### 5.1 Principles (unchanged from v0.3, extended)
 - **The chat is home.** Every function is reachable by typing, by "/" quick actions or by sidebar shortcuts. Results come
   back as interactive cards. Larger views open in the side panel (D-9).
@@ -303,6 +307,112 @@ To contact, To qualify, Reconfirm due, In sourcing, Sourcing requests open, Open
   - Supply agent: Must call, Should call (today), Sourcing requests, Stale Public offers.
   - Manager: team queues and life-curve health.
 - The composer and suggestions sit below the tiles.
+
+### 5.6 Screens shell (v0.8, CR-014 step 1)
+Source: `docs/change-requests/CR-014-step1.md` part B, which holds the full rules; the owner's brief sections 6, 7, 8 and
+17.1 give the exact labels. Summary:
+
+#### 5.6.1 Shell
+- **Home is the Inbox** (not a chat thread). **Sidebar, in order:** Inbox, Calls, Matches, Contacts, Lists, Listings,
+  Dashboards, Quick add, Upload, Review, Other opportunities, Settings. Each opens a screen in the main area that replaces
+  the previous one; nothing overlays the main area.
+- Badges: Inbox (enquiries to call + new matches + today's rows that need a side), Calls (planned today), Matches (new),
+  Listings (enquiries not yet called), Review (open items).
+- Until their build step lands: Matches shows the existing match lists, Listings the existing publications list,
+  Contacts a phone search over People, Lists the text "Built in step 8".
+- **Command bar:** `/upload`, `/add supply`, `/add demand`, `/find matches`, `/list`, `/calls`, `/dash` open screens;
+  plain questions answer in a drawer above the input (table + Download as Excel); the main area is unchanged.
+- **Top bar:** pilot notice only while Pilot mode is ON; user name; bell (new enquiries + new matches).
+- Desktop-first at 1,366 px; Calls and the record screen work at 390 px. Table header and bulk bar stay fixed.
+
+#### 5.6.2 Inbox
+Six tiles (New today, Ready to list, Needs a side, Enquiries to call, New matches, Calls today) with "Updated N min ago";
+a tile filters the table and is outlined, a second click clears. Table columns in order: checkbox, Side, Type, Locality,
+Config, Area, Price, Advertiser, Phone, Seen in, Complete, Matches, State, Flag, Open. Phone has a `tel:` and a `wa.me`
+button (1 click each). Side badge (Supply green, Demand blue, Unsure amber) changes side in 2 clicks. Default sort,
+filter chips (Scope default Mumbai region; Not relevant hidden), bulk bar (Mark as Supply, Mark as Demand, Mark not
+relevant with 10-second Undo, Find matches, Add to calls, Download Excel; 1,000 rows), empty states: brief §7.3–§7.7.
+Step 1 values: Complete is blank (score in step 3); Ready to list uses the current publication eligibility (L1–L9 in
+step 4); List buttons come in step 4.
+
+#### 5.6.3 Calls
+No capacity, Planned today or overdue count. Shows Calls done today and Calls left, and a "Queue of" selector (Everyone
+or one user, default Everyone). Ranks 1–3 are Must call, 4–8 Should call (brief §8.1). Every row carries a Reason
+sentence. Records without phone, WhatsApp or email never enter the list.
+
+#### 5.6.4 Record screen
+Opens from Call, Open or a match row within 2 s. Header (one-line facts, advertiser with Owner/Broker tag, phone large with
+dial and WhatsApp, age tag, code small and grey, "Also N other ads from this number", Add another); a one-line status text
+(the three axes move to History); Missing now (empty required fields as inputs); Known details (collapsed, count, pencil);
+outcome row (Confirmed, Price changed, Already sold or rented, No answer, Not interested, Wrong number) and Save and next;
+exactly five tabs: Details, History, Matches, Source rows, Same phone. Control budget: brief rule 8.8. Step 1 maps the
+outcomes to the existing call outcomes; their full effects and the notes box are step 5.
+
+#### 5.6.5 Contacts and Pilot mode
+- Admin, Manager, Demand agent, Supply agent and Data operator (every staff role of §2.1) see phones, emails and names in
+  full on every staff screen, with no Show button or purpose. The Website client never receives contacts (§8.3).
+- **Pilot mode** (tenant setting, Admin only) replaces "Anonymise contacts on import". ON: contacts masked for everyone,
+  dial and WhatsApp disabled, pilot notice shown, imports anonymised. OFF: no masking, no notice. Default OFF, except the
+  pilot environment, where it stays ON until the paid-plan gate of §8.4 is passed and the owner switches it off.
+- "Keep crm_notes as notes on import" moves to Settings (Admin). The upload form no longer shows either switch.
+- **Export log:** every Download Excel records user, time, row count and filter; Admin reads it in Settings.
+- **Access log:** each record-screen open writes one audit entry (`record_viewed`: user, record, time; never values).
+
+#### 5.6.6 Original ad, notes, leaner Inbox (CR-015, approved 2026-12-04)
+- **Inbox table:** 13 columns. Seen in and Matches are removed, and so is the New matches tile. Matching still runs in the
+  background; matches show only when asked for (Matches tab, Find matches, Matches page).
+- **Record screen header** shows "Seen in" (source, latest date, times seen).
+- **Original ad:** a collapsible block under the header with the newspaper ad or WhatsApp message behind the record, plus
+  "N versions" when other wordings were seen. Source rows lists each sighting with its text. Shown in full to staff like
+  contacts; with Pilot mode on, phones, emails, links and unit numbers in it are masked. Hand-typed records say so.
+- **Notes:** every supply and demand record has a Notes box. Notes are added, never overwritten; each shows author and
+  time, newest first, together with notes imported from crm_notes. The author can edit or delete a note for 24 hours.
+  Note text is personal data: never logged, never in events.
+
+#### 5.6.7 Splitting, people and duplicates, completeness, Quick add (CR-014 step 3, approved 2026-12-04)
+- **Completeness score:** 10 core fields per side (brief §14.1), stored and recomputed on every save and upload; a field
+  marked "Unknown, owner will not say" counts. Inbox Complete column and record header show "6 of 10" in the band colour
+  (0 to 4 Needs a call red, 5 to 7 Getting there amber, 8 to 10 Complete green). "Record improved: 4 to 8" after a save
+  that adds 3 or more. Matching skips records that are not ready to match (§14.4) and says what is missing.
+- **Splitting:** the file's own split is kept; an unsplit supply ad listing two or more units, each with its own price,
+  becomes one offer per unit ("1 of 3"); otherwise one record with the flag "May hold several units". A price-list row
+  without a unit takes its siblings' unit. A generic broker ad is one record tagged Broker advert.
+- **People and reposts:** the same phone, locality and config with area within 3% and price within 5% is a repost (Last
+  seen only); with a number missing, the same project and 90% similar text; otherwise Review. Other names and companies
+  seen with a phone are kept as "also known as". A second source flags a price gap above 3%.
+- **Quick add:** one page for both sides (phone looked up at 10 digits, side, classification, locality, size, price),
+  "Type what they told you" with Undo per filled field, More details folded, Save / Save and add another / Save and open
+  record, Merge (keep the existing record) or Create anyway on a close match.
+- **Demand fields:** Buyer type (End user, Investor, Company) and Financing (Own funds, Home loan, Not known yet).
+
+#### 5.6.8 Listing (CR-014 step 4, approved 2026-12-04)
+- **Rules L1 to L9** (brief §11.2) decide Anonymous listing; With details also needs Verified and one Checked photo. No
+  RERA number is required. A failing record shows a greyed List button with the first rule in words ("Add price to list");
+  the Inbox Ready to list tile and filter use the same answer, computed by listings.
+- **Inbox:** List button per supply row; bulk List anonymously with Confirm; skipped rows named with their reason.
+- **Listings screen:** tiles (Live on website, Enquiries not yet called, Verified share); table with level ("With details"
+  for the top level), details, listed on, views, enquiry, complete, life curve, phone, Show price and Show photos;
+  bulk Take down, Upgrade to With details, Download Excel.
+- **Public text** is generated from the fields only (§17.4 template, honest wording rule); staff cannot type it. The
+  scan reads the generated text and public staff fields, never the raw ad.
+- **Photos** (§32.6): 20 per property, 15 MB, JPG/PNG/WebP (HEIC not yet: see STATUS); drag order, cover, Checked
+  tick, Mark all checked, Delete with 10 s Undo; stored at 1,600 px plus a 400 px thumbnail without EXIF/GPS. Only
+  Checked photos of a live listing with Show photos on are public.
+
+#### 5.6.9 Call screen and outcomes (CR-014 step 5, approved 2026-12-04)
+- **Calls list:** the reason names the real cause ("Price missing", "Owner, not yet called", "Matched to 2 demands", "Call back as agreed"). Unreachable and Not interested records are not listed; a scheduled record returns on its date.
+- **Call screen:** the Complete bar moves as fields are filled, before saving. Price accepts 4.65cr, 85L, 99 lacs, 95K, 2.75L/mo. Area units sq ft, sq m, sq yd, acre, gunta; basis Carpet, Built up, RERA carpet. Ready now button; optional Facing and Age of building.
+- **Notes box "Type what they told you":** read by fixed rules only (no model); each proposed field shows Keep or Undo; nothing saves until Save and next. The text is stored as a note.
+- **Outcomes (§8.5):** Confirmed; Price changed (new price required, old price kept in a price history, then as Confirmed; matches above budget go to Review); Already sold or rented (Inactive, unlisted, price kept, matched demand owners notified); No answer (back tomorrow, third in a row = Unreachable, leaves Calls); Not interested (source marked unwilling, never listed, still matched, leaves Calls); Wrong number (not an attempt; number flagged, correct number asked).
+- **Next call date** schedules the record on that date for every outcome except Already sold and Not interested. Defaults: Confirmed and Price changed 14 days, No answer and Wrong number next working day.
+- **Unreachable** applies to supply and demand; it ends when an enquiry, a new match or a new ad arrives, or a person adds the record to calls.
+- **Demand value lists** follow the brief: buyer type End user, Investor, Tenant (company), Tenant (family); financing Self funded, Bank loan, Not sure.
+
+#### 5.6.10 Matches, Dashboards and Review (CR-014 step 6, approved 2026-12-05)
+- **Matches (brief §10):** a table with one row per match: Score (0 to 100 with a bar), Demand, Supply (locality, config, area, price, advertiser, phone with Dial and WhatsApp), Why it fits (one sentence), a Reconfirm tag when a supply is Stale, and Confirm match, Not a match, Call demand, Call supply. Not a match asks Price, Area (Too small or Too large), Locality, Timing or Other; the pair never returns. A record's Matches tab shows its top five by score. Matching never contacts anyone.
+- **Weights (decision Q8):** locality 40, price 40, area 10, timing 10; BHK stays a hard filter (±1) and furnishing a note, both weight 0; editable in Settings.
+- **Dashboards (brief §12):** one page, four blocks: Stock (always the current total), Listings, Pipeline (with the funnel strip) and Data health (with Rejected rows and Source quality per newspaper). Period switch Today, This week, This month (default This week). Each tile shows "+312 vs last week" and opens its filtered list. Each block shows "Updated X min ago" and a grey Stale tag past 60 minutes. Commission tiles and anything that needs the step 11 screens read "Step 11". The Activity log and Market data links are greyed until steps 9 and 10.
+- **Review (brief §15.4):** the Inbox table with a checkbox on every row, in five groups: possible duplicates involving a listed record; Unsure side with a phone and a price; other possible duplicates; other Unsure side; contact detail found in text. Bulk buttons Apply suggestion, Mark as Supply, Mark as Demand and Not a real record work on up to 100 rows at once and show the count first. Apply suggestion merges only duplicate pairs rated high. Review never blocks calls or listing.
 
 ### 5.4 Card and panel catalogue
 | ID | Card / panel | Appears when | Main actions | Roles |

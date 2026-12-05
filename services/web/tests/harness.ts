@@ -1,4 +1,6 @@
 // Builds web's HTTP app on the in-memory adapters (contract tests with response validation on, NODE_ENV=test).
+import { Settings } from '../src/application/settings';
+import type { ExportLogEntry, SettingsStore, TenantSettings } from '../src/application/settings';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { observe } from '@11e/observability';
 import { containsContact } from '@11e/redaction';
@@ -75,6 +77,8 @@ export async function harness(extra: Partial<ApiDeps> | ((p: Parts) => Partial<A
     clock,
     looksLikePii: containsContact,
   });
+  const settingsStore = new MemorySettingsStore();
+  const settings = new Settings(settingsStore, true, () => crypto.randomUUID(), () => clock.now());
   const parts: Parts = { memory, auth, clock, sessions, tokens, keyring, users: userAdmin, audit };
   const svc = buildApi({
     db: null,
@@ -88,6 +92,7 @@ export async function harness(extra: Partial<ApiDeps> | ((p: Parts) => Partial<A
     environment: { name: 'local', pilot: true, vocabularyVersion: null },
     users: userAdmin,
     audit,
+    settings,
     ...(typeof extra === 'function' ? extra(parts) : extra),
   });
   const as = (userId: string, init: RequestInit = {}): RequestInit => ({
@@ -99,5 +104,33 @@ export async function harness(extra: Partial<ApiDeps> | ((p: Parts) => Partial<A
   });
   const staff = (u: { id: string; tenantId: string; role: StaffContext['role']; isDataOperator: boolean }) =>
     ({ tenantId: u.tenantId, userId: u.id, role: u.role, isDataOperator: u.isDataOperator, user: u }) as StaffContext;
-  return { ...parts, userRepo: users, uow, keys, signer, clients, svc, app: svc.app, as, staff };
+  return { ...parts, userRepo: users, uow, keys, signer, clients, svc, app: svc.app, as, staff, settingsStore };
+}
+
+/** In-memory tenant settings, Export log and access log (CR-014 step 1). */
+export class MemorySettingsStore implements SettingsStore {
+  readonly settings = new Map<string, TenantSettings>();
+  readonly exports: (ExportLogEntry & { tenantId: string })[] = [];
+  readonly views: { tenantId: string; userId: string; subjectType: string; subjectId: string }[] = [];
+  readonly events: { tenantId: string; pilotMode: boolean; keepCrmNotes: boolean; version: number }[] = [];
+  async get(tenantId: string) {
+    return this.settings.get(tenantId);
+  }
+  async save(tenantId: string, next: { pilotMode: boolean; keepCrmNotes: boolean }, expected: number | null, by: { userId: string }) {
+    const cur = this.settings.get(tenantId);
+    if ((cur?.version ?? null) !== expected) return 'version-mismatch' as const;
+    const row = { ...next, version: (cur?.version ?? 0) + 1, updatedAt: new Date(), updatedBy: by.userId };
+    this.settings.set(tenantId, row);
+    this.events.push({ tenantId, ...next, version: row.version });
+    return row;
+  }
+  async addExport(tenantId: string, e: ExportLogEntry) {
+    this.exports.push({ ...e, tenantId });
+  }
+  async listExports(tenantId: string, limit: number) {
+    return this.exports.filter((e) => e.tenantId === tenantId).reverse().slice(0, limit);
+  }
+  async recordView(tenantId: string, v: { userId: string; subjectType: string; subjectId: string }) {
+    this.views.push({ tenantId, ...v });
+  }
 }

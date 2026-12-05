@@ -46,6 +46,8 @@ export interface AppPorts {
   images?: ImageFetcher | undefined;
   /** Tenants served by this deployment (scheduled jobs iterate over them; Phase 1 has one). */
   tenantIds: readonly string[];
+  /** Pilot mode when web has not sent tenant settings yet (CR-014 step 1: ON in the pilot environment only). */
+  pilotModeDefault?: boolean | undefined;
   /** Tenants that already have reference data (bootstrapped by a request). */
   knownTenants?: (() => Promise<string[]>) | undefined;
 }

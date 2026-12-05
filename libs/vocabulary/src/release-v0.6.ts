@@ -5,9 +5,9 @@
  * owned by Vinit and Priyanka (PRD D-16), and ships as a new release file with a version bump.
  */
 
-export const VOCABULARY_VERSION = '0.6';
+export const VOCABULARY_VERSION = '0.6.1';
 /** Release id as used in `vocabulary.released.v1` and `GET /v1/vocabulary` (conventions §8). */
-export const VOCABULARY_RELEASE_ID = 'v0.6';
+export const VOCABULARY_RELEASE_ID = 'v0.6.1';
 
 // --- Classification (BRD §4.2) -------------------------------------------------------------------
 
@@ -177,7 +177,8 @@ export type RouteTo = (typeof ROUTE_TO_VALUES)[number];
 export const AREA_BASES = ['Carpet', 'Builtup', 'Saleable'] as const;
 export type AreaBasis = (typeof AREA_BASES)[number];
 
-export const LAND_AREA_UNITS = ['acre', 'sqft', 'sqm', 'sqyd', 'gunta', 'bigha'] as const;
+// v0.6.1 (CR-014 step 2, owner approved 2026-12-04): hectare added.
+export const LAND_AREA_UNITS = ['acre', 'sqft', 'sqm', 'sqyd', 'gunta', 'bigha', 'hectare'] as const;
 export type LandAreaUnit = (typeof LAND_AREA_UNITS)[number];
 
 export const SALE_RATE_UNITS = ['sqft', 'acre', 'sqyd', 'sqm'] as const;

@@ -178,3 +178,19 @@ export function useResource<T>(path: string | null, query?: Query, pollMs?: numb
   const reload = useCallback(() => setTick((n) => n + 1), []);
   return { data: state.data, error: state.error, loading: state.loading, reload };
 }
+
+const DATA_CHANGED = '11e:data-changed';
+/** Tell every open view that records changed (side fixes, saves, quick adds), so counts refresh at once. */
+export function notifyDataChanged(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(DATA_CHANGED));
+}
+/** A counter that goes up on every notifyDataChanged(); put it in a query to refetch fresh counts. */
+export function useDataVersion(): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const on = () => setN((x) => x + 1);
+    window.addEventListener(DATA_CHANGED, on);
+    return () => window.removeEventListener(DATA_CHANGED, on);
+  }, []);
+  return n;
+}

@@ -1,5 +1,5 @@
 // Calls and meetings (C-08, US-12 AC3, A-37; LLD §4.4): outcome effects, the 3-attempt rule, call.logged.v1.
-import { applyOutcome, outcomeAllowed, rescheduleDate } from '../domain/calls.js';
+import { applyOutcome, isConfirming, outcomeAllowed, recallDate } from '../domain/calls.js';
 import type { CallOutcome } from '../domain/calls.js';
 import { confirmSubject } from './curve.js';
 import { rederiveDemand, rederiveOffer } from './derive.js';
@@ -62,7 +62,7 @@ async function authorise(tx: Tx, caller: Caller, input: CallInput) {
 
 export async function logCall(tx: Tx, caller: Caller, input: CallInput) {
   if (!outcomeAllowed(input.subjectType, input.outcome))
-    throw new JourneyError(400, 'outcome-not-allowed', 'already_gone / unwilling apply to offers only; exit the demand instead');
+    throw new JourneyError(400, 'outcome-not-allowed', 'already_gone / unwilling / price_changed apply to offers only; exit the demand instead');
   const view =
     input.subjectType === 'offer' ? await tx.rows.get('offer_view', input.subjectId) : await tx.rows.get('demand_view', input.subjectId);
   if (!view) throw notFoundErr(input.subjectType);
@@ -88,7 +88,7 @@ export async function logCall(tx: Tx, caller: Caller, input: CallInput) {
     w.maxAttempts,
   );
   const channel = input.channel ?? 'call';
-  const nextCall = input.outcome === 'no_answer' ? rescheduleDate(input.nextCallDate, tx.today) : (input.nextCallDate ?? null);
+  const nextCall = recallDate(input.outcome, input.nextCallDate, tx.today);
   const call = await tx.rows.insert('calls', {
     code: await tx.q.nextCode('CALL'),
     subject_type: input.subjectType,
@@ -167,7 +167,8 @@ async function offerEffects(
 ): Promise<string | null> {
   const id = input.subjectId;
   switch (input.outcome) {
-    case 'confirmed': {
+    case 'confirmed':
+    case 'price_changed': {
       await reactivateInactiveOffer(tx, id); // R-12
       if (input.availableNow) {
         const view = await tx.rows.get('offer_view', id);
@@ -178,6 +179,7 @@ async function offerEffects(
       await confirmSubject(tx, 'offer', id, channel, channel);
       // A call logged on the offer answers its Must call and Should call items.
       await closeItems(tx, { subjectId: id, sections: ['must_call', 'should_call'] }, 'done', 'called');
+      await scheduleCallBack(tx, 'offer', id, nextCall);
       return (await rederiveOffer(tx, id, input.availableNow ? { reason: 'available_now' } : {}))?.commercial_status ?? null;
     }
     case 'no_answer': {
@@ -186,10 +188,39 @@ async function offerEffects(
       } else await noAnswer(tx, item, (item?.attempts ?? 0) + 1, nextCall as string);
       return (await tx.rows.get('offer_journey', id))?.commercial_status ?? null;
     }
+    case 'wrong_number': {
+      // Not an attempt (S5-5): the record is called again on the date, the attempt count stays.
+      if (item) await noAnswer(tx, item, item.attempts, nextCall as string);
+      return (await tx.rows.get('offer_journey', id))?.commercial_status ?? null;
+    }
     case 'already_gone':
-    case 'unwilling':
       return (await retireOfferCore(tx, id, input.outcome, input.knownPriceInr, caller.userId)).commercial_status;
+    case 'unwilling': {
+      // Not interested (S5-4): the offer keeps its status and stays in matching; it leaves Calls and is never listed.
+      await tx.rows.update('offer_view', id, { source_unwilling: true });
+      await closeItems(tx, { subjectId: id }, 'cancelled', 'source_unwilling');
+      return (await tx.rows.get('offer_journey', id))?.commercial_status ?? null;
+    }
   }
+}
+
+/** S5-3: a Next call date puts the record back on Calls on that date (reason call_back). */
+async function scheduleCallBack(tx: Tx, subjectType: 'offer' | 'demand', id: string, nextCall: string | null): Promise<void> {
+  if (!nextCall) return;
+  const view = subjectType === 'offer' ? await tx.rows.get('offer_view', id) : await tx.rows.get('demand_view', id);
+  if (!view) return;
+  const owner = view.owner_user_id;
+  await openItem(tx, {
+    section: subjectType === 'offer' ? 'should_call' : 'reconfirm_due',
+    subjectType,
+    subjectId: id,
+    subjectCode: view.code,
+    ...(subjectType === 'offer' ? { offerId: id } : { demandId: id }),
+    assignee: await resolveAssignee(tx, subjectType === 'offer' ? 'supply' : 'demand', owner),
+    reason: 'call_back',
+    dueAt: new Date(`${nextCall}T10:00:00+05:30`),
+    nextCallDate: nextCall,
+  });
 }
 
 async function demandEffects(
@@ -204,7 +235,12 @@ async function demandEffects(
   const id = input.subjectId;
   const dj = await tx.rows.get('demand_journey', id, { forUpdate: true });
   if (!dj) throw notFoundErr('demand journey');
-  if (input.outcome === 'confirmed') {
+  if (input.outcome === 'wrong_number') {
+    // Not an attempt (S5-5): back on the date the caller named, or the next working day.
+    if (item) await noAnswer(tx, item, item.attempts, nextCall as string);
+    return dj.commercial_status;
+  }
+  if (isConfirming(input.outcome)) {
     if (dj.exit_type === 'Dormant') {
       await reactivateDemandCore(tx, caller, id); // a confirmed call on a Dormant demand reactivates it
     } else {
@@ -231,6 +267,7 @@ async function demandEffects(
     } else if (item && item.section === 'to_contact') {
       await closeItems(tx, { ids: [item.id] }, 'done', 'contacted');
     }
+    await scheduleCallBack(tx, 'demand', id, nextCall);
     return (await rederiveDemand(tx, id))?.commercial_status ?? null;
   }
   // no_answer: 3rd consecutive → unreachable, the item moves to to_contact (reason unreachable); no automatic exit (JA-5).

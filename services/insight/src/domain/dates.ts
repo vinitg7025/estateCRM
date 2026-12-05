@@ -91,3 +91,17 @@ export function periodStart(raw: string | null | undefined): string | null {
 export function daysBetween(fromIso: string, to: Date): number {
   return Math.floor((to.getTime() - new Date(fromIso).getTime()) / DAY);
 }
+
+/**
+ * The period before a preset's range, of the same length (CR-014 step 6, brief 12.2): yesterday for Today, the same days
+ * of the week before for This week, the same days of the previous month for This month (capped at its length).
+ */
+export function previousRange(preset: 'today' | 'this_week' | 'this_month', range: DayRange): DayRange {
+  if (preset === 'today') return { from: addDays(range.from, -1), to: addDays(range.from, -1) };
+  if (preset === 'this_week') return { from: addDays(range.from, -7), to: addDays(range.to, -7) };
+  const [y, m, d] = range.to.split('-').map(Number) as [number, number, number];
+  const first = new Date(Date.UTC(y, m - 2, 1));
+  const lastDay = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
+  const to = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(d, lastDay)));
+  return { from: first.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+}

@@ -27,7 +27,7 @@ installTypeParsers();
 
 /** jsonb columns: values are serialised explicitly (pg would send JS arrays as Postgres arrays). */
 export const JSONB_COLUMNS: Readonly<Record<string, readonly string[]>> = {
-  persons: ['dependencies'],
+  persons: ['dependencies', 'aliases'],
   demands: ['stated_tags'],
   price_sheets: ['lines'],
   merge_candidates: ['evidence'],
@@ -60,6 +60,7 @@ export const TOUCHED_TABLES = new Set([
   'merges',
   'photos',
   'market_data_points',
+  'offer_price_history',
   'upload_migrations',
   'inbound_versions',
 ]);

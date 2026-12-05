@@ -123,6 +123,7 @@ export async function createPerson(
   }
   const vocab = await validatePersonVocabulary(app, tx, input);
   const person: PersonRow = {
+    aliases: [],
     id: app.ids.next(),
     tenant_id: tx.tenantId,
     code: await tx.codes.next('PER', 6),

@@ -1,5 +1,6 @@
 // REC-04 demand, people and quick add (contract-validated responses): first touch, demand dedup (US-08), masked
 // people, phone ownership, flags, phone-first lookup, R-10 stages; demand.* / person.* / merge_candidate.* events.
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createHarness, readyTenant } from './support/harness.js';
 import type { Harness } from './support/harness.js';
@@ -68,8 +69,22 @@ describe('demands', () => {
   });
 });
 
+describe('demand value lists (CR-014 step 5, S5-9)', () => {
+  it('stores the brief values, translates the old spellings on input and never returns them', async () => {
+    const t = await readyTenant(h);
+    const dem = await h.staff(t, 'Demand agent');
+    const d = await h.call('POST', '/v1/demands', dem, wish());
+    const first = await h.call('PATCH', `/v1/demands/${String(d.body['id'])}`, { ...dem, 'if-match': String(d.body['version']) }, { buyerType: 'Tenant (family)', financing: 'Bank loan' });
+    expect(first.status, JSON.stringify(first.body)).toBe(200);
+    expect(first.body).toMatchObject({ buyerType: 'Tenant (family)', financing: 'Bank loan' });
+    const p = await h.call('PATCH', `/v1/demands/${String(d.body['id'])}`, { ...dem, 'if-match': String(first.body['version']) }, { buyerType: 'Company', financing: 'Own funds' });
+    expect(p.status).toBe(200);
+    expect(p.body).toMatchObject({ buyerType: 'Tenant (company)', financing: 'Self funded' });
+  });
+});
+
 describe('people', () => {
-  it('masked by default, phone owned by one person, contacts write-only', async () => {
+  it('contacts shown to staff (CR-014 step 1), masked in Pilot mode, phone owned by one person', async () => {
     const t = await readyTenant(h);
     const sup = await h.staff(t, 'Supply agent');
     const r = await h.call('POST', '/v1/people', sup, { person: { name: 'Ravi Menon', phones: ['+91 90000 00003'], whatsappPhone: '+919000000003', partyType: 'owner' } });
@@ -77,7 +92,14 @@ describe('people', () => {
     expect(r.body['displayName']).toBe('R. M.');
     expect(r.body['phonesMasked']).toEqual(['+91 90•••••003']);
     expect(r.body['hasWhatsapp']).toBe(true);
-    expect(JSON.stringify(r.body)).not.toContain('Ravi');
+    expect(r.body['name']).toBe('Ravi Menon');
+    expect(r.body['contact']).toEqual({ phones: ['+919000000003'], whatsappPhone: '+919000000003', emails: [] });
+    await h.deliver({ eventType: 'tenant.settings_changed.v1', tenantId: t, aggregateId: t, aggregateVersion: 1, data: { pilotMode: true, keepCrmNotes: false, changedBy: randomUUID() } });
+    const masked = await h.call('GET', `/v1/people/${String(r.body['code'])}`, sup);
+    expect(masked.body['contactMasked']).toBe(true);
+    expect(JSON.stringify(masked.body)).not.toContain('Ravi');
+    expect(JSON.stringify(masked.body)).not.toContain('9000000003');
+    await h.deliver({ eventType: 'tenant.settings_changed.v1', tenantId: t, aggregateId: t, aggregateVersion: 2, data: { pilotMode: false, keepCrmNotes: false, changedBy: randomUUID() } });
     const dup = await h.call('POST', '/v1/people', sup, { person: { name: 'Other', phones: ['09000000003'] } });
     expect(dup.status).toBe(409);
     expect(dup.body['code']).toBe('person-phone-exists');

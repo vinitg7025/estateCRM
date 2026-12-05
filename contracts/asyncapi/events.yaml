@@ -131,6 +131,11 @@ channels:
     messages:
       record_note_imported_v1:
         $ref: "#/components/messages/record_note_imported_v1"
+  ingested_record_reclassified_v1:
+    address: "ingested_record.reclassified.v1"
+    messages:
+      ingested_record_reclassified_v1:
+        $ref: "#/components/messages/ingested_record_reclassified_v1"
   offer_voided_v1:
     address: "offer.voided.v1"
     messages:
@@ -261,6 +266,16 @@ channels:
     messages:
       watchlist_task_completed_v1:
         $ref: "#/components/messages/watchlist_task_completed_v1"
+  note_added_v1:
+    address: "note.added.v1"
+    messages:
+      note_added_v1:
+        $ref: "#/components/messages/note_added_v1"
+  offer_privacy_blocked_v1:
+    address: "offer.privacy_blocked.v1"
+    messages:
+      offer_privacy_blocked_v1:
+        $ref: "#/components/messages/offer_privacy_blocked_v1"
   call_logged_v1:
     address: "call.logged.v1"
     messages:
@@ -326,6 +341,11 @@ channels:
     messages:
       match_reopened_v1:
         $ref: "#/components/messages/match_reopened_v1"
+  offer_listability_changed_v1:
+    address: "offer.listability_changed.v1"
+    messages:
+      offer_listability_changed_v1:
+        $ref: "#/components/messages/offer_listability_changed_v1"
   publication_changed_v1:
     address: "publication.changed.v1"
     messages:
@@ -346,6 +366,11 @@ channels:
     messages:
       user_changed_v1:
         $ref: "#/components/messages/user_changed_v1"
+  tenant_settings_changed_v1:
+    address: "tenant.settings_changed.v1"
+    messages:
+      tenant_settings_changed_v1:
+        $ref: "#/components/messages/tenant_settings_changed_v1"
   audit_recorded_v1:
     address: "audit.recorded.v1"
     messages:
@@ -802,6 +827,21 @@ operations:
     channel:
       $ref: "#/channels/record_note_imported_v1"
     summary: "Consumed by journeys (queue q_journeys)"
+  publish_ingested_record_reclassified_v1:
+    action: "send"
+    channel:
+      $ref: "#/channels/ingested_record_reclassified_v1"
+    summary: "Published by records"
+  intake_consumes_ingested_record_reclassified_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/ingested_record_reclassified_v1"
+    summary: "Consumed by intake (queue q_intake)"
+  insight_consumes_ingested_record_reclassified_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/ingested_record_reclassified_v1"
+    summary: "Consumed by insight (queue q_insight)"
   publish_offer_voided_v1:
     action: "send"
     channel:
@@ -1257,6 +1297,26 @@ operations:
     channel:
       $ref: "#/channels/watchlist_task_completed_v1"
     summary: "Consumed by insight (queue q_insight)"
+  publish_note_added_v1:
+    action: "send"
+    channel:
+      $ref: "#/channels/note_added_v1"
+    summary: "Published by journeys"
+  insight_consumes_note_added_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/note_added_v1"
+    summary: "Consumed by insight (queue q_insight)"
+  publish_offer_privacy_blocked_v1:
+    action: "send"
+    channel:
+      $ref: "#/channels/offer_privacy_blocked_v1"
+    summary: "Published by listings"
+  records_consumes_offer_privacy_blocked_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/offer_privacy_blocked_v1"
+    summary: "Consumed by records (queue q_records)"
   publish_call_logged_v1:
     action: "send"
     channel:
@@ -1337,6 +1397,11 @@ operations:
     channel:
       $ref: "#/channels/match_suggested_v1"
     summary: "Consumed by journeys (queue q_journeys)"
+  records_consumes_match_suggested_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/match_suggested_v1"
+    summary: "Consumed by records (queue q_records)"
   insight_consumes_match_suggested_v1:
     action: "receive"
     channel:
@@ -1357,6 +1422,11 @@ operations:
     channel:
       $ref: "#/channels/match_confirmed_v1"
     summary: "Consumed by listings (queue q_listings)"
+  records_consumes_match_confirmed_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/match_confirmed_v1"
+    summary: "Consumed by records (queue q_records)"
   insight_consumes_match_confirmed_v1:
     action: "receive"
     channel:
@@ -1372,6 +1442,11 @@ operations:
     channel:
       $ref: "#/channels/match_rejected_v1"
     summary: "Consumed by journeys (queue q_journeys)"
+  records_consumes_match_rejected_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/match_rejected_v1"
+    summary: "Consumed by records (queue q_records)"
   insight_consumes_match_rejected_v1:
     action: "receive"
     channel:
@@ -1387,6 +1462,11 @@ operations:
     channel:
       $ref: "#/channels/match_closed_v1"
     summary: "Consumed by journeys (queue q_journeys)"
+  records_consumes_match_closed_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/match_closed_v1"
+    summary: "Consumed by records (queue q_records)"
   insight_consumes_match_closed_v1:
     action: "receive"
     channel:
@@ -1402,6 +1482,11 @@ operations:
     channel:
       $ref: "#/channels/match_flagged_v1"
     summary: "Consumed by journeys (queue q_journeys)"
+  records_consumes_match_flagged_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/match_flagged_v1"
+    summary: "Consumed by records (queue q_records)"
   insight_consumes_match_flagged_v1:
     action: "receive"
     channel:
@@ -1432,10 +1517,30 @@ operations:
     channel:
       $ref: "#/channels/match_reopened_v1"
     summary: "Consumed by journeys (queue q_journeys)"
+  records_consumes_match_reopened_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/match_reopened_v1"
+    summary: "Consumed by records (queue q_records)"
   insight_consumes_match_reopened_v1:
     action: "receive"
     channel:
       $ref: "#/channels/match_reopened_v1"
+    summary: "Consumed by insight (queue q_insight)"
+  publish_offer_listability_changed_v1:
+    action: "send"
+    channel:
+      $ref: "#/channels/offer_listability_changed_v1"
+    summary: "Published by listings"
+  records_consumes_offer_listability_changed_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/offer_listability_changed_v1"
+    summary: "Consumed by records (queue q_records)"
+  insight_consumes_offer_listability_changed_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/offer_listability_changed_v1"
     summary: "Consumed by insight (queue q_insight)"
   publish_publication_changed_v1:
     action: "send"
@@ -1491,6 +1596,26 @@ operations:
     action: "receive"
     channel:
       $ref: "#/channels/user_changed_v1"
+    summary: "Consumed by insight (queue q_insight)"
+  publish_tenant_settings_changed_v1:
+    action: "send"
+    channel:
+      $ref: "#/channels/tenant_settings_changed_v1"
+    summary: "Published by web"
+  records_consumes_tenant_settings_changed_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/tenant_settings_changed_v1"
+    summary: "Consumed by records (queue q_records)"
+  intake_consumes_tenant_settings_changed_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/tenant_settings_changed_v1"
+    summary: "Consumed by intake (queue q_intake)"
+  insight_consumes_tenant_settings_changed_v1:
+    action: "receive"
+    channel:
+      $ref: "#/channels/tenant_settings_changed_v1"
     summary: "Consumed by insight (queue q_insight)"
   publish_audit_recorded_v1:
     action: "send"
@@ -2075,6 +2200,10 @@ components:
                       - "Channel"
                       - "Digi"
                       - "Direct"
+                  sourceName:
+                    type: "string"
+                    nullable: true
+                    description: "Newspaper or channel the record came from, for Source quality (CR-014 step 6, S6-6); no PII"
                   sourcedForDemandId:
                     type: "string"
                     format: "uuid"
@@ -2086,6 +2215,51 @@ components:
                     items:
                       type: "string"
                       format: "uuid"
+                  hasContact:
+                    type: "boolean"
+                    description: "At least one phone, WhatsApp or email on a linked person (CR-014 step 1)"
+                  sideConfirmed:
+                    type: "boolean"
+                    description: "false while the side is Unsure: no matching, listing or ranked calls (CR-014 step 2)"
+                    examples:
+                      - true
+                  inScope:
+                    type: "boolean"
+                    description: "false for Other opportunities rows (CR-014 step 2, brief 13.2-13.4)"
+                    examples:
+                      - true
+                  completeness:
+                    type: "integer"
+                    minimum: 0
+                    maximum: 10
+                    description: "Core fields filled, 0 to 10 (CR-014 step 3, brief 14)"
+                  readyToMatch:
+                    type: "boolean"
+                    description: "false: the matcher skips the record until matchGap is filled (brief 14.4)"
+                    examples:
+                      - true
+                  matchGap:
+                    type: "string"
+                    nullable: true
+                    description: "e.g. Add price to match"
+                  advertiserType:
+                    type: "string"
+                    nullable: true
+                    description: "Owner, Broker, Builder… of the first linked person (CR-014 step 3; Calls rank 4)"
+                  confirmedByPerson:
+                    type: "boolean"
+                    description: "Side set by a person, or called (Contacted/Verified/Qualified): listing rule L9 (CR-014 step 4)"
+                  extractionConfidence:
+                    type: "number"
+                    nullable: true
+                    description: "Extraction confidence of the ad (rule L9); null for typed-in records"
+                  sourceUnwilling:
+                    type: "boolean"
+                    description: "Call outcome Not interested: never listed, still matched (CR-014 step 5, S5-4)"
+                  tags:
+                    type: "array"
+                    items:
+                      type: "string"
                   buildingKey:
                     type: "string"
                     description: "Opaque hash of building identity (no name); same value = same building"
@@ -2115,6 +2289,9 @@ components:
                     type: "string"
                     format: "date"
                   lastSeenDate:
+                    type: "string"
+                    format: "date"
+                  firstSeenDate:
                     type: "string"
                     format: "date"
                   publicDescriptionSource:
@@ -2265,6 +2442,10 @@ components:
                       - "Channel"
                       - "Digi"
                       - "Direct"
+                  sourceName:
+                    type: "string"
+                    nullable: true
+                    description: "Newspaper or channel the record came from, for Source quality (CR-014 step 6, S6-6); no PII"
                   sourcedForDemandId:
                     type: "string"
                     format: "uuid"
@@ -2276,6 +2457,51 @@ components:
                     items:
                       type: "string"
                       format: "uuid"
+                  hasContact:
+                    type: "boolean"
+                    description: "At least one phone, WhatsApp or email on a linked person (CR-014 step 1)"
+                  sideConfirmed:
+                    type: "boolean"
+                    description: "false while the side is Unsure: no matching, listing or ranked calls (CR-014 step 2)"
+                    examples:
+                      - true
+                  inScope:
+                    type: "boolean"
+                    description: "false for Other opportunities rows (CR-014 step 2, brief 13.2-13.4)"
+                    examples:
+                      - true
+                  completeness:
+                    type: "integer"
+                    minimum: 0
+                    maximum: 10
+                    description: "Core fields filled, 0 to 10 (CR-014 step 3, brief 14)"
+                  readyToMatch:
+                    type: "boolean"
+                    description: "false: the matcher skips the record until matchGap is filled (brief 14.4)"
+                    examples:
+                      - true
+                  matchGap:
+                    type: "string"
+                    nullable: true
+                    description: "e.g. Add price to match"
+                  advertiserType:
+                    type: "string"
+                    nullable: true
+                    description: "Owner, Broker, Builder… of the first linked person (CR-014 step 3; Calls rank 4)"
+                  confirmedByPerson:
+                    type: "boolean"
+                    description: "Side set by a person, or called (Contacted/Verified/Qualified): listing rule L9 (CR-014 step 4)"
+                  extractionConfidence:
+                    type: "number"
+                    nullable: true
+                    description: "Extraction confidence of the ad (rule L9); null for typed-in records"
+                  sourceUnwilling:
+                    type: "boolean"
+                    description: "Call outcome Not interested: never listed, still matched (CR-014 step 5, S5-4)"
+                  tags:
+                    type: "array"
+                    items:
+                      type: "string"
                   buildingKey:
                     type: "string"
                     description: "Opaque hash of building identity (no name); same value = same building"
@@ -2305,6 +2531,9 @@ components:
                     type: "string"
                     format: "date"
                   lastSeenDate:
+                    type: "string"
+                    format: "date"
+                  firstSeenDate:
                     type: "string"
                     format: "date"
                   publicDescriptionSource:
@@ -2560,6 +2789,10 @@ components:
                       - "Channel"
                       - "Digi"
                       - "Direct"
+                  sourceName:
+                    type: "string"
+                    nullable: true
+                    description: "Newspaper or channel the record came from, for Source quality (CR-014 step 6, S6-6); no PII"
                   ownerUserId:
                     type: "string"
                     format: "uuid"
@@ -2568,6 +2801,37 @@ components:
                     items:
                       type: "string"
                       format: "uuid"
+                  hasContact:
+                    type: "boolean"
+                    description: "At least one phone, WhatsApp or email on a linked person (CR-014 step 1)"
+                  sideConfirmed:
+                    type: "boolean"
+                    description: "false while the side is Unsure: no matching, listing or ranked calls (CR-014 step 2)"
+                    examples:
+                      - true
+                  inScope:
+                    type: "boolean"
+                    description: "false for Other opportunities rows (CR-014 step 2, brief 13.2-13.4)"
+                    examples:
+                      - true
+                  completeness:
+                    type: "integer"
+                    minimum: 0
+                    maximum: 10
+                    description: "Core fields filled, 0 to 10 (CR-014 step 3, brief 14)"
+                  readyToMatch:
+                    type: "boolean"
+                    description: "false: the matcher skips the record until matchGap is filled (brief 14.4)"
+                    examples:
+                      - true
+                  matchGap:
+                    type: "string"
+                    nullable: true
+                    description: "e.g. Add price to match"
+                  tags:
+                    type: "array"
+                    items:
+                      type: "string"
                   moveInFrom:
                     type: "string"
                     format: "date"
@@ -2684,6 +2948,10 @@ components:
                       - "Channel"
                       - "Digi"
                       - "Direct"
+                  sourceName:
+                    type: "string"
+                    nullable: true
+                    description: "Newspaper or channel the record came from, for Source quality (CR-014 step 6, S6-6); no PII"
                   ownerUserId:
                     type: "string"
                     format: "uuid"
@@ -2692,6 +2960,37 @@ components:
                     items:
                       type: "string"
                       format: "uuid"
+                  hasContact:
+                    type: "boolean"
+                    description: "At least one phone, WhatsApp or email on a linked person (CR-014 step 1)"
+                  sideConfirmed:
+                    type: "boolean"
+                    description: "false while the side is Unsure: no matching, listing or ranked calls (CR-014 step 2)"
+                    examples:
+                      - true
+                  inScope:
+                    type: "boolean"
+                    description: "false for Other opportunities rows (CR-014 step 2, brief 13.2-13.4)"
+                    examples:
+                      - true
+                  completeness:
+                    type: "integer"
+                    minimum: 0
+                    maximum: 10
+                    description: "Core fields filled, 0 to 10 (CR-014 step 3, brief 14)"
+                  readyToMatch:
+                    type: "boolean"
+                    description: "false: the matcher skips the record until matchGap is filled (brief 14.4)"
+                    examples:
+                      - true
+                  matchGap:
+                    type: "string"
+                    nullable: true
+                    description: "e.g. Add price to match"
+                  tags:
+                    type: "array"
+                    items:
+                      type: "string"
                   moveInFrom:
                     type: "string"
                     format: "date"
@@ -3237,6 +3536,59 @@ components:
                     minimum: 1
                   uploadCode:
                     type: "string"
+    ingested_record_reclassified_v1:
+      name: "ingested_record.reclassified.v1"
+      title: "ingested_record.reclassified.v1"
+      summary: "Staff set the side of an uploaded record, or marked it Not relevant, from the Inbox (CR-014 step 1). intake closes the open review item of that row."
+      x-producer: "records"
+      x-consumers:
+        - "intake"
+        - "insight"
+      x-ordering: "per aggregate (aggregateVersion)"
+      x-delivery: "at-least-once; consumers dedupe on eventId"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: "object"
+            properties:
+              eventType:
+                const: "ingested_record.reclassified.v1"
+              data:
+                type: "object"
+                additionalProperties: false
+                required:
+                  - "externalSource"
+                  - "externalRef"
+                  - "subjectType"
+                  - "subjectId"
+                  - "action"
+                  - "changedBy"
+                properties:
+                  externalSource:
+                    type: "string"
+                  externalRef:
+                    type: "string"
+                  subjectType:
+                    type: "string"
+                    enum:
+                      - "offer"
+                      - "demand"
+                  subjectId:
+                    type: "string"
+                    format: "uuid"
+                  action:
+                    type: "string"
+                    enum:
+                      - "side_set"
+                      - "not_relevant"
+                  side:
+                    type: "string"
+                    enum:
+                      - "Supply"
+                      - "Demand"
+                  changedBy:
+                    type: "string"
+                    format: "uuid"
     offer_voided_v1:
       name: "offer.voided.v1"
       title: "offer.voided.v1"
@@ -3272,6 +3624,8 @@ components:
                       - "side_changed"
                       - "scope_changed"
                       - "duplicate_discarded"
+                      - "not_relevant"
+                    description: "not_relevant (CR-014 step 1): staff marked it Not relevant in the Inbox"
     demand_voided_v1:
       name: "demand.voided.v1"
       title: "demand.voided.v1"
@@ -3307,6 +3661,8 @@ components:
                       - "side_changed"
                       - "scope_changed"
                       - "duplicate_discarded"
+                      - "not_relevant"
+                    description: "not_relevant (CR-014 step 1): staff marked it Not relevant in the Inbox"
     person_flag_removed_v1:
       name: "person.flag_removed.v1"
       title: "person.flag_removed.v1"
@@ -4213,6 +4569,84 @@ components:
                     format: "uuid"
                   outcome:
                     type: "string"
+    note_added_v1:
+      name: "note.added.v1"
+      title: "note.added.v1"
+      summary: "A person added a note to a supply or demand record (CR-015). Carries no note text (it may hold PII); for counts only."
+      x-producer: "journeys"
+      x-consumers:
+        - "insight"
+      x-ordering: "per aggregate (aggregateVersion)"
+      x-delivery: "at-least-once; consumers dedupe on eventId"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: "object"
+            properties:
+              eventType:
+                const: "note.added.v1"
+              data:
+                type: "object"
+                additionalProperties: false
+                required:
+                  - "noteId"
+                  - "subjectType"
+                  - "subjectId"
+                  - "authorUserId"
+                properties:
+                  noteId:
+                    type: "string"
+                    format: "uuid"
+                  subjectType:
+                    type: "string"
+                    enum:
+                      - "offer"
+                      - "demand"
+                  subjectId:
+                    type: "string"
+                    format: "uuid"
+                  authorUserId:
+                    type: "string"
+                    format: "uuid"
+    offer_privacy_blocked_v1:
+      name: "offer.privacy_blocked.v1"
+      title: "offer.privacy_blocked.v1"
+      summary: "A listing attempt was blocked because the public text holds a contact detail; records puts the offer in Review (CR-014 step 6, brief 15.4)."
+      x-producer: "listings"
+      x-consumers:
+        - "records"
+      x-ordering: "per aggregate (aggregateVersion)"
+      x-delivery: "at-least-once; consumers dedupe on eventId"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: "object"
+            properties:
+              eventType:
+                const: "offer.privacy_blocked.v1"
+              data:
+                type: "object"
+                additionalProperties: false
+                required:
+                  - "offerId"
+                  - "found"
+                properties:
+                  offerId:
+                    type: "string"
+                    format: "uuid"
+                  found:
+                    type: "array"
+                    items:
+                      type: "string"
+                      enum:
+                        - "phone"
+                        - "email"
+                        - "link"
+                        - "handle"
+                        - "unit"
+                        - "address"
+                        - "building"
+                    minItems: 1
     call_logged_v1:
       name: "call.logged.v1"
       title: "call.logged.v1"
@@ -4260,6 +4694,9 @@ components:
                       - "no_answer"
                       - "already_gone"
                       - "unwilling"
+                      - "price_changed"
+                      - "wrong_number"
+                    description: "price_changed and wrong_number added by CR-014 step 5"
                   attempt:
                     type: "integer"
                   personUnreachable:
@@ -4478,6 +4915,7 @@ components:
       x-producer: "crm-engine"
       x-consumers:
         - "journeys"
+        - "records"
         - "insight"
       x-ordering: "per aggregate (aggregateVersion)"
       x-delivery: "at-least-once; consumers dedupe on eventId"
@@ -4531,6 +4969,7 @@ components:
       x-consumers:
         - "journeys"
         - "listings"
+        - "records"
         - "insight"
       x-ordering: "per aggregate (aggregateVersion)"
       x-delivery: "at-least-once; consumers dedupe on eventId"
@@ -4570,6 +5009,7 @@ components:
       x-producer: "crm-engine"
       x-consumers:
         - "journeys"
+        - "records"
         - "insight"
       x-ordering: "per aggregate (aggregateVersion)"
       x-delivery: "at-least-once; consumers dedupe on eventId"
@@ -4603,6 +5043,7 @@ components:
       x-producer: "crm-engine"
       x-consumers:
         - "journeys"
+        - "records"
         - "insight"
       x-ordering: "per aggregate (aggregateVersion)"
       x-delivery: "at-least-once; consumers dedupe on eventId"
@@ -4649,6 +5090,7 @@ components:
       x-producer: "crm-engine"
       x-consumers:
         - "journeys"
+        - "records"
         - "insight"
       x-ordering: "per aggregate (aggregateVersion)"
       x-delivery: "at-least-once; consumers dedupe on eventId"
@@ -4722,6 +5164,7 @@ components:
       x-producer: "crm-engine"
       x-consumers:
         - "journeys"
+        - "records"
         - "insight"
       x-ordering: "per aggregate (aggregateVersion)"
       x-delivery: "at-least-once; consumers dedupe on eventId"
@@ -4753,6 +5196,45 @@ components:
                       - "merge_undone"
                       - "offer_reactivated"
                       - "demand_reactivated"
+    offer_listability_changed_v1:
+      name: "offer.listability_changed.v1"
+      title: "offer.listability_changed.v1"
+      summary: "Whether an offer passes the listing rules L1 to L9 changed (CR-014 step 4). records shows it as Ready to list and on the List button."
+      x-producer: "listings"
+      x-consumers:
+        - "records"
+        - "insight"
+      x-ordering: "per aggregate (aggregateVersion)"
+      x-delivery: "at-least-once; consumers dedupe on eventId"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: "object"
+            properties:
+              eventType:
+                const: "offer.listability_changed.v1"
+              data:
+                type: "object"
+                additionalProperties: false
+                required:
+                  - "offerId"
+                  - "listable"
+                  - "withDetailsAllowed"
+                properties:
+                  offerId:
+                    type: "string"
+                    format: "uuid"
+                  listable:
+                    type: "boolean"
+                  withDetailsAllowed:
+                    type: "boolean"
+                  reasonCode:
+                    type: "string"
+                    nullable: true
+                  reason:
+                    type: "string"
+                    nullable: true
+                    description: "First failing rule in words, e.g. Add price to list"
     publication_changed_v1:
       name: "publication.changed.v1"
       title: "publication.changed.v1"
@@ -4925,6 +5407,39 @@ components:
                   displayName:
                     type: "string"
                     description: "Staff display name (staff PII, needed for queue assignment UI)"
+    tenant_settings_changed_v1:
+      name: "tenant.settings_changed.v1"
+      title: "tenant.settings_changed.v1"
+      summary: "Tenant settings changed (CR-014 step 1): Pilot mode masks contacts and anonymises imports; keepCrmNotes imports crm_notes as notes."
+      x-producer: "web"
+      x-consumers:
+        - "records"
+        - "intake"
+        - "insight"
+      x-ordering: "per aggregate (aggregateVersion)"
+      x-delivery: "at-least-once; consumers dedupe on eventId"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: "object"
+            properties:
+              eventType:
+                const: "tenant.settings_changed.v1"
+              data:
+                type: "object"
+                additionalProperties: false
+                required:
+                  - "pilotMode"
+                  - "keepCrmNotes"
+                  - "changedBy"
+                properties:
+                  pilotMode:
+                    type: "boolean"
+                  keepCrmNotes:
+                    type: "boolean"
+                  changedBy:
+                    type: "string"
+                    format: "uuid"
     audit_recorded_v1:
       name: "audit.recorded.v1"
       title: "audit.recorded.v1"

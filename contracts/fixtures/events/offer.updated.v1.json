@@ -51,26 +51,42 @@
       "63bf0767-b2fa-4a83-856c-84e1c87350d0"
     ],
     "sourceType": "Digi",
-    "sourcedForDemandId": "c46faad3-349f-4340-abc0-ccd6c8235a09",
-    "ownerUserId": "5ea28728-3f84-4ee1-b9f5-f169dc1d50d3",
+    "sourceName": "py9PQ1pm",
+    "sourcedForDemandId": "49f3408b-c0cc-4d6c-a235-a095ea287283",
+    "ownerUserId": "f84ee1d9-f5f1-469d-b1d5-0d3f6a6f18f0",
     "contactPersonIds": [
-      "f6a6f18f-0bbc-4252-87f6-886a0c1f427a",
-      "8ec0565a-554a-4722-96a1-f8298acce9ad"
+      "bbc25207-f688-46a0-b1f4-27a8ec0565a5",
+      "54a72266-a1f8-4298-acce-9adf5735f6ae"
     ],
-    "buildingKey": "tCnw7xO2K0",
-    "floorBand": "Low",
-    "totalFloors": 266,
-    "parking": -904,
+    "hasContact": false,
+    "sideConfirmed": true,
+    "inScope": true,
+    "completeness": 6,
+    "readyToMatch": true,
+    "matchGap": "QbsToGGj3",
+    "advertiserType": "x93Vb",
+    "confirmedByPerson": true,
+    "extractionConfidence": -509.0443608351052,
+    "sourceUnwilling": true,
+    "tags": [
+      "PPAc5",
+      "0xqu"
+    ],
+    "buildingKey": "b",
+    "floorBand": "Mid",
+    "totalFloors": -297,
+    "parking": -872,
     "amenities": [
-      "QbsToGGj3",
-      "x93Vb"
+      "",
+      "MO66XG"
     ],
-    "tenure": "pa",
-    "agreementForm": "PPAc5",
-    "isJodi": true,
-    "priceSheetDate": "2026-05-09",
-    "lastSeenDate": "2010-02-01",
-    "publicDescriptionSource": "vdfI",
-    "projectCode": "O66XGU"
+    "tenure": "ofYsc8kp",
+    "agreementForm": "24Yswsa7k9",
+    "isJodi": false,
+    "priceSheetDate": "2014-08-10",
+    "lastSeenDate": "2000-06-11",
+    "firstSeenDate": "2026-05-21",
+    "publicDescriptionSource": "",
+    "projectCode": "QzL"
   }
 }

@@ -11,7 +11,7 @@ import {
   setPublicationLevel,
 } from '../application/publication.js';
 import type { PublicationView } from '../application/publication.js';
-import { REASON_MESSAGES } from '../domain/ceiling.js';
+import { REASON_MESSAGES, REASON_SHORT, firstReason } from '../domain/ceiling.js';
 import type { ReasonCode } from '../domain/ceiling.js';
 import type { Level, SubjectType } from '../domain/types.js';
 import type { AppDeps } from '../deps.js';
@@ -47,6 +47,7 @@ function base(v: PublicationView) {
     ceilingReasons: p.ceilingReasons.map((code) => ({
       code: code as ReasonCode,
       message: REASON_MESSAGES[code as ReasonCode] ?? code,
+      ...(REASON_SHORT[code as ReasonCode] ? { short: REASON_SHORT[code as ReasonCode] } : {}),
     })),
     allowedLevels: v.allowedLevels,
     publicId: p.publicId,
@@ -133,7 +134,7 @@ export function registerStaffRoutes(svc: Service<operations>, deps: AppDeps): vo
     async (
       c: ServiceContext,
       idOrCode: string,
-      body: { level: Level; publicDescription?: string | null },
+      body: { level: Level; publicDescription?: string | null; showPrice?: boolean; showPhotos?: boolean | null },
     ) => {
       const actor = staffActor(c, roles);
       const v = await run(() =>
@@ -141,6 +142,8 @@ export function registerStaffRoutes(svc: Service<operations>, deps: AppDeps): vo
           level: body.level,
           publicDescription: body.publicDescription,
           ifMatch: ifMatchVersion(c),
+          showPrice: body.showPrice,
+          showPhotos: body.showPhotos,
         }),
       );
       withEtag(c, v.publication.version);
@@ -159,6 +162,30 @@ export function registerStaffRoutes(svc: Service<operations>, deps: AppDeps): vo
   svc.op('setDemandPost', (c, { params, body }) =>
     putState('demand_post', ['Admin', 'Manager', 'Demand agent'], demandState)(c, params.idOrCode, body),
   );
+
+  // CR-014 step 4 (T32, §11.3): List anonymously, Take down, Upgrade to With details for many offers at once; each
+  // row runs on its own (one failure never blocks the rest) and a skipped row names its reason in words.
+  svc.op('bulkOfferPublication', async (c, { body }) => {
+    const actor = staffActor(c, ['Admin', 'Manager', 'Supply agent']);
+    const level: Level = body.action === 'take_down' ? 'Private' : body.action === 'upgrade' ? 'Public' : 'Anonymous';
+    const done: string[] = [];
+    const skipped: { offerId: string; reason: string }[] = [];
+    for (const offerId of [...new Set(body.offerIds)]) {
+      try {
+        await setPublicationLevel(s, actor, 'offer', offerId, { level });
+        done.push(offerId);
+      } catch (err) {
+        const e = err as { code?: string; errors?: { code?: string; message?: string }[]; detail?: string };
+        // the same first reason the List button shows (REASON_SHORT order), not just the first listed
+        const code = firstReason((e.errors ?? []).map((x) => x.code).filter((x): x is string => !!x) as ReasonCode[]) ?? e.errors?.[0]?.code;
+        const reason =
+          (code && REASON_SHORT[code as ReasonCode]) ??
+          (e.code === 'privacy-scan-blocked' ? 'Contact detail found in text' : (e.errors?.[0]?.message ?? e.detail ?? e.code ?? 'Not listed'));
+        skipped.push({ offerId, reason });
+      }
+    }
+    return c.json({ done, skipped } as never);
+  });
 
   svc.op('scanOfferText', async (c, { params, body }) => {
     const actor = staffActor(c, ['Admin', 'Manager', 'Supply agent']);
@@ -200,6 +227,13 @@ export function registerStaffRoutes(svc: Service<operations>, deps: AppDeps): vo
         lifeStage: r.publication.lifeStage,
         publicId: r.publication.publicId,
         updatedAt: r.publication.updatedAt.toISOString(),
+        // CR-014 step 4 (§11.3 Listings screen)
+        publishedAt: r.publication.publishedAt ? r.publication.publishedAt.toISOString() : null,
+        lastChangedBy: r.publication.lastChangedBy,
+        views: r.publication.views,
+        showPrice: r.publication.showPrice,
+        showPhotos: r.publication.showPhotos ?? r.publication.level === 'Public',
+        verified: r.verified ?? false,
       })),
       nextCursor:
         rows.length > limit && last

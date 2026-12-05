@@ -31,6 +31,7 @@ async function processPhoto(
     const clean = await images.sanitise(original);
     const privatePath = `${item.tenantId}/${photo.id}.${clean.ext}`;
     await photoStore.putPrivate(privatePath, clean.bytes, clean.contentType);
+    if (clean.thumb) await photoStore.putPrivate(`${item.tenantId}/${photo.id}-thumb.jpg`, clean.thumb.bytes, 'image/jpeg');
     await s.uow.run(item.tenantId, `work-photo-${item.photoId}`, async (store) => {
       await store.markPhotoReady(photo.id, privatePath, clean.width, clean.height);
       await reconcileProperty(s, store, photo.propertyId);

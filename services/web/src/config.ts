@@ -3,7 +3,7 @@
 export const SERVICE = 'web';
 export const SCHEMA = 'web';
 /** Newest file in migrations/ (a test keeps them in step). /health/ready reports "behind" until it is applied. */
-export const EXPECTED_MIGRATION = '0002';
+export const EXPECTED_MIGRATION = '0003';
 
 export const DOWNSTREAMS = ['intake', 'records', 'journeys', 'crm-engine', 'listings', 'insight'] as const;
 export type Downstream = (typeof DOWNSTREAMS)[number];

@@ -6,7 +6,7 @@ import { buildApp } from './app.js';
 import { SCHEMA, SERVICE, loadConfig } from './config.js';
 import type { ListingsDb } from './adapters/db.js';
 import { createRecordsClient } from './adapters/records-client.js';
-import { metadataStripper } from './adapters/storage.js';
+import { sharpProcessor } from './adapters/images.js';
 import { coreServices, platformAdapters } from './wiring.js';
 
 export function compose(env: NodeJS.ProcessEnv = process.env) {
@@ -30,7 +30,8 @@ export function compose(env: NodeJS.ProcessEnv = process.env) {
     ...(records
       ? { scanTerms: records.scanTerms, micromarkets: records.micromarkets, photoSource: records.photos }
       : {}),
-    images: metadataStripper,
+    // CR-014 step 4 (S4-7): resize, thumbnail and strip metadata with sharp
+    images: sharpProcessor,
   });
   const platform = platformAdapters(config, handle.db);
   const auth = authenticate({

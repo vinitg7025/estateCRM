@@ -92,7 +92,7 @@ describe('rows.classified.v1', () => {
     expect((await h.call('GET', '/v1/properties', sup)).body.items).toHaveLength(2);
   });
 
-  it('demand rows: a repeat by the same phone becomes a touch; blank side waits unrouted', async () => {
+  it('demand rows: a repeat by the same phone becomes a touch; a blank side becomes an Unsure record (CR-014 step 2)', async () => {
     const t = await readyTenant(h);
     const dem = (id: string) =>
       toIntakeRow(supplyRow({ record_id: id, side: 'Demand', deal_type: 'Lease', sale_price_inr_min: null, rent_monthly_inr_min: 80_000, rent_monthly_inr_max: 100_000, phones: '+919000100003' }));
@@ -105,8 +105,61 @@ describe('rows.classified.v1', () => {
     const touches = await h.events(t, 'demand.touch_added.v1');
     expect(touches.map((e) => e.data['isFirstTouch'])).toEqual([true, false]);
     const waiting = await rows(t, (tx) => tx.store.find('unrouted_rows', { status: 'waiting' }));
-    expect(waiting.map((w) => w.external_ref)).toEqual(['u1']);
-    expect((await h.call('GET', '/v1/offers', m)).body.items).toHaveLength(0);
+    expect(waiting).toEqual([]);
+    const unsure = await h.call('GET', '/v1/inbox?side=Unsure', m);
+    expect(unsure.body.items?.map((x) => x['side'])).toEqual(['Unsure']);
+    const offer = (await h.call('GET', '/v1/offers', m)).body.items?.[0];
+    expect(offer).toMatchObject({ needsReview: true, reviewReasonCode: 'side_unclear' });
+    const facts = (await h.events(t, 'offer.created.v1')).map((e) => e.data);
+    expect(facts.at(-1)).toMatchObject({ sideConfirmed: false, inScope: true });
+  });
+
+  it('a re-uploaded demand refreshes its side source and tags (CR-014 step 2, T7)', async () => {
+    const t = await readyTenant(h);
+    const base = { record_id: 'dsrc1', side: 'Demand', deal_type: 'Lease', sale_price_inr_min: null, rent_monthly_inr_min: 50_000, phones: '+919000100077' };
+    await ingest(t, [{ ...toIntakeRow(supplyRow(base)), sideSource: 'File' }]);
+    await ingest(t, [{ ...toIntakeRow(supplyRow({ ...base, rent_monthly_inr_min: 55_000 })), sideSource: 'Rule', tags: ['Parking'] }]);
+    const [d] = await rows(t, (tx) => tx.store.find('demands', { status: 'active' }));
+    expect(d).toMatchObject({ side_source: 'Rule', tags: ['Parking'] });
+  });
+
+  it('the original ad text shows on sightings and the source ad; Pilot mode masks contacts in it (CR-015)', async () => {
+    const t = await readyTenant(h);
+    await ingest(t, [toIntakeRow(supplyRow({ record_id: 'adtxt1', raw_text: '2BHK FOR SALE Khar West, call 9820012345' }))]);
+    const m = await h.staff(t, 'Manager');
+    const offer = (await h.call('GET', '/v1/offers', m)).body.items?.[0] as Record<string, unknown>;
+    const sightings = await h.call('GET', `/v1/properties/${String(offer['propertyId'])}/sightings`, m);
+    expect(sightings.body.items?.[0]?.['rawText']).toBe('2BHK FOR SALE Khar West, call 9820012345');
+    const ad = await h.call('GET', `/v1/source-ads/${String(offer['sourceAdId'])}`, m);
+    expect(ad.body['rawText']).toBe('2BHK FOR SALE Khar West, call 9820012345');
+    await h.deliver({ eventType: 'tenant.settings_changed.v1', tenantId: t, aggregateId: t, aggregateVersion: 1, data: { pilotMode: true, keepCrmNotes: false, changedBy: randomUUID() } });
+    const masked = await h.call('GET', `/v1/source-ads/${String(offer['sourceAdId'])}`, m);
+    expect(String(masked.body['rawText'])).toContain('Khar West');
+    expect(String(masked.body['rawText'])).not.toContain('9820012345');
+  });
+
+  it('CR-014 step 3 P4/P6: a repost from the same phone joins the offer; another unit of that broker stays apart', async () => {
+    const t = await readyTenant(h);
+    const ph = '+919000177001';
+    await ingest(t, [toIntakeRow(supplyRow({ record_id: 'rp1', phones: ph, area_sqft_min: 900, sale_price_inr_min: 20_000_000 }))]);
+    await ingest(t, [toIntakeRow(supplyRow({ record_id: 'rp2', phones: ph, area_sqft_min: 910, sale_price_inr_min: 20_500_000, raw_text: 'reposted' }))]);
+    await ingest(t, [toIntakeRow(supplyRow({ record_id: 'rp3', phones: ph, area_sqft_min: 1400, sale_price_inr_min: 31_000_000 }))]);
+    const offers = await rows(t, (tx) => tx.store.find('offers', { status: 'active' }, { limit: 10 }));
+    expect(offers).toHaveLength(2);
+    const first = offers.find((o) => o.sale_price_inr_min === 20_000_000);
+    expect(first?.times_seen).toBe(2);
+  });
+
+  it('CR-014 step 3 P3: one phone with another name and company keeps one person and both names', async () => {
+    const t = await readyTenant(h);
+    const ph = '+919000177002';
+    await ingest(t, [toIntakeRow(supplyRow({ record_id: 'al1', phones: ph, contact_name: 'Sunny T', company_name: null, area_sqft_min: 700 }))]);
+    await ingest(t, [toIntakeRow(supplyRow({ record_id: 'al2', phones: ph, contact_name: null, company_name: 'Highrise Estates', area_sqft_min: 1700 }))]);
+    await ingest(t, [toIntakeRow(supplyRow({ record_id: 'al3', phones: ph, contact_name: 'Sunil Tej', company_name: 'Other Realty', area_sqft_min: 2700 }))]);
+    const people = await rows(t, (tx) => tx.store.find('persons', { status: 'active' }, { limit: 10 }));
+    expect(people).toHaveLength(1);
+    expect(people[0]).toMatchObject({ name: 'Sunny T', company_name: 'Highrise Estates' });
+    expect(people[0]!.aliases.map((a) => [a.name, a.company])).toEqual([['Sunil Tej', 'Other Realty']]);
   });
 
   it('non-property scopes go to desks (D-14 business with property also creates the offer)', async () => {

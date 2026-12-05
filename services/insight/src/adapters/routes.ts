@@ -4,6 +4,8 @@ import type { operations } from '@11e/contracts/insight';
 import { HttpError, badRequest, decodeCursor, forbidden, idempotent, notFound, pageLimit, toPage } from '@11e/http';
 import type { Service } from '@11e/http';
 import { getDashboard } from '../application/dashboards.js';
+import { getOverview } from '../application/overview.js';
+import type { OverviewPeriod } from '../application/overview.js';
 import { createExport, exportView } from '../application/exports.js';
 import type { ExportStatus } from '../application/ports.js';
 import type { DashboardQuery } from '../application/dashboards.js';
@@ -61,6 +63,14 @@ export function registerRoutes(svc: Service<operations>, deps: AppDeps, wired: W
   svc.op('getSupplyDashboard', (c, { query }) => dashboard('supply')(c, query as DashboardQuery));
   svc.op('getScopesDashboard', (c, { query }) => dashboard('scopes')(c, query as DashboardQuery));
   svc.op('getQualityDashboard', (c, { query }) => dashboard('quality')(c, query as DashboardQuery));
+
+  // CR-014 step 6 (brief §12): the Dashboards page
+  svc.op('getOverviewDashboard', async (c, { query }) => {
+    const caller = callerOf(c);
+    const period = (query.period ?? 'this_week') as OverviewPeriod;
+    c.header('cache-control', 'private, max-age=30');
+    return c.json((await getOverview(wired.dashboards, caller.tenantId, period)) as never, 200);
+  });
 
   // ------------------------------------------------------------------ exports (US-32, R-16, R-21)
   svc.op('createExport', async (c, { body }) => {

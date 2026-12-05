@@ -231,6 +231,13 @@ export interface IntakeRow {
   enquiryReceivedAt?: string | null;
   photoUrls?: string[];
   anonymised: boolean;
+  /** CR-014 step 2 */
+  sideSource?: 'File' | 'Rule' | 'User' | null;
+  tags?: string[];
+  flags?: string[];
+  otherOpportunity?: boolean;
+  localities?: string[];
+  parkingCount?: number | null;
 }
 
 export interface IntakeRowBatch {

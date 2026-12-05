@@ -6,7 +6,7 @@ import { expect, expectAccessible, send, stubSignedUploads, test } from './fixtu
 const card = (page: Page, kicker: string) =>
   page.locator('section.card').filter({ has: page.locator('.card-h .k', { hasText: kicker }) }).last();
 
-test('quick add (C-06): nothing is sent until "Look up"; phone lookup goes through the gateway', async ({ as }) => {
+test('quick add (C-06, CR-014 step 3): one page; nothing is sent before 10 digits, then the lookup goes through the gateway', async ({ as }) => {
   const page = await as('demand');
   const calls: string[] = [];
   page.on('request', (r) => {
@@ -14,15 +14,19 @@ test('quick add (C-06): nothing is sent until "Look up"; phone lookup goes throu
   });
   await send(page, '/add demand');
   const c = card(page, 'Quick add');
-  await c.getByLabel('Phone').fill('+91 00000 12345');
+  await expect(c.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(c.getByRole('button', { name: 'Save and add another' })).toBeVisible();
+  await expect(c.getByRole('button', { name: 'Save and open record' })).toBeVisible();
+  await c.getByLabel('Phone').fill('+91 00000');
+  await page.waitForTimeout(600);
   expect(calls).toEqual([]);
   const lookup = page.waitForResponse((r) => r.url().endsWith('/v1/quick-add/lookup'));
-  await c.getByRole('button', { name: 'Look up' }).click();
+  await c.getByLabel('Phone').fill('+91 00000 12345');
   const res = await lookup;
   expect(res.status()).toBe(200);
   expect(res.request().postDataJSON()).toMatchObject({ phone: '+91 00000 12345' });
   expect(res.request().headers()['x-correlation-id'] ?? res.headers()['x-correlation-id']).toBeTruthy();
-  await expect(c.getByRole('button', { name: 'Change' })).toBeVisible();
+  expect(calls.filter((x) => x === 'POST /v1/quick-add')).toEqual([]);
   await expectAccessible(page);
 });
 

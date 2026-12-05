@@ -96,7 +96,24 @@ export async function createCurve(tx: Tx, subjectType: SubjectType, subjectId: s
     next_change_on: s.nextChangeOn,
     stage_changed_at: tx.now,
   });
+  await announceCurve(tx, row);
   return row;
+}
+
+/** `from` of a stage event that announces a curve's first (or current) stage rather than a change. */
+export const ANNOUNCED_FROM = 'Created';
+
+/**
+ * Tells consumers a curve's current stage. Until 2026-12 the first stage was written without an event, so insight,
+ * listings and crm-engine only learned a stage once it changed and dashboards showed "Not set" (developer brief
+ * B3/B4, F5). Used at creation and by the one-time back fill in life-curve-nightly.
+ */
+export async function announceCurve(tx: Tx, row: LifeCurveRow): Promise<void> {
+  await tx.events.emit(
+    'lifecycle.stage_changed.v1',
+    { type: row.subject_type, id: row.subject_id },
+    { subjectType: row.subject_type, subjectId: row.subject_id, from: ANNOUNCED_FROM, to: row.stage, day: row.day_count },
+  );
 }
 
 export interface CurveChange {

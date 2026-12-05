@@ -24,7 +24,10 @@ export async function currentUser(): Promise<Me> {
   if (data.session) {
     try {
       const staff = await rt.sessions.authenticate(data.session.access_token);
-      return rt.sessions.me(staff, rt.environment) as Me;
+      const me = rt.sessions.me(staff, rt.environment) as Me;
+      // A runtime cached by the dev server before CR-014 has no settings: keep its environment flag.
+      const pilot = rt.settings ? (await rt.settings.get(staff.tenantId)).pilotMode : me.environment.pilot;
+      return { ...me, environment: { ...me.environment, pilot } };
     } catch (err) {
       if (err instanceof WebError) reason = err.code;
       else throw err;
