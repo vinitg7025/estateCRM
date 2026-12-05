@@ -48,6 +48,19 @@ describe('notes (CR-015)', () => {
     expect(JSON.stringify(events)).not.toContain('Owner prefers');
   });
 
+  it('the author deletes a note within 24 hours; it leaves the list', async () => {
+    h.clock.set('2026-10-01T06:00:00.000Z');
+    const o = await offer();
+    const me = await h.as(agent, 'Supply agent');
+    const made = await me.post('/v1/notes', { subjectType: 'offer', subjectId: o.offerId, text: 'typed by mistake' }, { 'idempotency-key': randomUUID() });
+    expect(made.status).toBe(201);
+    const gone = await me.del(`/v1/notes/${String(made.body['id'])}`);
+    expect(gone.status).toBeGreaterThanOrEqual(200);
+    expect(gone.status).toBeLessThan(300);
+    const list = await me.get(`/v1/notes?subjectType=offer&subjectId=${o.offerId}`);
+    expect((list.body.items as { text: string }[]).map((n) => n.text)).not.toContain('typed by mistake');
+  });
+
   it('rejects an empty note and an unknown record', async () => {
     const me = await h.as(agent, 'Supply agent');
     expect((await me.post('/v1/notes', { subjectType: 'offer', subjectId: ids(), text: 'x' }, { 'idempotency-key': randomUUID() })).status).toBe(404);
