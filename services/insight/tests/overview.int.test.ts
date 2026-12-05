@@ -30,7 +30,7 @@ beforeAll(async () => {
   await h.deliver('offer.listability_changed.v1', { offerId: b.offerId, listable: true, withDetailsAllowed: false, reasonCode: null, reason: null }, { aggregateId: b.offerId, version: 1, occurredAt: at(0) });
   await h.deliver('enquiry.received.v1', { enquiryId: ids(), code: 'ENQ-0001', offerId: a.offerId, receivedAt: at(0, 5) }, { occurredAt: at(0, 5) });
   // this week: 3 calls (2 confirming); last week: 1 call
-  for (const outcome of ['confirmed', 'price_changed', 'no_answer'])
+  for (const outcome of ['confirmed', 'price_changed', 'no_answer'] as const)
     await h.deliver('call.logged.v1', { callId: ids(), subjectType: 'offer', subjectId: b.offerId, outcome, calledBy: seeded.supplyAgentA }, { occurredAt: at(1) });
   await h.deliver('call.logged.v1', { callId: ids(), subjectType: 'offer', subjectId: b.offerId, outcome: 'confirmed', calledBy: seeded.supplyAgentA }, { occurredAt: at(8) });
   // a takedown this week

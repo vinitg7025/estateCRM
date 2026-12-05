@@ -182,7 +182,7 @@ describe('offers', () => {
       .where(({ eb, ref }) => eb(ref('payload'), '@>', JSON.stringify({ data: { offerId: data.offerId } }) as never))
       .execute();
     expect(blocked).toHaveLength(1);
-    expect(blocked[0]?.payload['data']).toMatchObject({ offerId: data.offerId, found: expect.arrayContaining(['phone', 'email']) });
+    expect((blocked[0]?.payload as { data?: unknown } | undefined)?.data).toMatchObject({ offerId: data.offerId, found: expect.arrayContaining(['phone', 'email']) });
   });
 
   it('blocks building names through the salted scan terms (R-20)', async () => {
