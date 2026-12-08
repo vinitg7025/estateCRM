@@ -10,7 +10,7 @@ import type { PlannerDecision } from '../domain/chat/modelOutput.js';
 import { CHAT_ALLOW_TERMS } from '../domain/chat/allowTerms.js';
 import { buildPlannerMessages } from '../domain/chat/prompt.js';
 import { istDay } from '../domain/dates.js';
-import { parseKeywords } from '../domain/plans/keywordParser.js';
+import { keywordsSuffice, parseKeywords } from '../domain/plans/keywordParser.js';
 import type { QueryPlan } from '../domain/plans/types.js';
 import type { ValidatedPlan } from '../domain/plans/validator.js';
 import type { Dashboard, DashboardDeps } from './dashboards.js';
@@ -62,6 +62,8 @@ export const EXAMPLE_QUESTIONS = [
   'Which Public offers turned Stale this week?',
 ];
 const FALLBACK_TEXT = 'The assistant model is unavailable right now, so this answer comes from keyword matching.';
+/** The model replied, but not with a plan that could run (unreadable, or failed validation). */
+const UNCLEAR_TEXT = "I couldn't turn that into a report, so this answer comes from keyword matching. Try asking more specifically.";
 
 export class StreamTimeout extends Error {
   override readonly name = 'StreamTimeout';
@@ -131,6 +133,7 @@ export async function askQuestion(
   const restore = (s: string) => deps.redactor.restore(s, red.mapping);
 
   let fallbackUsed = false;
+  let modelReplied = false;
   let model: string | null = null;
   let answer: Answer;
   try {
@@ -139,6 +142,11 @@ export async function askQuestion(
     const quick = shortcut(red.text, red.counts);
     let decision: PlannerDecision | { kind: 'dashboard' } | { kind: 'review' } | null = quick;
     const keyword = () => parseKeywords(red.text, { now: now(), vocabulary: vocabulary.values, locations: [...locations.keys()] });
+    if (!decision) {
+      // Keywords first (CR-017): a question the keyword parser understands, with a plan that validates, needs no model.
+      const kw = keyword();
+      if (keywordsSuffice(red.text, kw) && (kw?.kind !== 'plan' || (await validateFor(deps.query, caller, kw.plan)).result.ok)) decision = kw;
+    }
     if (!decision) {
       const exhausted = await deps.usage.creditsExhausted(caller.tenantId, now());
       const result = exhausted
@@ -155,6 +163,7 @@ export async function askQuestion(
             }),
           });
       if (!exhausted) await deps.usage.record(caller.tenantId, now(), result);
+      modelReplied = result.ok;
       const parsed = result.ok ? parsePlannerOutput(result.text) : null;
       if (result.ok && parsed) {
         decision = parsed;
@@ -193,7 +202,7 @@ export async function askQuestion(
   timings.firstTokenMs = Date.now() - started;
   timings.queryMs = answer.queryMs;
   for (const piece of chunks(answer.text)) emit({ type: 'token', text: piece });
-  const fallbackCard = fallbackUsed ? [{ kind: 'notice', cardId: deps.ids.uuid(), notice: 'model_unavailable_keyword_fallback', text: FALLBACK_TEXT }] : [];
+  const fallbackCard = fallbackUsed ? [{ kind: 'notice', cardId: deps.ids.uuid(), notice: 'model_unavailable_keyword_fallback', text: modelReplied ? UNCLEAR_TEXT : FALLBACK_TEXT }] : [];
   for (const card of [...answer.streamCards, ...fallbackCard]) emit({ type: 'card', card });
   timings.totalMs = Date.now() - started;
 

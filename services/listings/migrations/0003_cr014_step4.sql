@@ -1,4 +1,4 @@
--- CR-019 step 4 (brief §11.2, §17.4, §32.6): facts for listing rules L1, L2, L6, L9 and the honest wording rule;
+-- CR-014 step 4 (brief §11.2, §17.4, §32.6): facts for listing rules L1, L2, L6, L9 and the honest wording rule;
 -- Show price and Show photos per listing; a views counter. Expand only.
 alter table offer_input add column if not exists side_confirmed boolean not null default true;
 alter table offer_input add column if not exists in_scope boolean not null default true;

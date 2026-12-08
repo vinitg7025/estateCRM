@@ -1,4 +1,4 @@
--- CR-019 step 6 (brief §10.3, §15.4): the match projection keeps what the Matches table shows; Review gets a code for
+-- CR-014 step 6 (brief §10.3, §15.4): the match projection keeps what the Matches table shows; Review gets a code for
 -- "contact detail found in text". Expand only.
 alter table inbox_matches add column if not exists code text;
 alter table inbox_matches add column if not exists score smallint;

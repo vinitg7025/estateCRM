@@ -267,6 +267,12 @@
   },
   "rewrites": [
     {
+      "source": "/svc/records/(v1/(?:vocabulary|micromarkets)(?:/.*)?)",
+      "destination": {
+        "service": "records"
+      }
+    },
+    {
       "source": "/public/v1/(listings|projects|demand-posts|changes)(.*)",
       "destination": {
         "service": "listings"

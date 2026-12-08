@@ -16,3 +16,10 @@ coverage/
 
 # Agent worktrees (local only)
 .claude/worktrees/
+
+# Terraform (infra/aws)
+infra/aws/.terraform/
+infra/aws/tfplan
+
+# Client user guide (screenshots contain client data; never commit)
+client-guide/

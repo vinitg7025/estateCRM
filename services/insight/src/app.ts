@@ -29,9 +29,10 @@ export function buildApp(deps: AppDeps): Service<operations> {
     spec: spec as unknown as OpenApiDoc,
     ready: async () => {
       const r = await checkDbReady(db, EXPECTED_MIGRATION);
+      const now = deps.clock.now(); // the app clock, not the DB clock (tests run on a fixed date)
       // The model being unavailable is not "not ready": the keyword fallback answers (LLD §4.2).
       const exhausted = r.ok ? await sql<{ n: number }>`select count(*)::int as n from hf_usage
-          where credits_exhausted_until > now() and day >= current_date - 40`.execute(db).then((x) => (x.rows[0]?.n ?? 0) > 0, () => false) : false;
+          where credits_exhausted_until > ${now} and day >= (${now}::timestamptz at time zone 'Asia/Kolkata')::date - 40`.execute(db).then((x) => (x.rows[0]?.n ?? 0) > 0, () => false) : false;
       const model = deps.planner?.model && !exhausted ? 'ok' : 'degraded';
       return { ok: r.ok, checks: { db: r.ok ? 'ok' : (r.reason ?? 'down'), model } };
     },

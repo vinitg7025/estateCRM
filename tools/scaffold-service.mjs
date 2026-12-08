@@ -359,13 +359,15 @@ export function compose(env: NodeJS.ProcessEnv = process.env) {
   put(
     svc,
     'src/server.ts',
-    `// Local server (\`pnpm dev\`). Vercel uses vercel.mjs (the bundled index.ts) instead.
+    `// Node server: containers (AWS ECS, CR-018) and local dev (\`pnpm dev\`). Vercel uses index.ts instead.
 import { serve } from '@hono/node-server';
 import { compose } from './main.js';
+import { withPrefixes } from './entry.js';
 
 const { app, config, shutdown } = compose();
-const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) =>
-  process.stdout.write(\`${svc} listening on http://127.0.0.1:\${info.port}\\n\`),
+const server = serve(
+  { fetch: withPrefixes(app.fetch).fetch, port: config.port, hostname: '0.0.0.0' },
+  (info) => process.stdout.write(\`${svc} listening on http://127.0.0.1:\${info.port}\\n\`),
 );
 const stop = () => server.close(() => void shutdown().then(() => process.exit(0)));
 process.on('SIGINT', stop);
@@ -392,6 +394,25 @@ export default stripPathPrefixes(compose().app, ['/svc/${svc}']);
     `// Vercel entry (Services, Hono preset). index.ts is bundled into one ES module by \`pnpm bundle:vercel\`
 // (tools/bundle-service.mjs): Vercel's function bundle has no package.json, so plain .js would load as CommonJS.
 export { default } from './dist/vercel/app.mjs';
+`,
+  );
+
+  put(
+    svc,
+    'src/entry.ts',
+    `// The paths this service answers under. The load balancer (AWS, CR-018) and Vercel both forward /svc/${svc}/...
+// unchanged (scheduler, health checks), so the app is mounted there as well as at /, where web's internal calls
+// arrive.
+import { Hono } from 'hono';
+
+type Fetch = Hono['fetch'];
+
+export function withPrefixes(fetch: Fetch): Hono {
+  const entry = new Hono();
+  entry.mount('/svc/${svc}', fetch);
+  entry.mount('/', fetch);
+  return entry;
+}
 `,
   );
 

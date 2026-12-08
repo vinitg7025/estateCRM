@@ -5,7 +5,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
 import { runtime } from '@/main';
-import { WebError } from '@/domain/errors';
+import { isWebError } from '@/domain/errors';
 import type { Me } from '@/ui/shell/types';
 
 export async function currentUser(): Promise<Me> {
@@ -29,7 +29,7 @@ export async function currentUser(): Promise<Me> {
       const pilot = rt.settings ? (await rt.settings.get(staff.tenantId)).pilotMode : me.environment.pilot;
       return { ...me, environment: { ...me.environment, pilot } };
     } catch (err) {
-      if (err instanceof WebError) reason = err.code;
+      if (isWebError(err)) reason = err.code;
       else throw err;
     }
   }

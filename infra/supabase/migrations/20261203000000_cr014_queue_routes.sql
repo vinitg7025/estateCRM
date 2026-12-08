@@ -1,4 +1,4 @@
--- CR-019 step 1: new event routes (records consumes match.*; intake/records consume tenant.settings_changed.v1 from web).
+-- CR-014 step 1: new event routes (records consumes match.*; intake/records consume tenant.settings_changed.v1 from web).
 -- The bootstrap file is regenerated, but deployed databases applied it already, so the two changed queue wrappers are
 -- re-created here. Same text as the regenerated bootstrap (create or replace; idempotent).
 

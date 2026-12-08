@@ -14,8 +14,9 @@ State: IN PROGRESS (service tracks in parallel; local-first, cloud provisioning 
 Inputs: docs/inputs/extractor-master-profile.md (PII-free profile of crm_master.xlsx; file not stored), docs/inputs/CRM-01-brd-v0.5.pdf, docs/inputs/CRM-01-brd-v0.6.pdf (client BRDs by Vinit), docs/inputs/vinit-journeys-artifact.md
 
 Environments:
-- Supabase pilot project: `estatesCRM`, ref `tkbaakabwolgjnpdvwjs` (`https://tkbaakabwolgjnpdvwjs.supabase.co`, ap-south-1 Mumbai, Postgres 17), created 2026-09-30. It replaces the first pilot project `xzizchbnejzxkhemmpie`, which is no longer used. Linking, bootstrap and deploy happen in the provisioning session (docs/runbooks/provisioning.md).
+- Supabase pilot project (Vinit's deployment, Vercel): `estatesCRM`, ref `tkbaakabwolgjnpdvwjs` (`https://tkbaakabwolgjnpdvwjs.supabase.co`, ap-south-1 Mumbai, Postgres 17), created 2026-09-30. It replaces the first pilot project `xzizchbnejzxkhemmpie`, which is no longer used. Linking, bootstrap and deploy happen in the provisioning session (docs/runbooks/provisioning.md).
 - Vercel: one project `estatecrm` (Vercel Services, CR-013) in team "Vinit G's projects"; production domain `estatecrm-navy.vercel.app`.
+- Supabase pilot project (Sarang's deployment, AWS): `uflcrwgxiwqunhjsixdw` (`11e-crm-pilot`, Mumbai ap-south-1, Free), created 2026-10-02. It replaces `xzizchbnejzxkhemmpie`, which turned out to be in Singapore (ap-southeast-1), against BRD A-10; nothing was stored there. The database is deployed by the GitHub workflow `deploy-database` (no local Supabase tooling).
 
 Stage 7 task progress:
 - [x] F-01 Monorepo scaffold (2026-09-27)
@@ -64,7 +65,12 @@ Change requests:
 - CR-010: APPROVED 2026-09-28, auto-approved (technical): intake xlsx reader, sharp for renditions (pending), no btree_gin
 - CR-011: APPROVED 2026-09-30 (all accepted; BHK changed to ±1)
 - CR-012: APPROVED 2026-09-30 (building_name + floor, maybe, import crm_notes, six small additions). PRD v0.7 + contract delta written; implemented and merged 2026-09-30 (#79, with #80–#82). Follow-up: journeys GET /v1/notes + Notes panel section (imported notes stored, not yet shown). Stage 2 (PRD v0.7) and Stage 4 (contract delta) re-approved 2026-09-30
-- CR-013: AWAITING `APPROVED: CR-013`: host as one Vercel project with Services (root vercel.json); choices confirmed 2026-09-30
+- CR-013: APPROVED 2026-10-03: host as one Vercel project with Services (root vercel.json); live at https://estatecrm-nu.vercel.app
+- CR-014: APPROVED 2026-10-02, auto-approved (technical, B3): web gateway waits 2 s + a cold-start allowance (6 s on Vercel) so a cold function isn't answered with 503; contracts unchanged. For review
+- CR-015: APPROVED 2026-10-03, auto-approved (technical, B3): intake starts processing on the shipped vocabulary (v0.6) when no release is cached. For review
+- CR-016: APPROVED 2026-10-03, auto-approved (technical, B3): assistant model limits 5 s per attempt / 6.5 s phase (env-configurable), default model Llama-3.1-8B-Instruct, json_schema fallback. For review
+- CR-017: APPROVED 2026-10-06 (decided 2026-10-03, option 1), implemented (#113): assistant planner keywords first, model for questions the keyword parser can't express
+- CR-018: APPROVED 2026-10-04: move compute to AWS ECS Fargate (Mumbai), Supabase stays (option A). **Live 2026-10-06 at https://crm.11estates.in** (AWS-A1..A6): 7 apps × 2 tasks healthy, scheduler re-pointed, auto-deploy on. Vercel (estatecrm-nu.vercel.app) kept as fallback until 2026-10-13, then removed
 - CR-019: APPROVED 2026-12-03 (owner replied `APPROVED: CR-019`; B-3 Claude API excluded and on hold; B-2 declined, roles unchanged). Developer Brief of 2026-11-29. Part A (UI: B2, B6, F16, F18, F19, F21, sidebar labels; defect fix B3/B4 life curve announce + back fill) applied; part B (15 groups; B-2 single Admin role declined 2026-12-03, roles unchanged) approved; built step by step per brief §21.2, each step's PRD/contract delta presented for re-approval of Stages 2 and 4 before code. Step 1 (docs/change-requests/CR-019-step1.md) APPROVED 2026-12-03 with S1-1 to S1-5 as recommended; building S1-01…S1-10
 
-Open change requests: CR-013 (see above). Open owner questions: HEIC decoder package (heic-decode) for iPhone photos; "JV" as a side value; Calls score threshold 5 (built) or 8 (brief §8.1).
+Open change requests: none known. Open owner questions: HEIC decoder package (heic-decode) for iPhone photos; "JV" as a side value; Calls score threshold 5 (built) or 8 (brief §8.1).

@@ -1,4 +1,4 @@
--- records CR-019 step 1 (expand only: older code neither reads nor writes the new tables; the widened checks accept every
+-- records CR-014 step 1 (expand only: older code neither reads nor writes the new tables; the widened checks accept every
 -- value older code writes).
 
 -- 1. Not relevant (Inbox): a voided record with reason not_relevant (stays visible in the Inbox with includeNotRelevant).

@@ -1,4 +1,4 @@
--- CR-019 step 5 (brief §8.3 to §8.5): price history, Not interested, Facing and Age of building, demand value lists.
+-- CR-014 step 5 (brief §8.3 to §8.5): price history, Not interested, Facing and Age of building, demand value lists.
 -- Expand and migrate in one release: old buyer type and financing values stay valid until the contract step.
 alter table offers add column if not exists source_unwilling boolean not null default false;
 alter table properties add column if not exists facing text;
