@@ -33,7 +33,7 @@
     },
     {
       "name": "Notes",
-      "description": "Notes on supply and demand records (CR-015)"
+      "description": "Notes on supply and demand records (CR-020)"
     },
     {
       "name": "Offers"
@@ -133,7 +133,7 @@
     "/v1/notes": {
       "get": {
         "operationId": "listNotes",
-        "summary": "Notes on a supply or demand record, newest first (staff notes and notes imported from uploads; CR-015)",
+        "summary": "Notes on a supply or demand record, newest first (staff notes and notes imported from uploads; CR-020)",
         "tags": [
           "Notes"
         ],
@@ -219,7 +219,7 @@
       },
       "post": {
         "operationId": "addNote",
-        "summary": "Add a note to a supply or demand record (CR-015 C15-4)",
+        "summary": "Add a note to a supply or demand record (CR-020 C15-4)",
         "tags": [
           "Notes"
         ],
@@ -330,7 +330,7 @@
       ],
       "patch": {
         "operationId": "editNote",
-        "summary": "Change the text of your own note within 24 hours (CR-015 C15-4)",
+        "summary": "Change the text of your own note within 24 hours (CR-020 C15-4)",
         "tags": [
           "Notes"
         ],
@@ -413,7 +413,7 @@
       },
       "delete": {
         "operationId": "deleteNote",
-        "summary": "Delete your own note within 24 hours (CR-015 C15-4)",
+        "summary": "Delete your own note within 24 hours (CR-020 C15-4)",
         "tags": [
           "Notes"
         ],
@@ -469,7 +469,7 @@
     "/v1/calls-list": {
       "get": {
         "operationId": "getCallsList",
-        "summary": "Calls list (CR-014 step 1, PRD §5.6.3) - ranked calls for today, no capacity",
+        "summary": "Calls list (CR-019 step 1, PRD §5.6.3) - ranked calls for today, no capacity",
         "tags": [
           "Queues"
         ],
@@ -1254,7 +1254,7 @@
         "tags": [
           "Calls"
         ],
-        "description": "One transaction: insert call, update queue item (done / attempts), and by outcome: confirmed → life curve day 0 (+ Upcoming→Available if availableNow, Dormant demand → reactivated, New demand → Contacted); no_answer → attempt+1, reschedule next working day, 3rd consecutive → personUnreachable=true and item closed (offer) or moved to to_contact/unreachable (demand); already_gone / unwilling (offer only) → Inactive + offer.retired.v1. confirmed on an Inactive offer reactivates it (R-12; derived status, usually Available). Every call emits call.logged.v1 (records sets the unreachable flag from personUnreachable). CR-014 step 5: price_changed acts as confirmed (the new price is sent by web to records, which keeps the price history); wrong_number is not an attempt and leaves the attempt counts unchanged (records flags the number); unwilling (offer) no longer retires: the offer keeps its status, records marks the source unwilling (never listed, still matched) and the record leaves Calls. Every outcome except already_gone and unwilling schedules the record for nextCallDate (default: confirmed / price_changed +14 days, no_answer and wrong_number next working day) with reason call_back. An unreachable demand leaves Calls (S5-7) until an enquiry, a new match or a manual add.",
+        "description": "One transaction: insert call, update queue item (done / attempts), and by outcome: confirmed → life curve day 0 (+ Upcoming→Available if availableNow, Dormant demand → reactivated, New demand → Contacted); no_answer → attempt+1, reschedule next working day, 3rd consecutive → personUnreachable=true and item closed (offer) or moved to to_contact/unreachable (demand); already_gone / unwilling (offer only) → Inactive + offer.retired.v1. confirmed on an Inactive offer reactivates it (R-12; derived status, usually Available). Every call emits call.logged.v1 (records sets the unreachable flag from personUnreachable). CR-019 step 5: price_changed acts as confirmed (the new price is sent by web to records, which keeps the price history); wrong_number is not an attempt and leaves the attempt counts unchanged (records flags the number); unwilling (offer) no longer retires: the offer keeps its status, records marks the source unwilling (never listed, still matched) and the record leaves Calls. Every outcome except already_gone and unwilling schedules the record for nextCallDate (default: confirmed / price_changed +14 days, no_answer and wrong_number next working day) with reason call_back. An unreachable demand leaves Calls (S5-7) until an enquiry, a new match or a manual add.",
         "security": [
           {
             "staffViaWeb": []
@@ -6035,7 +6035,7 @@
           "reasonText": {
             "type": "string",
             "maxLength": 120,
-            "description": "One plain sentence, e.g. \"Enquiry from website, 6 hours ago.\", \"Matched to 2 demands.\", \"Owner, not yet called.\", \"Price missing.\", \"Call back as agreed.\" (CR-014 step 5)"
+            "description": "One plain sentence, e.g. \"Enquiry from website, 6 hours ago.\", \"Matched to 2 demands.\", \"Owner, not yet called.\", \"Price missing.\", \"Call back as agreed.\" (CR-019 step 5)"
           },
           "reasonAt": {
             "type": [

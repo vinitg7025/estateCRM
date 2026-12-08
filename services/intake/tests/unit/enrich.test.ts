@@ -1,4 +1,4 @@
-// CR-014 step 2: brief §15.1 side rules, §15.5 localities, §15.8 prices and areas, §13.2 Other opportunities.
+// CR-019 step 2: brief §15.1 side rules, §15.5 localities, §15.8 prices and areas, §13.2 Other opportunities.
 import { describe, expect, it } from 'vitest';
 import { cleanLocality, enrichRow, sideByRule } from '../../src/domain/enrich.js';
 import { parseAreaText, parsePriceText } from '../../src/domain/price.js';

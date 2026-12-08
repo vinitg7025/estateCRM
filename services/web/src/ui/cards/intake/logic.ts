@@ -155,7 +155,7 @@ export const MAPPING_TARGETS = [
   'property_detail',
   'building_name',
   'floor',
-  // CR-014 step 2: the master file's 8 newer columns (kept as raw cells; parking_count and mandate also give tags)
+  // CR-019 step 2: the master file's 8 newer columns (kept as raw cells; parking_count and mandate also give tags)
   'groups_seen',
   'senders_seen',
   'source_time',

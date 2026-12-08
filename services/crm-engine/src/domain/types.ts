@@ -51,7 +51,7 @@ export interface OfferMx {
   floorBand: string | null;
   totalFloors: number | null;
   priceSheetDate: IsoDate | null;
-  /** Call outcome Not interested (CR-014 step 5): matched as before, flagged in the explanation. */
+  /** Call outcome Not interested (CR-019 step 5): matched as before, flagged in the explanation. */
   sourceUnwilling: boolean;
   lastSeenDate: IsoDate | null;
   furnishing: string | null;

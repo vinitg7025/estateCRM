@@ -1,4 +1,4 @@
-// Tenant settings, Export log and record access log (CR-014 step 1, PRD §5.6.5). Pilot mode masks contacts on every
+// Tenant settings, Export log and record access log (CR-019 step 1, PRD §5.6.5). Pilot mode masks contacts on every
 // screen; the owning services learn it from tenant.settings_changed.v1. No domain rules beyond defaults and versions.
 import { WebError } from '../domain/errors';
 import type { StaffContext } from './sessions';

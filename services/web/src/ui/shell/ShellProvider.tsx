@@ -18,7 +18,7 @@ interface ShellState extends ShellActions {
   panel: PanelSpec | null;
   sideOpen: boolean;
   setSideOpen: (open: boolean) => void;
-  /** CR-014 step 1: chat answers open in a drawer above the command bar; the main area stays as it is. */
+  /** CR-019 step 1: chat answers open in a drawer above the command bar; the main area stays as it is. */
   drawer: Conversation | undefined;
   drawerOpen: boolean;
   setDrawerOpen: (open: boolean) => void;

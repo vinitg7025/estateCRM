@@ -163,7 +163,7 @@ export function registerStaffRoutes(svc: Service<operations>, deps: AppDeps): vo
     putState('demand_post', ['Admin', 'Manager', 'Demand agent'], demandState)(c, params.idOrCode, body),
   );
 
-  // CR-014 step 4 (T32, §11.3): List anonymously, Take down, Upgrade to With details for many offers at once; each
+  // CR-019 step 4 (T32, §11.3): List anonymously, Take down, Upgrade to With details for many offers at once; each
   // row runs on its own (one failure never blocks the rest) and a skipped row names its reason in words.
   svc.op('bulkOfferPublication', async (c, { body }) => {
     const actor = staffActor(c, ['Admin', 'Manager', 'Supply agent']);
@@ -227,7 +227,7 @@ export function registerStaffRoutes(svc: Service<operations>, deps: AppDeps): vo
         lifeStage: r.publication.lifeStage,
         publicId: r.publication.publicId,
         updatedAt: r.publication.updatedAt.toISOString(),
-        // CR-014 step 4 (§11.3 Listings screen)
+        // CR-019 step 4 (§11.3 Listings screen)
         publishedAt: r.publication.publishedAt ? r.publication.publishedAt.toISOString() : null,
         lastChangedBy: r.publication.lastChangedBy,
         views: r.publication.views,

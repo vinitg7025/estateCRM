@@ -1,5 +1,5 @@
 'use client';
-// Settings → General (CR-014 step 1, brief rule 6.8 and §17.1): Pilot mode (Admin only) and Keep crm_notes as notes on
+// Settings → General (CR-019 step 1, brief rule 6.8 and §17.1): Pilot mode (Admin only) and Keep crm_notes as notes on
 // import. Settings → Export log: every Download Excel with user, time, rows and filters (Admin).
 import { useState } from 'react';
 import { call, describeError, useResource } from '../lib/api';

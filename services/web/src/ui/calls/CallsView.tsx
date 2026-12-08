@@ -1,5 +1,5 @@
 'use client';
-// Calls (CR-014 step 1, brief §8.1): today's ranked calls for both teams, no capacity. Calls done today and Calls left,
+// Calls (CR-019 step 1, brief §8.1): today's ranked calls for both teams, no capacity. Calls done today and Calls left,
 // a "Queue of" selector, Must call (ranks 1-3) and Should call (4-8). Each row: side, type, locality, config, area,
 // price, advertiser with tag, phone with dial and WhatsApp, the reason, complete, and Call (opens the record screen).
 import { useEffect, useState } from 'react';
@@ -74,7 +74,7 @@ export function CallsView() {
     void load(null);
   }, [queueOf]);
 
-  // Unsure records wait for a side before anyone calls them (CR-014 step 2); older rows are hidden here too.
+  // Unsure records wait for a side before anyone calls them (CR-019 step 2); older rows are hidden here too.
   const callable = items.filter((i) => rows.get(i.subjectId)?.side !== 'Unsure');
   const must = callable.filter((i) => i.queue === 'must_call');
   const should = callable.filter((i) => i.queue === 'should_call');

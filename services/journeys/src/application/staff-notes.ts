@@ -1,4 +1,4 @@
-// CR-015 C15-4: notes on a supply or demand record. Added, never overwritten; signed with author and time; newest
+// CR-020 C15-4: notes on a supply or demand record. Added, never overwritten; signed with author and time; newest
 // first together with the notes imported from uploads (CR-012). The author may edit or delete a note for 24 hours.
 // Note text is personal data: never logged, never put in an event.
 import type { StaffPrincipal } from '@11e/auth';

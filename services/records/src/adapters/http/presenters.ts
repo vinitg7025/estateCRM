@@ -125,12 +125,12 @@ export function offerDto(v: OfferView) {
     externalRef: v.externalRef,
     status: o.status === 'merged' ? 'merged' : 'active',
     mergedIntoId: o.merged_into_id,
-    // CR-014 step 4: listings' answer to rules L1 to L9
+    // CR-019 step 4: listings' answer to rules L1 to L9
     listable: o.listable,
     withDetailsAllowed: o.with_details_allowed,
     listBlockReason: o.list_block_reason,
     sourceUnwilling: o.source_unwilling,
-    // CR-014 step 3 (§14)
+    // CR-019 step 3 (§14)
     completeness: offerReadiness(v).completeness,
     matchGap: offerReadiness(v).matchGap,
     unknownFields: o.unknown_fields ?? [],
@@ -251,7 +251,7 @@ export function priceSheetDto(s: PriceSheetRow) {
   };
 }
 
-/** CR-015 C15-1: the original ad text, as staff see contacts (in full; contacts masked when Pilot mode is on). */
+/** CR-020 C15-1: the original ad text, as staff see contacts (in full; contacts masked when Pilot mode is on). */
 export type AdText = { rawText: string | null; textVariants: string | null };
 const noText: AdText = { rawText: null, textVariants: null };
 
@@ -307,7 +307,7 @@ export function photoDto(p: PhotoRow, url: string | null) {
     height: p.height,
     fetchError: p.fetch_error,
     createdAt: p.created_at.toISOString(),
-    // CR-014 step 4 (§32.6)
+    // CR-019 step 4 (§32.6)
     checked: p.checked_at !== null,
     checkedBy: p.checked_by,
     checkedAt: p.checked_at ? p.checked_at.toISOString() : null,
@@ -369,7 +369,7 @@ export function demandDto(v: DemandView) {
     outsideLaunchArea: d.outside_launch_area,
     status: d.status === 'merged' ? 'merged' : 'active',
     mergedIntoId: d.merged_into_id,
-    // CR-014 step 3 (§14, §8.4)
+    // CR-019 step 3 (§14, §8.4)
     completeness: demandReadiness(v).completeness,
     matchGap: demandReadiness(v).matchGap,
     unknownFields: d.unknown_fields ?? [],
@@ -428,7 +428,7 @@ export function personDto(
     version: p.version,
     contactMasked: masked,
     name: masked || p.purged_at ? null : p.name,
-    // CR-014 step 3 (P3): other names and companies seen with this phone, hidden like the name
+    // CR-019 step 3 (P3): other names and companies seen with this phone, hidden like the name
     aliases: masked || p.purged_at ? [] : (p.aliases ?? []).map((a) => ({ name: a.name ?? null, company: a.company ?? null })),
     contact: !masked && contact ? { phones: contact.phones, whatsappPhone: contact.whatsapp, emails: contact.emails } : null,
   };

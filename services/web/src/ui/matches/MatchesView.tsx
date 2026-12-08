@@ -1,5 +1,5 @@
 'use client';
-// Matches (CR-014 step 6, brief §10.3 and §10.4): one row per match with the score, the demand, the supply, why it fits,
+// Matches (CR-019 step 6, brief §10.3 and §10.4): one row per match with the score, the demand, the supply, why it fits,
 // a Reconfirm tag when a supply is Stale, and Confirm match, Not a match, Call demand and Call supply. The rows come from
 // records GET /v1/match-list; Confirm and Not a match go to crm-engine. Matching never contacts anyone by itself.
 import { useCallback, useEffect, useState } from 'react';

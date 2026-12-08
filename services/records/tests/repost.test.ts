@@ -1,4 +1,4 @@
-// CR-014 step 3 (brief §15.3 P4 to P6): repost verdicts. Pure domain.
+// CR-019 step 3 (brief §15.3 P4 to P6): repost verdicts. Pure domain.
 import { describe, expect, it } from 'vitest';
 import { repostVerdict, textSimilarity } from '../src/domain/repost.js';
 

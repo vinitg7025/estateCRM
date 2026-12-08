@@ -145,7 +145,7 @@ export function createCatalogueRepo(db: Kysely<InsightDb>): CatalogueRepo {
 export function createReadModelInfo(db: Kysely<InsightDb>): ReadModelInfo {
   return {
     /**
-     * Developer brief B9 (CR-014 step 1): "data as of" = how far the read model is behind, not when the last event
+     * Developer brief B9 (CR-019 step 1): "data as of" = how far the read model is behind, not when the last event
      * arrived. With nothing waiting in q_insight the dashboards are current (now); otherwise they reflect everything
      * before the oldest waiting message. Quiet periods no longer read as stale data.
      */

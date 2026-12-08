@@ -141,7 +141,7 @@ function propertyFacts(row: IntakeRow): Partial<PropertyRow> {
     if (v !== undefined) out[col] = Array.isArray(v) ? v : (v ?? null);
   }
   out['property_types'] ??= [];
-  // CR-014 step 2: every locality the ad names; the first is the primary (property.locality)
+  // CR-019 step 2: every locality the ad names; the first is the primary (property.locality)
   if (row.localities !== undefined) out['extra_localities'] = row.localities.slice(1);
   if (row.parkingCount != null) out['parking'] = row.parkingCount;
   // CR-012: floor text → floor_no (PII-sensitive) and total_floors; floor_band is derived from them
@@ -197,7 +197,7 @@ const reviewOf = (row: IntakeRow) => ({
   needs_review: row.needsReview,
   review_reason: row.reviewReason ?? null,
   review_reason_code: row.reviewReasonCode ?? null,
-  // CR-014 step 2: side source, tags, row flags and the Other opportunities scope
+  // CR-019 step 2: side source, tags, row flags and the Other opportunities scope
   side_source: (row.sideSource as 'File' | 'Rule' | 'User' | null | undefined) ?? null,
   tags: row.tags ?? [],
   row_flags: row.flags ?? [],
@@ -205,7 +205,7 @@ const reviewOf = (row: IntakeRow) => ({
 });
 
 /**
- * CR-014 step 2 (S2-3): a property row with no usable side becomes an offer flagged Unsure (side_unclear) instead of
+ * CR-019 step 2 (S2-3): a property row with no usable side becomes an offer flagged Unsure (side_unclear) instead of
  * waiting unrouted. It is not matched, listed or ranked until someone sets the side.
  */
 export function asUnsure(row: IntakeRow): IntakeRow {
@@ -263,7 +263,7 @@ async function namesOfKnownPhone(app: App, tx: Tx, row: IntakeRow) {
 }
 
 /**
- * CR-014 step 3 (§15.3 P3): one phone seen with other names is still one Person. The first name and company stay; an
+ * CR-019 step 3 (§15.3 P3): one phone seen with other names is still one Person. The first name and company stay; an
  * empty one is filled; any other name or company is kept as "also known as". Nothing is renamed.
  */
 async function rememberNames(tx: Tx, person: PersonRow, name: string | null, company: string | null) {
@@ -650,7 +650,7 @@ async function createSupplyFromRow(app: App, tx: Tx, row: IntakeRow, ctx: BatchC
   const draftOffers = await offersOfRow(app, tx, row, property.id, dealTypes, { source_ad_id: ad.id, ...review });
   const phoneHashes = person ? (await tx.store.find('person_phones', { person_id: person.id }, { limit: 10 })).map((p) => p.phone_hash) : [];
 
-  // CR-014 step 3 (§15.3 P4, P5): a repost from the same phone joins the existing property before any scoring.
+  // CR-019 step 3 (§15.3 P4, P5): a repost from the same phone joins the existing property before any scoring.
   const repost = person ? await repostOf(tx, row, property, draftOffers, person) : null;
   if (repost?.verdict === 'repost') {
     await attachToExisting(app, tx, row, ctx, repost.property, draftOffers, person, ad);
@@ -716,7 +716,7 @@ async function createSupplyFromRow(app: App, tx: Tx, row: IntakeRow, ctx: BatchC
 }
 
 /**
- * CR-014 step 3: the existing properties of this person, judged by the repost rule. Split siblings of the same ad are
+ * CR-019 step 3: the existing properties of this person, judged by the repost rule. Split siblings of the same ad are
  * different units by definition and never compared. Returns the first repost, else the first possible duplicate.
  */
 async function repostOf(
@@ -1064,7 +1064,7 @@ async function seenAgain(app: App, tx: Tx, rec: IngestedRecordRow, row: IntakeRo
 
 /** Changed content of a known ref: facts update except staff-edited fields; updated (+ price_changed) events. */
 async function updateFromRow(app: App, tx: Tx, rec: IngestedRecordRow, row: IntakeRow, ctx: BatchCtx) {
-  // CR-014 step 3 (P3): a re-upload may show the phone with another name or company; keep it as "also known as".
+  // CR-019 step 3 (P3): a re-upload may show the phone with another name or company; keep it as "also known as".
   await namesOfKnownPhone(app, tx, row);
   // A side set by a person wins over the file (brief §15.1 step 2): keep the record's kind and drop the side flag.
   const current =
@@ -1171,7 +1171,7 @@ async function updateFromRow(app: App, tx: Tx, rec: IngestedRecordRow, row: Inta
         review_reason: draft.review_reason,
         review_reason_code: draft.review_reason_code,
         outside_launch_area: draft.outside_launch_area,
-        // CR-014 step 2: a re-upload refreshes side source, tags, flags and scope like an offer (the User guard above keeps a person's side).
+        // CR-019 step 2: a re-upload refreshes side source, tags, flags and scope like an offer (the User guard above keeps a person's side).
         side_source: reviewOf(row).side_source,
         tags: reviewOf(row).tags,
         row_flags: reviewOf(row).row_flags,

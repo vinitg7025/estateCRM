@@ -36,7 +36,7 @@ const flat = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('properties and offers', () => {
-  it('a typed variant of a known place shows the clean name; unknown text is kept (CR-014 step 2, T25)', async () => {
+  it('a typed variant of a known place shows the clean name; unknown text is kept (CR-019 step 2, T25)', async () => {
     const t = await readyTenant(h);
     const sup = await h.staff(t, 'Supply agent');
     const r = await h.call('POST', '/v1/properties', sup, flat({ locality: 'Bandra (W)', buildingName: 'Variant Test CHS', unitNo: '1201' }));

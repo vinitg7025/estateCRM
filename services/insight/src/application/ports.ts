@@ -113,7 +113,7 @@ export interface DashboardReader {
   mergeCandidates(tenantId: string, range: DayRange): Promise<CountRow[]>;
   sideDefaulted(tenantId: string, range: DayRange): Promise<CountRow[]>;
 
-  // ---- Overview dashboard (CR-014 step 6, brief §12). Every figure is one aggregate over a read model table.
+  // ---- Overview dashboard (CR-019 step 6, brief §12). Every figure is one aggregate over a read model table.
   /** Calls logged in the range, and how many ended Confirmed or Price changed. */
   calls(tenantId: string, range: DayRange): Promise<{ total: number; confirming: number }>;
   /** Matches suggested and matches confirmed in the range. */

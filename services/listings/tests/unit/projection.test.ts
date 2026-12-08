@@ -111,11 +111,11 @@ describe('public offer shapes', () => {
     });
     expect(Object.keys(p).sort()).toEqual([...ANONYMOUS_OFFER_KEYS, ...PUBLIC_OFFER_EXTRA_KEYS].sort());
     expect(p['floorBand']).toBe('Mid');
-    // CR-014 step 4 (§17.4): the template text; the fixture is Verified but neither owner nor mandate
+    // CR-019 step 4 (§17.4): the template text; the fixture is Verified but neither owner nor mandate
     expect(p['description']).toBe('2BHK for rent in Andheri West. 650 sq ft carpet. 45,000 per month. Semi Furnished. Mid floor. Gym, Lift. Details subject to confirmation.');
   });
 
-  it('CR-014 step 4: honest wording, Show price off, and the Anonymous text', () => {
+  it('CR-019 step 4: honest wording, Show price off, and the Anonymous text', () => {
     const text = (over: Parameters<typeof offer>[0], showPrice = true) =>
       String(
         publicOffer({ ...ctx, offer: offer(over), level: 'Anonymous', projectPublicId: null, projectReraNumber: null, photos: [], staffDescription: null, showPrice })[

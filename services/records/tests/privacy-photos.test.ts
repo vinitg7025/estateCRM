@@ -117,7 +117,7 @@ describe('photos (D-5, A-26)', () => {
     expect(await h.events(t, 'photo.added.v1')).toHaveLength(1);
     const o = await h.call('GET', `/v1/offers/${offer.id}`, sup);
     expect(o.body['photoIds']).toEqual([photoId]);
-    // CR-014 step 4 (§32.6): only a Checked photo counts as real; check it, with the user and time
+    // CR-019 step 4 (§32.6): only a Checked photo counts as real; check it, with the user and time
     const checked = await h.call('POST', '/v1/photos/check', sup, { photoIds: [photoId], checked: true });
     expect(checked.status).toBe(200);
     expect((checked.body['items'] as Record<string, unknown>[])[0]).toMatchObject({ checked: true });
@@ -126,7 +126,7 @@ describe('photos (D-5, A-26)', () => {
     expect(String(list.body.items?.[0]?.['url'])).toContain('https://storage.example.com/read/');
     const signed = await h.call('GET', `/internal/v1/photos/${photoId}/signed-url`, await h.service(t, 'listings'));
     expect(signed.status).toBe(200);
-    // CR-014 step 4 (§32.6): photos belong to the property; every offer shows them, whatever an old selection says
+    // CR-019 step 4 (§32.6): photos belong to the property; every offer shows them, whatever an old selection says
     expect((await h.call('PUT', `/v1/offers/${offer.id}/photos`, sup, { photoIds: [] })).body['photoIds']).toEqual([photoId]);
     expect((await h.app.request(`/v1/photos/${photoId}`, { method: 'DELETE', headers: sup })).status).toBe(204);
     expect((await h.app.request(`/v1/photos/${photoId}`, { method: 'DELETE', headers: sup })).status).toBe(204);
@@ -138,7 +138,7 @@ describe('photos (D-5, A-26)', () => {
     expect((await h.call('GET', `/v1/properties/${property.id}`, sup)).body).toMatchObject({ photoCount: 1, hasRealPhotos: true });
   });
 
-  it('rejects non-images (415), duplicates (409) and the 21st photo (409 photo-limit-reached, CR-014 step 4)', async () => {
+  it('rejects non-images (415), duplicates (409) and the 21st photo (409 photo-limit-reached, CR-019 step 4)', async () => {
     const t = await readyTenant(h);
     const { sup, property } = await supply(t);
     const ask = () => h.call('POST', '/v1/photos', sup, { propertyId: property.id, contentType: 'image/png', sizeBytes: 64, origin: 'upload', isReal: false });

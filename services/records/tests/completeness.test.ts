@@ -1,4 +1,4 @@
-// CR-014 step 3 (brief §14): completeness score, bands, marks and ready to match. Pure domain.
+// CR-019 step 3 (brief §14): completeness score, bands, marks and ready to match. Pure domain.
 import { describe, expect, it } from 'vitest';
 import { bandOf, coreMarks, demandFields, demandMatchGap, scoreOf, SUPPLY_CORE, supplyFields, supplyMatchGap } from '../src/domain/completeness.js';
 

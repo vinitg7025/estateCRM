@@ -57,13 +57,13 @@ export interface OfferFacts {
   mergedIntoId: string | null;
   recordsVersion: number;
   journeysVersion: number;
-  /** CR-014 step 4: rule L1 (side confirmed), L2 (in scope), L6 (a contact), L9 (confirmed or confident ad). */
+  /** CR-019 step 4: rule L1 (side confirmed), L2 (in scope), L6 (a contact), L9 (confirmed or confident ad). */
   sideConfirmed: boolean;
   inScope: boolean;
   hasContact: boolean | null;
   extractionConfidence: number | null;
   confirmedByPerson: boolean;
-  /** Call outcome Not interested (CR-014 step 5, S5-4): never listed. */
+  /** Call outcome Not interested (CR-019 step 5, S5-4): never listed. */
   sourceUnwilling: boolean;
   /** Honest wording rule (§17.4): Mandate tag and the advertiser type. */
   tags: string[];
@@ -134,7 +134,7 @@ export interface Publication {
   publishedAt: Date | null;
   version: number;
   updatedAt: Date;
-  /** CR-014 step 4: Show price (§17.4) and Show photos (§32.6; null = the level's default). */
+  /** CR-019 step 4: Show price (§17.4) and Show photos (§32.6; null = the level's default). */
   showPrice: boolean;
   showPhotos: boolean | null;
   views: number;

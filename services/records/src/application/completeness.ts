@@ -1,4 +1,4 @@
-// CR-014 step 3: the completeness score and ready-to-match gap of a record, from its fresh view (brief §14).
+// CR-019 step 3: the completeness score and ready-to-match gap of a record, from its fresh view (brief §14).
 import { demandFields, demandMatchGap, scoreOf, supplyFields, supplyMatchGap } from '../domain/completeness.js';
 import type { DemandView, OfferView } from './queries.js';
 

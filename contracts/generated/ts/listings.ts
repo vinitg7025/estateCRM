@@ -111,7 +111,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * List anonymously, take down or upgrade many offers at once (CR-014 step 4, brief T32 and §11.3)
+         * List anonymously, take down or upgrade many offers at once (CR-019 step 4, brief T32 and §11.3)
          * @description Each offer is handled on its own, exactly like PUT /v1/offers/{idOrCode}/publication. Offers that cannot take the level are skipped with the first failing rule in words (e.g. "Add price to list").
          */
         post: operations["bulkOfferPublication"];
@@ -429,7 +429,7 @@ export interface components {
             code: "commercial_closed" | "commercial_inactive" | "retired_unwilling" | "life_expired" | "life_stale" | "life_paused" | "outside_launch_area" | "not_verified" | "no_real_photos" | "project_rera_missing" | "agent_rera_missing" | "demand_not_sourcing" | "demand_exited" | "project_no_live_configuration" | "merged" | "voided" | "side_unconfirmed" | "out_of_scope" | "no_locality" | "no_config" | "no_area" | "no_price" | "no_contact" | "low_confidence" | "source_unwilling";
             /** @description Plain-English reason shown on C-12 */
             message: string;
-            /** @description Words for the greyed List button, e.g. "Add price to list" (CR-014 step 4) */
+            /** @description Words for the greyed List button, e.g. "Add price to list" (CR-019 step 4) */
             short?: string;
         };
         PublicationBase: {
@@ -512,7 +512,7 @@ export interface components {
             updatedAt: string;
             /**
              * Format: date-time
-             * @description CR-014 step 4: when it went live
+             * @description CR-019 step 4: when it went live
              */
             publishedAt?: string | null;
             /** @description Who listed it or changed it last */
@@ -529,12 +529,12 @@ export interface components {
             level: components["schemas"]["PublicationLevel"];
             /**
              * @deprecated
-             * @description Ignored since CR-014 step 4 (brief §17.4): the public text is generated from the fields only.
+             * @description Ignored since CR-019 step 4 (brief §17.4): the public text is generated from the fields only.
              */
             publicDescription?: string | null;
-            /** @description CR-014 step 4 (§17.4): off = no price in the text or the API (rule L5 then needs no price). Omit to keep. */
+            /** @description CR-019 step 4 (§17.4): off = no price in the text or the API (rule L5 then needs no price). Omit to keep. */
             showPrice?: boolean;
-            /** @description CR-014 step 4 (§32.6): checked photos at either level; null = the default (on at With details, off at Anonymous). Omit to keep. */
+            /** @description CR-019 step 4 (§32.6): checked photos at either level; null = the default (on at With details, off at Anonymous). Omit to keep. */
             showPhotos?: boolean | null;
         };
         PrivacyScanRequest: {
@@ -628,7 +628,7 @@ export interface components {
         };
         /** @description Anonymous shape (PRD §8.3). Every field is generated or copied from stored fields; unknown = absent/null. */
         PublicOfferBase: {
-            /** @description Generated public text (CR-014 step 4, brief §17.4 template and honest wording rule); never staff-typed */
+            /** @description Generated public text (CR-019 step 4, brief §17.4 template and honest wording rule); never staff-typed */
             description?: string;
             /** @description Checked photos, only when Show photos is on (brief §32.6) */
             photos?: components["schemas"]["Photo"][];

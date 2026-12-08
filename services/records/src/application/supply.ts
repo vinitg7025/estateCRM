@@ -48,7 +48,7 @@ export async function deriveProperty(
   if (!options.micromarketGiven && row.locality) {
     const hit = tree.resolve(row.locality);
     micromarketId = hit?.id ?? null;
-    // Brief §15.5 (CR-014 step 2, T25): a typed variant ("Khar (W)") that matches a place by name or alias shows the
+    // Brief §15.5 (CR-019 step 2, T25): a typed variant ("Khar (W)") that matches a place by name or alias shows the
     // clean name; text that matches nothing is kept as typed.
     if (hit?.name && hit.level !== 'zone') locality = hit.name;
   }

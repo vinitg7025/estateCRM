@@ -1,4 +1,4 @@
--- records CR-014 step 2 (expand only): where the side came from, tags, row flags, the Other opportunities scope and
+-- records CR-019 step 2 (expand only): where the side came from, tags, row flags, the Other opportunities scope and
 -- every locality an ad names. Older code neither reads nor writes these columns.
 alter table offers add column if not exists side_source text check (side_source in ('File', 'Rule', 'User'));
 alter table offers add column if not exists tags text[] not null default '{}';

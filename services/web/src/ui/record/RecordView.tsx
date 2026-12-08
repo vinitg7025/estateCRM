@@ -1,5 +1,5 @@
 'use client';
-// Record screen (CR-014 step 1; brief §8.2 call mode, §8.6 open mode, §8.7 cleanup, rule 8.8 control budget).
+// Record screen (CR-019 step 1; brief §8.2 call mode, §8.6 open mode, §8.7 cleanup, rule 8.8 control budget).
 // Header: one-line facts, advertiser with tag, the phone large with dial and WhatsApp, age tag, small grey code, other ads
 // from the same number, Add another. A one-line status (the three axes live in History). Missing now (empty required
 // fields as inputs), Known details (collapsed, pencil per field). Six outcome buttons and Save and next. Five tabs:
@@ -28,13 +28,13 @@ type Field = {
   label: string;
   value: string | null;
   input?: 'text' | 'number' | 'price' | 'date' | 'owner' | 'furnishing' | 'basis-area' | 'choice' | 'movein';
-  /** Score key of a core field (CR-014 step 3, brief §14.1): it can be marked "Unknown, owner will not say". */
+  /** Score key of a core field (CR-019 step 3, brief §14.1): it can be marked "Unknown, owner will not say". */
   core?: string;
   options?: readonly string[];
 };
 
 const UNKNOWN = 'Unknown, owner will not say';
-/** Brief §8.4 value lists (CR-014 step 5, S5-9). */
+/** Brief §8.4 value lists (CR-019 step 5, S5-9). */
 const BUYER_TYPES = ['End user', 'Investor', 'Tenant (company)', 'Tenant (family)'] as const;
 const FINANCING = ['Self funded', 'Bank loan', 'Not sure'] as const;
 const MOVE_IN = ['Immediately', 'Within 1 month', '1 to 3 months', '3 to 6 months', 'Later'] as const;
@@ -85,7 +85,7 @@ function fieldsOf(kind: 'offer' | 'demand', f: Facts, r: Row | undefined, person
     { key: 'budget', label: 'Budget', value: price, input: 'price', core: 'budget' },
     { key: 'area', label: 'Area needed', value: r && (r.areaSqftMin ?? r.areaSqftMax) != null ? areaText(r) : null, input: 'basis-area', core: 'area' },
     { key: 'moveIn', label: 'Move in timing', value: s(f['moveInText']) ?? s(f['moveInBy']), input: 'movein', core: 'moveIn' },
-    // CR-014 step 3: brief §8.4 fields 7 and 9
+    // CR-019 step 3: brief §8.4 fields 7 and 9
     { key: 'buyerType', label: 'Buyer type', value: s(f['buyerType']), input: 'choice', options: BUYER_TYPES, core: 'buyerType' },
     { key: 'decisionMaker', label: 'Decision maker', value: s(f['decisionMaker']), input: 'text', core: 'decisionMaker' },
     { key: 'financing', label: 'Financing', value: s(f['financing']), input: 'choice', options: FINANCING, core: 'financing' },
@@ -263,7 +263,7 @@ export function RecordView({ code, mode }: { code: string; mode: 'call' | 'open'
         },
         idempotencyKey: newIdempotencyKey(),
       });
-      // S5-2: what they told you is kept as a note on the record (24 h edit window, CR-015)
+      // S5-2: what they told you is kept as a note on the record (24 h edit window, CR-020)
       if (text) await call('POST', '/v1/notes', { body: { subjectType: kind, subjectId: f.id, text }, idempotencyKey: newIdempotencyKey() }).catch(() => undefined);
       shell.toast(`${o.label} saved for ${code}`);
       notifyDataChanged();

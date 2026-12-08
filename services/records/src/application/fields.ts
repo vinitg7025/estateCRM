@@ -11,7 +11,7 @@ export interface FieldSpec {
   /** Vocabulary field (x-vocabulary). */
   vocab?: string;
   trim?: boolean;
-  /** Old spellings accepted on input and stored as the new one (CR-014 step 5, S5-9). */
+  /** Old spellings accepted on input and stored as the new one (CR-019 step 5, S5-9). */
   legacy?: Readonly<Record<string, string>>;
 }
 
@@ -48,7 +48,7 @@ export const PROPERTY_FIELDS: readonly FieldSpec[] = [
 ];
 
 export const OFFER_FIELDS: readonly FieldSpec[] = [
-  { key: 'unknownFields', column: 'unknown_fields' }, // CR-014 step 3
+  { key: 'unknownFields', column: 'unknown_fields' }, // CR-019 step 3
   { key: 'dealType', column: 'deal_type', vocab: 'deal_type' },
   { key: 'market', column: 'market', vocab: 'market' },
   { key: 'salePriceInrMin', column: 'sale_price_inr_min' },
@@ -81,7 +81,7 @@ export const OFFER_FIELDS: readonly FieldSpec[] = [
 ];
 
 export const DEMAND_FIELDS: readonly FieldSpec[] = [
-  { key: 'unknownFields', column: 'unknown_fields' }, // CR-014 step 3
+  { key: 'unknownFields', column: 'unknown_fields' }, // CR-019 step 3
   { key: 'buyerType', column: 'buyer_type', legacy: { Company: 'Tenant (company)' } },
   { key: 'financing', column: 'financing', legacy: { 'Own funds': 'Self funded', 'Home loan': 'Bank loan', 'Not known yet': 'Not sure' } },
   { key: 'dealTypes', column: 'deal_types', vocab: 'deal_type' },

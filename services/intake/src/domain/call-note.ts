@@ -1,4 +1,4 @@
-// Call note reader (CR-014 step 5, brief §8.2 block 4, S5-1): "owner wants 3.2 cr, vacant, available from Jan,
+// Call note reader (CR-019 step 5, brief §8.2 block 4, S5-1): "owner wants 3.2 cr, vacant, available from Jan,
 // one parking" → proposed field values. Fixed rules only (no model); pure: text in, proposals out. Words the rules
 // cannot place are left in the note. Nothing here stores or logs the text.
 import { parseAreaText, parsePriceText } from './price.js';

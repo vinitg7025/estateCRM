@@ -177,7 +177,7 @@ export type RouteTo = (typeof ROUTE_TO_VALUES)[number];
 export const AREA_BASES = ['Carpet', 'Builtup', 'Saleable'] as const;
 export type AreaBasis = (typeof AREA_BASES)[number];
 
-// v0.6.1 (CR-014 step 2, owner approved 2026-12-04): hectare added.
+// v0.6.1 (CR-019 step 2, owner approved 2026-12-04): hectare added.
 export const LAND_AREA_UNITS = ['acre', 'sqft', 'sqm', 'sqyd', 'gunta', 'bigha', 'hectare'] as const;
 export type LandAreaUnit = (typeof LAND_AREA_UNITS)[number];
 

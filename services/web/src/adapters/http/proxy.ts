@@ -16,7 +16,7 @@ export interface GatewayRouteDeps {
   gateway: Gateway;
   staffAuth: StaffAuthDeps;
   keyring: Keyring;
-  /** Export log (CR-014 step 1): set by buildApi. */
+  /** Export log (CR-019 step 1): set by buildApi. */
   settings?: Settings | undefined;
 }
 

@@ -288,7 +288,7 @@ describe('gateway proxy', () => {
   });
 });
 
-describe('CR-014 step 1: Export log on Inbox downloads', () => {
+describe('CR-019 step 1: Export log on Inbox downloads', () => {
   it('a GET /v1/inbox?export=true writes one Export log entry with the row count and PII-free filters', async () => {
     const g = await gatewayHarness(async () => json({ items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], nextCursor: null, total: 3 }));
     const user = g.memory.add(makeUser({ role: 'Supply agent' }));

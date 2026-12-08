@@ -1,4 +1,4 @@
--- intake CR-014 step 1 (additive): copy of web's tenant settings (tenant.settings_changed.v1) for the upload defaults,
+-- intake CR-019 step 1 (additive): copy of web's tenant settings (tenant.settings_changed.v1) for the upload defaults,
 -- and the review-item lookup by external ref (ingested_record.reclassified.v1 closes the row's open item).
 create table if not exists tenant_settings (
   tenant_id uuid primary key,

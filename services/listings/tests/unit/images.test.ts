@@ -1,4 +1,4 @@
-// CR-014 step 4 (T130 server side, brief §32.6): renditions are at most 1,600 px, a 400 px thumbnail exists, and no
+// CR-019 step 4 (T130 server side, brief §32.6): renditions are at most 1,600 px, a 400 px thumbnail exists, and no
 // EXIF or GPS survives.
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';

@@ -86,9 +86,9 @@ export interface OfferCategoryInput {
   market: string | null;
 }
 
-/** First matching rule wins (LLD §4.1.1, CR-014 step 2). */
+/** First matching rule wins (LLD §4.1.1, CR-019 step 2). */
 export function offerCategory(o: OfferCategoryInput): OfferCategory {
-  // CR-014 step 2 (brief §15.6, D11): Industrial and Land follow Commercial for leases and Resale/New project for sales;
+  // CR-019 step 2 (brief §15.6, D11): Industrial and Land follow Commercial for leases and Resale/New project for sales;
   // only a JV keeps its own clock.
   if (o.dealType === 'JV') return 'land_jv';
   if ((o.segment === 'Industrial' || o.segment === 'Land') && o.dealType === 'Lease') return 'lease_commercial';
@@ -105,7 +105,7 @@ export interface DemandCategoryInput {
 }
 
 function demandCategoryFor(segment: string | null, dealType: string, market: string | null): DemandCategory {
-  // CR-014 step 2 (brief §15.6): as offerCategory
+  // CR-019 step 2 (brief §15.6): as offerCategory
   if (dealType === 'JV') return 'land_jv';
   if ((segment === 'Industrial' || segment === 'Land') && dealType === 'Lease') return 'lease_commercial';
   if (dealType === 'Pagdi') return 'sale_secondary_any';

@@ -592,7 +592,7 @@
     "/v1/publications/bulk": {
       "post": {
         "operationId": "bulkOfferPublication",
-        "summary": "List anonymously, take down or upgrade many offers at once (CR-014 step 4, brief T32 and §11.3)",
+        "summary": "List anonymously, take down or upgrade many offers at once (CR-019 step 4, brief T32 and §11.3)",
         "tags": [
           "publication"
         ],
@@ -2441,7 +2441,7 @@
           },
           "short": {
             "type": "string",
-            "description": "Words for the greyed List button, e.g. \"Add price to list\" (CR-014 step 4)"
+            "description": "Words for the greyed List button, e.g. \"Add price to list\" (CR-019 step 4)"
           }
         }
       },
@@ -2802,7 +2802,7 @@
               "null"
             ],
             "format": "date-time",
-            "description": "CR-014 step 4: when it went live"
+            "description": "CR-019 step 4: when it went live"
           },
           "lastChangedBy": {
             "type": [
@@ -2845,18 +2845,18 @@
             ],
             "maxLength": 2000,
             "deprecated": true,
-            "description": "Ignored since CR-014 step 4 (brief §17.4): the public text is generated from the fields only."
+            "description": "Ignored since CR-019 step 4 (brief §17.4): the public text is generated from the fields only."
           },
           "showPrice": {
             "type": "boolean",
-            "description": "CR-014 step 4 (§17.4): off = no price in the text or the API (rule L5 then needs no price). Omit to keep."
+            "description": "CR-019 step 4 (§17.4): off = no price in the text or the API (rule L5 then needs no price). Omit to keep."
           },
           "showPhotos": {
             "type": [
               "boolean",
               "null"
             ],
-            "description": "CR-014 step 4 (§32.6): checked photos at either level; null = the default (on at With details, off at Anonymous). Omit to keep."
+            "description": "CR-019 step 4 (§32.6): checked photos at either level; null = the default (on at With details, off at Anonymous). Omit to keep."
           }
         }
       },
@@ -3177,7 +3177,7 @@
         "properties": {
           "description": {
             "type": "string",
-            "description": "Generated public text (CR-014 step 4, brief §17.4 template and honest wording rule); never staff-typed"
+            "description": "Generated public text (CR-019 step 4, brief §17.4 template and honest wording rule); never staff-typed"
           },
           "photos": {
             "type": "array",

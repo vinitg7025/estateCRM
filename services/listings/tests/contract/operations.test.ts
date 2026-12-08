@@ -70,7 +70,7 @@ const cases: Record<string, { ok: Check; error?: Check }> = {
     error: async () =>
       void (await expectStatus(call(h, 'GET', `/v1/offers/INV-NOPE/publication`, await h.staff()), 404)),
   },
-  // CR-014 step 4: List anonymously / take down / upgrade many offers; a row that cannot take the level is skipped
+  // CR-019 step 4: List anonymously / take down / upgrade many offers; a row that cannot take the level is skipped
   bulkOfferPublication: {
     ok: async () =>
       void (await expectStatus(
@@ -295,7 +295,7 @@ const cases: Record<string, { ok: Check; error?: Check }> = {
 };
 
 describe('contract coverage', () => {
-  it('implements all 26 operations (svc.unimplemented() is empty; CR-014 step 4 adds the bulk call)', () => {
+  it('implements all 26 operations (svc.unimplemented() is empty; CR-019 step 4 adds the bulk call)', () => {
     expect(h.svc.unimplemented()).toEqual([]);
     const ops = [...h.svc.contract.operations.keys()].sort();
     expect(ops).toHaveLength(26);

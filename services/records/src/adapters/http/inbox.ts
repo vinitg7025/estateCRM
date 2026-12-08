@@ -1,4 +1,4 @@
-// Inbox routes (CR-014 step 1): the table, the tile counts and the bulk actions. Contacts are returned in full to staff
+// Inbox routes (CR-019 step 1): the table, the tile counts and the bulk actions. Contacts are returned in full to staff
 // unless the tenant's Pilot mode is ON; service callers never get them.
 import { HttpError, decodeCursor, encodeCursor } from '@11e/http';
 import type { operations } from '@11e/contracts/records';
@@ -73,7 +73,7 @@ const REVIEW_TEXT: Record<1 | 2 | 3 | 4 | 5, string> = {
   5: 'Contact detail found in text',
 };
 
-/** One side of a match row (CR-014 step 6, brief 10.3): what the Matches table shows about a record. */
+/** One side of a match row (CR-019 step 6, brief 10.3): what the Matches table shows about a record. */
 function matchSideDto(r: InboxQueryRow, contact: InboxContactRow | undefined, masked: boolean) {
   const showContact = !masked && contact !== undefined;
   const area =

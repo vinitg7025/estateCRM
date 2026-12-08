@@ -20,7 +20,7 @@ export const REASON_CODES = [
   'project_no_live_configuration',
   'merged',
   'voided',
-  // CR-014 step 4 (brief §11.2 rules L1 to L9)
+  // CR-019 step 4 (brief §11.2 rules L1 to L9)
   'side_unconfirmed',
   'out_of_scope',
   'no_locality',
@@ -138,7 +138,7 @@ export interface OfferCeilingInput {
 /** L9: an ad read below this confidence needs a person's confirmation before listing (brief §11.2). */
 export const MIN_CONFIDENCE = 0.85;
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for callers; RERA policy dropped in CR-014 step 4
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for callers; RERA policy dropped in CR-019 step 4
 export function computeOfferCeiling(input: OfferCeilingInput, _policy?: CeilingPolicy): CeilingResult {
   const o = input.offer;
   const acc = new Acc();
@@ -156,7 +156,7 @@ export function computeOfferCeiling(input: OfferCeilingInput, _policy?: CeilingP
   if (o.lifeStage === 'Expired') acc.cap('Private', 'life_expired');
   if (o.lifeStage === 'Paused') acc.cap('Private', 'life_paused');
   if (o.outsideLaunchArea) acc.cap('Private', 'outside_launch_area');
-  // CR-014 step 4 (S4-2, brief §11.4): no RERA number is required on any listing.
+  // CR-019 step 4 (S4-2, brief §11.4): no RERA number is required on any listing.
   // Rules L1 to L9 (brief §11.2); L7 and L8 are the commercial and life caps above and below.
   if (!o.sideConfirmed) acc.cap('Private', 'side_unconfirmed');
   if (!o.inScope) acc.cap('Private', 'out_of_scope');
@@ -184,10 +184,10 @@ export interface ProjectCeilingInput {
 }
 
 /** Projects: Private or Public only (A-L3). */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for callers; RERA policy dropped in CR-014 step 4
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for callers; RERA policy dropped in CR-019 step 4
 export function computeProjectCeiling(input: ProjectCeilingInput, _policy?: CeilingPolicy): CeilingResult {
   const acc = new Acc();
-  // CR-014 step 4 (S4-2, brief §11.4): no RERA number is required on any listing.
+  // CR-019 step 4 (S4-2, brief §11.4): no RERA number is required on any listing.
   if (!input.configurationCeilings.some((c) => rank(c) >= rank('Anonymous')))
     acc.cap('Private', 'project_no_live_configuration');
   return acc.result();
@@ -199,11 +199,11 @@ export interface DemandCeilingInput {
 }
 
 /** Demand posts: Private or Anonymous only. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for callers; RERA policy dropped in CR-014 step 4
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for callers; RERA policy dropped in CR-019 step 4
 export function computeDemandCeiling(input: DemandCeilingInput, _policy?: CeilingPolicy): CeilingResult {
   const d = input.demand;
   const acc = new Acc('Anonymous');
-  // CR-014 step 4 (S4-2, brief §11.4): no RERA number is required on any listing.
+  // CR-019 step 4 (S4-2, brief §11.4): no RERA number is required on any listing.
   if (d.voidedReason) acc.cap('Private', 'voided');
   if (d.mergedIntoId) acc.cap('Private', 'merged');
   if (d.status !== 'Sourcing' || d.matched) acc.cap('Private', 'demand_not_sourcing');

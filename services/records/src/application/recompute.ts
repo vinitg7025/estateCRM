@@ -106,7 +106,7 @@ async function step(app: App, tx: Tx, cursor: Cursor): Promise<{ count: number; 
 }
 
 /**
- * Job republish-offer-facts (CR-014 step 2, brief §15.6 back fill): re-emits offer.updated.v1 with the current facts
+ * Job republish-offer-facts (CR-019 step 2, brief §15.6 back fill): re-emits offer.updated.v1 with the current facts
  * for every active offer, so consumers pick up fields added later (firstSeenDate starts the life curve clock).
  * One bounded batch per call; the caller keeps the cursor for the run.
  */

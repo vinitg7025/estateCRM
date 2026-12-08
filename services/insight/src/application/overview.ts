@@ -1,4 +1,4 @@
-// The Overview dashboard (CR-014 step 6, brief §12): four blocks on one page (Stock, Listings, Pipeline, Data health)
+// The Overview dashboard (CR-019 step 6, brief §12): four blocks on one page (Stock, Listings, Pipeline, Data health)
 // with a period switch, the change against the previous period on every period tile, a funnel strip and Source
 // quality. Every number is one aggregate over a read model table (never a base-table scan); results are memoised
 // for 30 s per (tenant, period). Freshness is how far the read model is behind (brief 12.3, B9).

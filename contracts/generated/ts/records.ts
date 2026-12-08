@@ -85,7 +85,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Price changes of an offer, newest first (CR-014 step 5, S5-6)
+         * Price changes of an offer, newest first (CR-019 step 5, S5-6)
          * @description One row per change of a price field (edit, call, price sheet, upload). The previous and new values are kept; the call outcome Price changed writes source call.
          */
         get: operations["listOfferPriceHistory"];
@@ -583,7 +583,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reveal contact / unit-level fields of one subject (audit-logged, R-VIS-3). Deprecated by CR-014 step 1.
+         * Reveal contact / unit-level fields of one subject (audit-logged, R-VIS-3). Deprecated by CR-019 step 1.
          * @deprecated
          * @description The only route that returns contact PII to staff. Emits audit.recorded.v1 (action contact_viewed, details: subjectType, purpose, field names — never values) in the same transaction as the audit id.
          */
@@ -968,7 +968,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Undo a delete (CR-014 step 4, brief §32.6) */
+        /** Undo a delete (CR-019 step 4, brief §32.6) */
         post: operations["restorePhoto"];
         delete?: never;
         options?: never;
@@ -986,7 +986,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Tick or untick Checked on photos of one property, with the user and time (CR-014 step 4, brief §32.6)
+         * Tick or untick Checked on photos of one property, with the user and time (CR-019 step 4, brief §32.6)
          * @description Checked means a person saw no phone number, watermark, name board or nameplate. Only checked photos can be public.
          */
         post: operations["checkPhotos"];
@@ -1007,7 +1007,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Order the photos of a property; the first is the cover (CR-014 step 4, brief §32.6) */
+        /** Order the photos of a property; the first is the cover (CR-019 step 4, brief §32.6) */
         put: operations["orderPhotos"];
         post?: never;
         delete?: never;
@@ -1029,7 +1029,7 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Hide a photo (CR-014 step 4, brief §32.6); the file is kept and restore brings it back
+         * Hide a photo (CR-019 step 4, brief §32.6); the file is kept and restore brings it back
          * @description Emits photo.removed.v1 and offer.updated.v1 (photoCount, hasRealPhotos, selectedPhotoIds). A photo already hidden returns 204 without events.
          */
         delete: operations["deletePhoto"];
@@ -1215,7 +1215,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One row per match for the Matches screen (CR-014 step 6, brief 10.3)
+         * One row per match for the Matches screen (CR-019 step 6, brief 10.3)
          * @description Built from records' copy of the match events and both records' facts, so it can show names and phones to staff (masked in Pilot mode, as the Inbox). The sentence in whyItFits is generated from the facts and the score. Confirm, Not a match and Find matches stay on crm-engine (`/v1/matches/{id}/confirm`, `/reject`).
          */
         get: operations["listMatchRows"];
@@ -1235,7 +1235,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Inbox table (CR-014 step 1, PRD §5.6.2) - offers and demands in one list
+         * Inbox table (CR-019 step 1, PRD §5.6.2) - offers and demands in one list
          * @description One row per active or not-relevant offer and demand (voided and merged rows are left out, except not_relevant). Reads only
          *     records' own tables plus the Inbox projection (inbox_signals, inbox_matches) fed by match.*, publication.changed and call.logged
          *     events. Contacts are in full unless the tenant's Pilot mode is ON. `export=true` allows up to 1,000 rows and makes the web gateway
@@ -1302,11 +1302,11 @@ export interface components {
             emails: string[];
         };
         InboxRow: {
-            /** @description CR-014 step 6 (brief 15.4): 1 possible duplicate of a listed record, 2 Unsure side with phone and price, 3 other possible duplicate, 4 other Unsure side, 5 contact detail found in text; null when nothing is waiting */
+            /** @description CR-019 step 6 (brief 15.4): 1 possible duplicate of a listed record, 2 Unsure side with phone and price, 3 other possible duplicate, 4 other Unsure side, 5 contact detail found in text; null when nothing is waiting */
             reviewGroup?: number | null;
             /** @description One plain sentence for the Review screen, e.g. "Possible duplicate of INV-01514 (listed)" */
             reviewReasonText?: string | null;
-            /** @description CR-014 step 4: why the List button is greyed (null when the record can be listed or is a demand) */
+            /** @description CR-019 step 4: why the List button is greyed (null when the record can be listed or is a demand) */
             listBlockReason?: string | null;
             /** @enum {string} */
             subjectType: "offer" | "demand";
@@ -1437,7 +1437,7 @@ export interface components {
         };
         InboxBulkRequest: {
             /**
-             * @description moveToScope (CR-014 step 2, brief 13.2) brings an Other opportunities row into the Mumbai scope. CR-014 step 6 (brief 15.4): markNotReal voids the rows (like notRelevant, with the reason not_a_real_record) and closes their open duplicate candidates; applySuggestion applies the stored suggestion (merge a duplicate pair rated high, or set an Unsure side from the extractor), up to 100 items, the rest skipped with a reason
+             * @description moveToScope (CR-019 step 2, brief 13.2) brings an Other opportunities row into the Mumbai scope. CR-019 step 6 (brief 15.4): markNotReal voids the rows (like notRelevant, with the reason not_a_real_record) and closes their open duplicate candidates; applySuggestion applies the stored suggestion (merge a duplicate pair rated high, or set an Unsure side from the extractor), up to 100 items, the rest skipped with a reason
              * @enum {string}
              */
             action: "setSide" | "notRelevant" | "moveToScope" | "markNotReal" | "applySuggestion";
@@ -1504,18 +1504,18 @@ export interface components {
         };
         /** @description Offer (INV) with its Property facts flattened for reading. Contacts and unit/wing/floor are never included (use POST /v1/reveals). */
         Offer: {
-            /** @description CR-014 step 4: listings says the offer passes rules L1 to L9 (null until judged) */
+            /** @description CR-019 step 4: listings says the offer passes rules L1 to L9 (null until judged) */
             listable?: boolean | null;
             withDetailsAllowed?: boolean | null;
             /** @description e.g. "Add price to list" */
             listBlockReason?: string | null;
-            /** @description Call outcome Not interested (CR-014 step 5, S5-4): never listed, still matched, out of Calls */
+            /** @description Call outcome Not interested (CR-019 step 5, S5-4): never listed, still matched, out of Calls */
             sourceUnwilling?: boolean;
-            /** @description Core fields filled (CR-014 step 3, brief 14) */
+            /** @description Core fields filled (CR-019 step 3, brief 14) */
             completeness?: number;
             /** @description e.g. "Add price to match"; null when the record can be matched (brief 14.4) */
             matchGap?: string | null;
-            /** @description Core fields marked "Unknown, owner will not say"; they count as filled (CR-014 step 3, brief 14.1). Supply: locality, dealType, config, area, price, ownerBroker, contactName, availableFrom, furnishing, photos. Demand: segmentDeal, localities, config, budget, area, moveIn, buyerType, decisionMaker, financing, nameContact. */
+            /** @description Core fields marked "Unknown, owner will not say"; they count as filled (CR-019 step 3, brief 14.1). Supply: locality, dealType, config, area, price, ownerBroker, contactName, availableFrom, furnishing, photos. Demand: segmentDeal, localities, config, budget, area, moveIn, buyerType, decisionMaker, financing, nameContact. */
             unknownFields?: string[];
             /** Format: uuid */
             id: string;
@@ -1691,7 +1691,7 @@ export interface components {
         };
         /** @description JSON Merge Patch. dealType, propertyId and recordStage cannot be patched (recordStage via /record-stage). ownerUserId: Admin/Manager only. */
         OfferPatch: {
-            /** @description Core fields marked "Unknown, owner will not say"; they count as filled (CR-014 step 3, brief 14.1). Supply: locality, dealType, config, area, price, ownerBroker, contactName, availableFrom, furnishing, photos. Demand: segmentDeal, localities, config, budget, area, moveIn, buyerType, decisionMaker, financing, nameContact. */
+            /** @description Core fields marked "Unknown, owner will not say"; they count as filled (CR-019 step 3, brief 14.1). Supply: locality, dealType, config, area, price, ownerBroker, contactName, availableFrom, furnishing, photos. Demand: segmentDeal, localities, config, budget, area, moveIn, buyerType, decisionMaker, financing, nameContact. */
             unknownFields?: string[];
             market?: string | null;
             /** @description INR, whole rupees */
@@ -1797,7 +1797,7 @@ export interface components {
             amenities?: string[];
             parking?: number | null;
             /**
-             * @description Optional (CR-014 step 5, brief 8.3 field 13)
+             * @description Optional (CR-019 step 5, brief 8.3 field 13)
              * @enum {string|null}
              */
             facing?: "North" | "North east" | "East" | "South east" | "South" | "South west" | "West" | "North west" | null;
@@ -1854,7 +1854,7 @@ export interface components {
             amenities?: string[];
             parking?: number | null;
             /**
-             * @description Optional (CR-014 step 5, brief 8.3 field 13)
+             * @description Optional (CR-019 step 5, brief 8.3 field 13)
              * @enum {string|null}
              */
             facing?: "North" | "North east" | "East" | "South east" | "South" | "South west" | "West" | "North west" | null;
@@ -1906,7 +1906,7 @@ export interface components {
             amenities?: string[];
             parking?: number | null;
             /**
-             * @description Optional (CR-014 step 5, brief 8.3 field 13)
+             * @description Optional (CR-019 step 5, brief 8.3 field 13)
              * @enum {string|null}
              */
             facing?: "North" | "North east" | "East" | "South east" | "South" | "South west" | "West" | "North west" | null;
@@ -1958,9 +1958,9 @@ export interface components {
             sourceName?: string | null;
             /** Format: date */
             seenOn: string;
-            /** @description Original ad or message text (CR-015). In full for staff; phones, emails, links and unit numbers masked when Pilot mode is on. */
+            /** @description Original ad or message text (CR-020). In full for staff; phones, emails, links and unit numbers masked when Pilot mode is on. */
             rawText?: string | null;
-            /** @description Other wordings of the same ad seen in later sightings (CR-015), masked like rawText. */
+            /** @description Other wordings of the same ad seen in later sightings (CR-020), masked like rawText. */
             textVariants?: string | null;
         };
         SecondSource: {
@@ -2117,19 +2117,19 @@ export interface components {
             createdAt: string;
         };
         Demand: {
-            /** @description Core fields filled (CR-014 step 3, brief 14) */
+            /** @description Core fields filled (CR-019 step 3, brief 14) */
             completeness?: number;
             /** @description e.g. "Add price to match"; null when the record can be matched (brief 14.4) */
             matchGap?: string | null;
-            /** @description Core fields marked "Unknown, owner will not say"; they count as filled (CR-014 step 3, brief 14.1). Supply: locality, dealType, config, area, price, ownerBroker, contactName, availableFrom, furnishing, photos. Demand: segmentDeal, localities, config, budget, area, moveIn, buyerType, decisionMaker, financing, nameContact. */
+            /** @description Core fields marked "Unknown, owner will not say"; they count as filled (CR-019 step 3, brief 14.1). Supply: locality, dealType, config, area, price, ownerBroker, contactName, availableFrom, furnishing, photos. Demand: segmentDeal, localities, config, budget, area, moveIn, buyerType, decisionMaker, financing, nameContact. */
             unknownFields?: string[];
             /**
-             * @description Brief 8.4 values (CR-014 step 5, S5-9). Company is the old value, accepted on input for one release and translated to Tenant (company); never returned.
+             * @description Brief 8.4 values (CR-019 step 5, S5-9). Company is the old value, accepted on input for one release and translated to Tenant (company); never returned.
              * @enum {string|null}
              */
             buyerType?: "End user" | "Investor" | "Tenant (company)" | "Tenant (family)" | "Company" | null;
             /**
-             * @description Brief 8.4 values (CR-014 step 5, S5-9). Own funds, Home loan and Not known yet are old values, accepted on input for one release and translated; never returned.
+             * @description Brief 8.4 values (CR-019 step 5, S5-9). Own funds, Home loan and Not known yet are old values, accepted on input for one release and translated; never returned.
              * @enum {string|null}
              */
             financing?: "Self funded" | "Bank loan" | "Not sure" | "Own funds" | "Home loan" | "Not known yet" | null;
@@ -2273,15 +2273,15 @@ export interface components {
         };
         /** @description JSON Merge Patch. ownerUserId: Admin/Manager only. */
         DemandPatch: {
-            /** @description Core fields marked "Unknown, owner will not say"; they count as filled (CR-014 step 3, brief 14.1). Supply: locality, dealType, config, area, price, ownerBroker, contactName, availableFrom, furnishing, photos. Demand: segmentDeal, localities, config, budget, area, moveIn, buyerType, decisionMaker, financing, nameContact. */
+            /** @description Core fields marked "Unknown, owner will not say"; they count as filled (CR-019 step 3, brief 14.1). Supply: locality, dealType, config, area, price, ownerBroker, contactName, availableFrom, furnishing, photos. Demand: segmentDeal, localities, config, budget, area, moveIn, buyerType, decisionMaker, financing, nameContact. */
             unknownFields?: string[];
             /**
-             * @description Brief 8.4 values (CR-014 step 5, S5-9). Company is the old value, accepted on input for one release and translated to Tenant (company); never returned.
+             * @description Brief 8.4 values (CR-019 step 5, S5-9). Company is the old value, accepted on input for one release and translated to Tenant (company); never returned.
              * @enum {string|null}
              */
             buyerType?: "End user" | "Investor" | "Tenant (company)" | "Tenant (family)" | "Company" | null;
             /**
-             * @description Brief 8.4 values (CR-014 step 5, S5-9). Own funds, Home loan and Not known yet are old values, accepted on input for one release and translated; never returned.
+             * @description Brief 8.4 values (CR-019 step 5, S5-9). Own funds, Home loan and Not known yet are old values, accepted on input for one release and translated; never returned.
              * @enum {string|null}
              */
             financing?: "Self funded" | "Bank loan" | "Not sure" | "Own funds" | "Home loan" | "Not known yet" | null;
@@ -2397,9 +2397,9 @@ export interface components {
                 demandId?: string | null;
             }[];
         };
-        /** @description Contacts (CR-014 step 1) are returned in `contact` and `name` unless Pilot mode is ON. */
+        /** @description Contacts (CR-019 step 1) are returned in `contact` and `name` unless Pilot mode is ON. */
         Person: {
-            /** @description Other names and companies seen with this person's phone (CR-014 step 3, P3); empty when contacts are masked. */
+            /** @description Other names and companies seen with this person's phone (CR-019 step 3, P3); empty when contacts are masked. */
             aliases?: {
                 name?: string | null;
                 company?: string | null;
@@ -2624,7 +2624,7 @@ export interface components {
             /** Format: uuid */
             uploadId?: string | null;
         };
-        /** @description rawText and textVariants are shown to staff (CR-015, masked in Pilot mode); sender contacts stay PII. */
+        /** @description rawText and textVariants are shown to staff (CR-020, masked in Pilot mode); sender contacts stay PII. */
         SourceAd: {
             /** Format: uuid */
             id: string;
@@ -2654,9 +2654,9 @@ export interface components {
                 code?: string | null;
             }[];
             hasRawText?: boolean;
-            /** @description Original ad or message text (CR-015). In full for staff; phones, emails, links and unit numbers masked when Pilot mode is on. */
+            /** @description Original ad or message text (CR-020). In full for staff; phones, emails, links and unit numbers masked when Pilot mode is on. */
             rawText?: string | null;
-            /** @description Other wordings of the same ad seen in later sightings (CR-015), masked like rawText. */
+            /** @description Other wordings of the same ad seen in later sightings (CR-020), masked like rawText. */
             textVariants?: string | null;
             /** Format: date-time */
             createdAt?: string;
@@ -2881,7 +2881,7 @@ export interface components {
             offerIds?: string[];
         };
         Photo: {
-            /** @description CR-014 step 4: a person saw no phone, watermark or name board */
+            /** @description CR-019 step 4: a person saw no phone, watermark or name board */
             checked?: boolean;
             /** Format: uuid */
             checkedBy?: string | null;
@@ -5847,11 +5847,11 @@ export interface operations {
                 /** @description mumbai = inside the launch area; other = outside it (Other opportunities) */
                 scope?: "mumbai" | "all" | "other";
                 includeNotRelevant?: boolean;
-                /** @description CR-014 step 6 (brief 15.4): only records a person must decide (possible duplicates, Unsure side, contact detail found in text) */
+                /** @description CR-019 step 6 (brief 15.4): only records a person must decide (possible duplicates, Unsure side, contact detail found in text) */
                 review?: boolean;
                 /** @description Locality, advertiser name or company, phone digits, project name, raw ad text */
                 q?: string;
-                /** @description default = the order of PRD §5.6.2 (brief §7.4); review = the five groups of brief 15.4, most useful first (CR-014 step 6) */
+                /** @description default = the order of PRD §5.6.2 (brief §7.4); review = the five groups of brief 15.4, most useful first (CR-019 step 6) */
                 sort?: "default" | "side" | "-side" | "type" | "-type" | "locality" | "-locality" | "config" | "-config" | "area" | "-area" | "price" | "-price" | "advertiser" | "-advertiser" | "seenIn" | "-seenIn" | "matches" | "-matches" | "state" | "-state" | "review";
             };
             header?: {

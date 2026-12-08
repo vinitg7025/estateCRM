@@ -1,4 +1,4 @@
-// CR-014 step 6 (brief §12.2): the change text on a Dashboards tile.
+// CR-019 step 6 (brief §12.2): the change text on a Dashboards tile.
 import { describe, expect, it } from 'vitest';
 import { changeText } from '../../src/ui/dashboards/OverviewView';
 

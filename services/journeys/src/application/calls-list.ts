@@ -1,4 +1,4 @@
-// Calls list (CR-014 step 1, brief §8.1): one ranked list of today's calls for both teams, no capacity; a plain-words
+// Calls list (CR-019 step 1, brief §8.1): one ranked list of today's calls for both teams, no capacity; a plain-words
 // reason on every row; Add to calls by hand (rank 8).
 import { istStartOfDay, addDays } from '../domain/dates.js';
 import type { CallsListRow } from './model.js';

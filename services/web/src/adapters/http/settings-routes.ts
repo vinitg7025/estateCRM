@@ -1,4 +1,4 @@
-// Tenant settings, Export log and record access log endpoints (CR-014 step 1, web.yaml).
+// Tenant settings, Export log and record access log endpoints (CR-019 step 1, web.yaml).
 import { decodeCursor, encodeCursor, ifMatchVersion, pageLimit } from '@11e/http';
 import type { operations } from '@11e/contracts/web';
 import type { Service } from '@11e/http';

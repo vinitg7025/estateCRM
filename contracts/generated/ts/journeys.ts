@@ -27,11 +27,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Notes on a supply or demand record, newest first (staff notes and notes imported from uploads; CR-015) */
+        /** Notes on a supply or demand record, newest first (staff notes and notes imported from uploads; CR-020) */
         get: operations["listNotes"];
         put?: never;
         /**
-         * Add a note to a supply or demand record (CR-015 C15-4)
+         * Add a note to a supply or demand record (CR-020 C15-4)
          * @description Notes are added, never overwritten. 404 not-found when the record is unknown to journeys. The text is personal data: never logged, never put in an event.
          */
         post: operations["addNote"];
@@ -53,12 +53,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete your own note within 24 hours (CR-015 C15-4) */
+        /** Delete your own note within 24 hours (CR-020 C15-4) */
         delete: operations["deleteNote"];
         options?: never;
         head?: never;
         /**
-         * Change the text of your own note within 24 hours (CR-015 C15-4)
+         * Change the text of your own note within 24 hours (CR-020 C15-4)
          * @description 403 not-own-note (someone else's note, or an imported note); 409 note-locked (more than 24 hours old).
          */
         patch: operations["editNote"];
@@ -72,7 +72,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Calls list (CR-014 step 1, PRD §5.6.3) - ranked calls for today, no capacity
+         * Calls list (CR-019 step 1, PRD §5.6.3) - ranked calls for today, no capacity
          * @description Today's calls for the supply and demand teams in one ranked list. Ranks (brief §8.1): 1 listed record with an enquiry and no
          *     call since; 2 new match; 3 demand with a follow-up due or past; 4 owner supply with completeness under 8; 5 supply with
          *     completeness under 8; 6 Ageing or Stale on the life curve; 7 everything else with a contact; 8 added by hand. Ranks 1-3 are the
@@ -226,7 +226,7 @@ export interface paths {
         put?: never;
         /**
          * Log a call or meeting outcome (C-08); drives life curve, attempts, retire
-         * @description One transaction: insert call, update queue item (done / attempts), and by outcome: confirmed → life curve day 0 (+ Upcoming→Available if availableNow, Dormant demand → reactivated, New demand → Contacted); no_answer → attempt+1, reschedule next working day, 3rd consecutive → personUnreachable=true and item closed (offer) or moved to to_contact/unreachable (demand); already_gone / unwilling (offer only) → Inactive + offer.retired.v1. confirmed on an Inactive offer reactivates it (R-12; derived status, usually Available). Every call emits call.logged.v1 (records sets the unreachable flag from personUnreachable). CR-014 step 5: price_changed acts as confirmed (the new price is sent by web to records, which keeps the price history); wrong_number is not an attempt and leaves the attempt counts unchanged (records flags the number); unwilling (offer) no longer retires: the offer keeps its status, records marks the source unwilling (never listed, still matched) and the record leaves Calls. Every outcome except already_gone and unwilling schedules the record for nextCallDate (default: confirmed / price_changed +14 days, no_answer and wrong_number next working day) with reason call_back. An unreachable demand leaves Calls (S5-7) until an enquiry, a new match or a manual add.
+         * @description One transaction: insert call, update queue item (done / attempts), and by outcome: confirmed → life curve day 0 (+ Upcoming→Available if availableNow, Dormant demand → reactivated, New demand → Contacted); no_answer → attempt+1, reschedule next working day, 3rd consecutive → personUnreachable=true and item closed (offer) or moved to to_contact/unreachable (demand); already_gone / unwilling (offer only) → Inactive + offer.retired.v1. confirmed on an Inactive offer reactivates it (R-12; derived status, usually Available). Every call emits call.logged.v1 (records sets the unreachable flag from personUnreachable). CR-019 step 5: price_changed acts as confirmed (the new price is sent by web to records, which keeps the price history); wrong_number is not an attempt and leaves the attempt counts unchanged (records flags the number); unwilling (offer) no longer retires: the offer keeps its status, records marks the source unwilling (never listed, still matched) and the record leaves Calls. Every outcome except already_gone and unwilling schedules the record for nextCallDate (default: confirmed / price_changed +14 days, no_answer and wrong_number next working day) with reason call_back. An unreachable demand leaves Calls (S5-7) until an enquiry, a new match or a manual add.
          */
         post: operations["logCall"];
         delete?: never;
@@ -1158,7 +1158,7 @@ export interface components {
             callRank: number;
             /** @enum {string} */
             queue: "must_call" | "should_call";
-            /** @description One plain sentence, e.g. "Enquiry from website, 6 hours ago.", "Matched to 2 demands.", "Owner, not yet called.", "Price missing.", "Call back as agreed." (CR-014 step 5) */
+            /** @description One plain sentence, e.g. "Enquiry from website, 6 hours ago.", "Matched to 2 demands.", "Owner, not yet called.", "Price missing.", "Call back as agreed." (CR-019 step 5) */
             reasonText: string;
             /** Format: date-time */
             reasonAt?: string | null;

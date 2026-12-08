@@ -1,4 +1,4 @@
--- web CR-014 step 1 (additive): tenant settings (Pilot mode, Keep crm_notes) and the Export log.
+-- web CR-019 step 1 (additive): tenant settings (Pilot mode, Keep crm_notes) and the Export log.
 create table if not exists tenant_settings (
   tenant_id uuid primary key,
   pilot_mode boolean not null,

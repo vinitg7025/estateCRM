@@ -70,7 +70,7 @@ export function eventHandlers(deps: AppDeps): EventHandlers<RecordsDb> {
     'offer.retired.v1': (e, { trx }) => onOfferRetired(app, txOf(trx, e), e.data),
     'lease_renewal.due.v1': (e, { trx }) => onLeaseRenewalDue(app, txOf(trx, e), e.data),
     'publication.changed.v1': (e, { trx }) => onPublicationChanged(txOf(trx, e), e.data, inbound(e)),
-    // CR-014 step 1: Inbox projection and tenant settings
+    // CR-019 step 1: Inbox projection and tenant settings
     'match.suggested.v1': (e, { trx }) => onMatchSuggested(txOf(trx, e), e.data, inbound(e)),
     'match.confirmed.v1': (e, { trx }) => onMatchConfirmed(txOf(trx, e), e.data, inbound(e)),
     'match.rejected.v1': (e, { trx }) => onMatchEnded(txOf(trx, e), e.data, inbound(e)),
@@ -79,7 +79,7 @@ export function eventHandlers(deps: AppDeps): EventHandlers<RecordsDb> {
     'match.flagged.v1': (e, { trx }) => onMatchFlagged(txOf(trx, e), e.data),
     'offer.privacy_blocked.v1': (e, { trx }) => onPrivacyBlocked(txOf(trx, e), e.data),
     'tenant.settings_changed.v1': (e, { trx }) => onTenantSettingsChanged(txOf(trx, e), e.data, inbound(e)),
-    // CR-014 step 4: listings' answer to the listing rules L1 to L9
+    // CR-019 step 4: listings' answer to the listing rules L1 to L9
     'offer.listability_changed.v1': (e, { trx }) => onListabilityChanged(txOf(trx, e), e.data, inbound(e)),
   };
 }

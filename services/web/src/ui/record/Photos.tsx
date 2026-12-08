@@ -1,5 +1,5 @@
 'use client';
-// Photos of a property (CR-014 step 4, brief §32.6): add several files with progress, reorder by dragging (the first
+// Photos of a property (CR-019 step 4, brief §32.6): add several files with progress, reorder by dragging (the first
 // is the cover), Make cover, Checked per photo and Mark all checked, Delete with Undo for 10 seconds. Photos belong to
 // the property, so every offer on it shows the same strip. Only Checked photos can ever be public.
 import { useEffect, useRef, useState } from 'react';

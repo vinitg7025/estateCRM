@@ -1,7 +1,7 @@
-# CR-014 step 2: Data rules (side, localities, prices and areas, labels, life curve, Other opportunities, file layouts)
+# CR-019 step 2: Data rules (side, localities, prices and areas, labels, life curve, Other opportunities, file layouts)
 
-Status: **APPROVED 2026-12-04** (owner replied `APPROVED: CR-014 step 2`; S2-1 to S2-6 as recommended). Work stays local; nothing is committed.
-Parent: [CR-014](CR-014.md) (approved 2026-12-03). Brief step 2 (§21.2): sections 13, 15.1, 15.5 to 15.8, 16.
+Status: **APPROVED 2026-12-04** (owner replied `APPROVED: CR-019 step 2`; S2-1 to S2-6 as recommended). Work stays local; nothing is committed.
+Parent: [CR-019](CR-019.md) (approved 2026-12-03). Brief step 2 (§21.2): sections 13, 15.1, 15.5 to 15.8, 16.
 Owner tests: T3 to T8, T16 to T26.
 
 When approved, this one approval re-approves Stages 2, 3 and 4 for these changes only, as for step 1.
@@ -86,7 +86,7 @@ flags. 7. S2-07 load the master file locally and run T3 to T8, T16 to T26, repor
 - The locality variant seed covers the spellings seen in your file. New ones are added in Settings → Micromarkets (alias field).
 
 ## Approval
-Reply with exactly `APPROVED: CR-014 step 2`, and answer S2-1 to S2-6 (or say "as recommended").
+Reply with exactly `APPROVED: CR-019 step 2`, and answer S2-1 to S2-6 (or say "as recommended").
 
 ## Additions confirmed by the owner during the build (2026-12-04)
 - Offer facts events carry `firstSeenDate` (additive); journeys starts the life curve clock of a record never confirmed from it (brief §15.6).

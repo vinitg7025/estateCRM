@@ -1,4 +1,4 @@
-// Price and area text (developer brief §15.8, CR-014 step 2). Pure: text in, numbers and markers out. When unsure the
+// Price and area text (developer brief §15.8, CR-019 step 2). Pure: text in, numbers and markers out. When unsure the
 // numbers stay null and a marker says why (truncated, uncertain); the caller keeps the original text.
 
 export interface PriceText {

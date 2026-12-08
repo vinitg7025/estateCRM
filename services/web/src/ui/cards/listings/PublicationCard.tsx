@@ -224,7 +224,7 @@ function PublicationBody({
             ))}
           </fieldset>
 
-          {/* CR-014 step 4 (brief §17.4): the public text is generated from the fields; nobody types it */}
+          {/* CR-019 step 4 (brief §17.4): the public text is generated from the fields; nobody types it */}
           <p className="small muted">The public text is written by the CRM from the details, so no phone number or name can slip in.</p>
         </div>
 

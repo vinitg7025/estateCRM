@@ -54,7 +54,7 @@ describe('journeys reactions', () => {
     expect((await h.call('GET', `/v1/offers/${offer.id}`, sup)).body['recordStage']).toBe('Contacted');
   });
 
-  // CR-014 step 5 (S5-4 to S5-6): the new call outcomes
+  // CR-019 step 5 (S5-4 to S5-6): the new call outcomes
   it('call.logged price_changed: the saved price is kept in the history as a call change; wrong_number flags the number', async () => {
     const { t, sup, offer, personId } = await setup();
     const before = (await h.call('GET', `/v1/offers/${offer.id}`, sup)).body as { version: number };

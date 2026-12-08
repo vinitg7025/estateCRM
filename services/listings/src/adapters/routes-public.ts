@@ -84,7 +84,7 @@ export function registerPublicRoutes(svc: Service<operations>, deps: AppDeps): v
   const publicGet = async (c: ServiceContext, type: PublicSubjectType, publicId: string) => {
     const tenantId = await website(c);
     const item = await run(() => getPublic(s, tenantId, c.get('correlationId'), type, publicId));
-    // CR-014 step 4 (S4-9): count a detail view of a listing (until website analytics arrive in step 12)
+    // CR-019 step 4 (S4-9): count a detail view of a listing (until website analytics arrive in step 12)
     if (type === 'listing')
       await sql`update listings.publication set views = views + 1 where tenant_id = ${tenantId} and public_id = ${publicId}`
         .execute(deps.db)

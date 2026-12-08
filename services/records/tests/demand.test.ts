@@ -69,7 +69,7 @@ describe('demands', () => {
   });
 });
 
-describe('demand value lists (CR-014 step 5, S5-9)', () => {
+describe('demand value lists (CR-019 step 5, S5-9)', () => {
   it('stores the brief values, translates the old spellings on input and never returns them', async () => {
     const t = await readyTenant(h);
     const dem = await h.staff(t, 'Demand agent');
@@ -84,7 +84,7 @@ describe('demand value lists (CR-014 step 5, S5-9)', () => {
 });
 
 describe('people', () => {
-  it('contacts shown to staff (CR-014 step 1), masked in Pilot mode, phone owned by one person', async () => {
+  it('contacts shown to staff (CR-019 step 1), masked in Pilot mode, phone owned by one person', async () => {
     const t = await readyTenant(h);
     const sup = await h.staff(t, 'Supply agent');
     const r = await h.call('POST', '/v1/people', sup, { person: { name: 'Ravi Menon', phones: ['+91 90000 00003'], whatsappPhone: '+919000000003', partyType: 'owner' } });

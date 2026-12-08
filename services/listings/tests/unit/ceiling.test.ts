@@ -64,13 +64,13 @@ describe('offer ceiling', () => {
     ).toContain('retired_unwilling');
   });
 
-  it('CR-014 step 4 (brief §11.4): no RERA number is required, for a new project or the agent', () => {
+  it('CR-019 step 4 (brief §11.4): no RERA number is required, for a new project or the agent', () => {
     const o = offer({ dealType: 'Sale', market: 'Primary', rentMonthlyInrMin: null, salePriceInrMin: 1_20_00_000 });
     expect(computeOfferCeiling(input({ offer: o }), production).ceiling).toBe('Public');
     expect(computeOfferCeiling(input({ agentNumberSet: false }), production).ceiling).toBe('Public');
   });
 
-  it('CR-014 step 4 rules L1 to L9: each missing fact caps at Private with its own reason', () => {
+  it('CR-019 step 4 rules L1 to L9: each missing fact caps at Private with its own reason', () => {
     const cap = (over: Parameters<typeof offer>[0], showPrice = true) =>
       computeOfferCeiling(input({ offer: offer(over), showPrice }), production);
     expect(cap({ sideConfirmed: false }).reasons).toContain('side_unconfirmed');
@@ -86,7 +86,7 @@ describe('offer ceiling', () => {
     expect(cap({ sideConfirmed: false }).ceiling).toBe('Private');
   });
 
-  it('CR-014 step 5 (S5-4): Not interested caps at Private with its own reason and is never publishable', () => {
+  it('CR-019 step 5 (S5-4): Not interested caps at Private with its own reason and is never publishable', () => {
     const r = computeOfferCeiling(input({ offer: offer({ sourceUnwilling: true }) }), production);
     expect(r.ceiling).toBe('Private');
     expect(r.reasons).toContain('source_unwilling');
@@ -138,7 +138,7 @@ describe('offer ceiling', () => {
 });
 
 describe('project ceiling (Private or Public, A-L3)', () => {
-  it('needs one live configuration; no RERA number (CR-014 step 4)', () => {
+  it('needs one live configuration; no RERA number (CR-019 step 4)', () => {
     expect(
       computeProjectCeiling({ project: project(), agentNumberSet: true, configurationCeilings: ['Anonymous'] }, production),
     ).toEqual({ ceiling: 'Public', reasons: [] });

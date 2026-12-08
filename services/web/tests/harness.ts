@@ -107,7 +107,7 @@ export async function harness(extra: Partial<ApiDeps> | ((p: Parts) => Partial<A
   return { ...parts, userRepo: users, uow, keys, signer, clients, svc, app: svc.app, as, staff, settingsStore };
 }
 
-/** In-memory tenant settings, Export log and access log (CR-014 step 1). */
+/** In-memory tenant settings, Export log and access log (CR-019 step 1). */
 export class MemorySettingsStore implements SettingsStore {
   readonly settings = new Map<string, TenantSettings>();
   readonly exports: (ExportLogEntry & { tenantId: string })[] = [];

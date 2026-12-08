@@ -30,7 +30,7 @@ export function compose(env: NodeJS.ProcessEnv = process.env) {
     ...(records
       ? { scanTerms: records.scanTerms, micromarkets: records.micromarkets, photoSource: records.photos }
       : {}),
-    // CR-014 step 4 (S4-7): resize, thumbnail and strip metadata with sharp
+    // CR-019 step 4 (S4-7): resize, thumbnail and strip metadata with sharp
     images: sharpProcessor,
   });
   const platform = platformAdapters(config, handle.db);

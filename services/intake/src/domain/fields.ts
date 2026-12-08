@@ -48,7 +48,7 @@ export const FIELD_SPECS: Readonly<Record<TargetField, FieldSpec>> = {
   property_detail: t('propertyDetail'),
   building_name: t('buildingName'),
   floor: t('floor'),
-  // CR-014 step 2: read by enrichRow (parking, mandate, floor) or kept in the raw row only
+  // CR-019 step 2: read by enrichRow (parking, mandate, floor) or kept in the raw row only
   groups_seen: { kind: 'ignored' },
   senders_seen: { kind: 'ignored' },
   source_time: { kind: 'ignored' },

@@ -50,7 +50,7 @@ export type QueueReason =
   | 'follow_up'
   | 'revisit'
   | 'unreachable'
-  /** CR-014 step 5: the Next call date of the last call. */
+  /** CR-019 step 5: the Next call date of the last call. */
   | 'call_back';
 
 export type QueueSubjectType =
@@ -225,7 +225,7 @@ export function demandSummary(d: {
 }
 
 /**
- * CR-014 step 3: a supply whose completeness score is below this ranks 4 (owner) or 5 in the Calls list. The approved
+ * CR-019 step 3: a supply whose completeness score is below this ranks 4 (owner) or 5 in the Calls list. The approved
  * CR uses brief §14.5 ("under 5"); §8.1 says "under 8". One constant, so the owner's choice is a one-line change.
  */
 export const CALL_SCORE_BELOW = 5;

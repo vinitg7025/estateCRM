@@ -49,7 +49,7 @@ describe('POST /v1/uploads', () => {
     expect(Number(String(b['code']).slice(4))).toBe(Number(String(a['code']).slice(4)) + 1);
   });
 
-  it('anonymise and crm_notes default from the tenant settings; only an Admin may go against them (CR-014 step 1)', async () => {
+  it('anonymise and crm_notes default from the tenant settings; only an Admin may go against them (CR-019 step 1)', async () => {
     const t = newTenant();
     // before web sends settings: the deployment's pilot policy (anonymise on), crm_notes off
     expect(await create(t)).toMatchObject({ anonymise: true, importCrmNotes: false });

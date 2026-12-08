@@ -27,7 +27,7 @@ export function demandViews(deps: AppDeps) {
     people: (actor: Actor, ids: string[]) =>
       app.uow.run(actor, async (tx) => {
         const views = await tx.q.personViews(ids);
-        // CR-014 step 1: staff see contacts unless Pilot mode is ON; service callers never do.
+        // CR-019 step 1: staff see contacts unless Pilot mode is ON; service callers never do.
         const masked = !isStaff(actor) || (await pilotModeOf(app, tx));
         const contacts = masked ? [] : await tx.q.inboxContacts(ids);
         const byId = new Map(contacts.map((x) => [x.person_id, x]));

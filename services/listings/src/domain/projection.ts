@@ -56,7 +56,7 @@ export const ANONYMOUS_OFFER_KEYS = [
   'projectReraNumber',
   'publishedAt',
   'updatedAt',
-  // CR-014 step 4: the generated text and the checked photos (Show photos) at both levels
+  // CR-019 step 4: the generated text and the checked photos (Show photos) at both levels
   'description',
   'photos',
 ] as const;
@@ -129,9 +129,9 @@ export interface OfferProjectionInput extends CommonContext {
   projectReraNumber: string | null;
   /** Public items only: processed public copies of the selected photos, in selection order. */
   photos: PublicPhoto[];
-  /** Staff-edited description; null → generated. CR-014 step 4: always null (generated text only). */
+  /** Staff-edited description; null → generated. CR-019 step 4: always null (generated text only). */
   staffDescription: string | null;
-  /** CR-014 step 4 (§17.4): when false, no price in the text and none in the API. Defaults to true. */
+  /** CR-019 step 4 (§17.4): when false, no price in the text and none in the API. Defaults to true. */
   showPrice?: boolean;
 }
 
@@ -180,7 +180,7 @@ export function publicOffer(input: OfferProjectionInput): Record<string, unknown
     projectReraNumber: input.projectReraNumber,
     publishedAt: input.publishedAt.toISOString(),
     updatedAt: input.updatedAt.toISOString(),
-    // CR-014 step 4 (§17.4): the template text at both levels; checked photos when Show photos is on (§32.6)
+    // CR-019 step 4 (§17.4): the template text at both levels; checked photos when Show photos is on (§32.6)
     description: listingText(o, input.level, priced),
     photos: input.photos.slice(0, 20).map((p) => ({ ...p })),
   };
@@ -194,7 +194,7 @@ export function publicOffer(input: OfferProjectionInput): Record<string, unknown
   };
 }
 
-// ---- public text (CR-014 step 4, brief §17.4) ---------------------------------------------------------------------
+// ---- public text (CR-019 step 4, brief §17.4) ---------------------------------------------------------------------
 
 /** "7.40 Cr", "85 L", "45,000" — the brief's example wording. */
 function shortInr(n: number): string {

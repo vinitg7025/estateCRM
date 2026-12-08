@@ -1,5 +1,5 @@
 'use client';
-// Sidebar (CR-014 step 1, brief rule 6.3): exactly 12 items in the owner's order, each opening its screen in the main
+// Sidebar (CR-019 step 1, brief rule 6.3): exactly 12 items in the owner's order, each opening its screen in the main
 // area: Inbox, Calls, Matches, Contacts, Lists, Listings, Dashboards, Quick add, Upload, Review, Other opportunities,
 // Settings. Badges: Inbox (action today), Calls (planned today), Matches (new), Review (open items).
 import Link from 'next/link';

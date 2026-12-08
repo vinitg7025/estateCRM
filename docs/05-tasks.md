@@ -29,11 +29,11 @@
 | insight | 7 | 16.5 |
 | web | 9 | 24 |
 | Test & release | 6 | 12.5 |
-| CR-014 step 1 | 10 | 23 |
-| CR-014 step 2 | 8 | 15.5 |
-| CR-015 | 3 | 4.5 |
-| CR-014 step 3 | 8 | 13.5 |
-| CR-014 step 4 | 26 | 42 |
+| CR-019 step 1 | 10 | 23 |
+| CR-019 step 2 | 8 | 15.5 |
+| CR-020 | 3 | 4.5 |
+| CR-019 step 3 | 8 | 13.5 |
+| CR-019 step 4 | 26 | 42 |
 | **Total** | **142** | **289.5** |
 
 **Critical path:** S1-01 → S1-03 → S1-04 → S1-08 → S1-09 → S1-10 → S2-01 → S2-03 → S2-06 → S2-07 → S2-08 → C15-02 → C15-03 → S3-01 → S3-04 → S3-08 → S4-01 → S4-02 → S4-06 → S4-08 → S4-09 → S5-01 → S5-02 → S5-06 → S5-07 → S5-08 → S6-01 → S6-03 → S6-04 → S6-07 → S6-09 = **60.5 working days**. This is the shortest possible elapsed time, reachable only if the service tracks run in parallel.
@@ -187,11 +187,11 @@ Full task sequence (dependency-respecting): F-01, F-02, F-03, F-04, F-05, F-06, 
 | REL-02 | Production load test | k6 scenarios L1–L6 (1,000 rps listings, staff mix, 100k upload ≤ 30 min, 5M life curve, chat, 2 h soak) pass on production sizes | REL-01, F-17 | M |  |
 | REL-03 | Release | Alarms fired in a drill, restore drill ≤ 1 h, runbooks complete; results reported → `APPROVED: Release` | REL-02 | S |  |
 
-### CR-014 step 1
+### CR-019 step 1
 
 | ID | Task | Acceptance criteria | Depends on | Size | CP |
 |---|---|---|---|---|---|
-| S1-01 | Step 1 requirements, design and contracts | PRD v0.8 §5.6, ADR-0009, records/journeys/web/intake contracts and 3 events (CR-014-step1.md part C); contracts lint and regenerate clean | — | S | ★ |
+| S1-01 | Step 1 requirements, design and contracts | PRD v0.8 §5.6, ADR-0009, records/journeys/web/intake contracts and 3 events (CR-019-step1.md part C); contracts lint and regenerate clean | — | S | ★ |
 | S1-02 | web: tenant settings, Pilot mode, Export log, access log | GET/PUT /v1/settings/tenant (Admin, If-Match) emits tenant.settings_changed.v1 + audit; /v1/me pilot follows it; Download Excel writes the Export log; record opens write record_viewed | S1-01 | M |  |
 | S1-03 | records: side, contacts by Pilot mode, reveals deprecated | Person and Inbox contacts in full for staff unless Pilot mode; side Unsure/NotRelevant; hasContact in offer/demand facts | S1-01 | M | ★ |
 | S1-04 | records: Inbox projection and API | GET /v1/inbox (15 columns, filters, default sort), /tiles, /bulk (side, Not relevant), consumers of match.* and tenant settings; tests | S1-03 | L | ★ |
@@ -202,11 +202,11 @@ Full task sequence (dependency-respecting): F-01, F-02, F-03, F-04, F-05, F-06, 
 | S1-09 | web: Calls and record screen | Calls list page; record screen in call and open mode (Missing now, Known details, 6 outcomes, Save and next, Add another, 5 tabs); Settings General + Export log tabs | S1-06, S1-08 | L | ★ |
 | S1-10 | insight freshness, rejected rows, tests | Data as of = queue lag (B9); rejected rows list with download (B11); unit, integration and Playwright suites green | S1-09 | M | ★ |
 
-### CR-014 step 2
+### CR-019 step 2
 
 | ID | Task | Acceptance criteria | Depends on | Size | CP |
 |---|---|---|---|---|---|
-| S2-01 | Step 2 contracts, PRD delta and events | offer/demand facts gain sideConfirmed, inScope, tags; tenant settings and reclassified events; intake 97-column header; records Inbox bulk moveToScope (CR-014-step2.md part D); lint and regenerate clean | S1-10 | S | ★ |
+| S2-01 | Step 2 contracts, PRD delta and events | offer/demand facts gain sideConfirmed, inScope, tags; tenant settings and reclassified events; intake 97-column header; records Inbox bulk moveToScope (CR-019-step2.md part D); lint and regenerate clean | S1-10 | S | ★ |
 | S2-02 | intake: 97 columns, side rules, parser, flags, 38-column layout | 8 new optional columns; side by file then rule (§15.1) with sideSource; price and area text parser (§15.8); locality variants and Unclear (§15.5); row flags; built-in 38-column map (§16.1) | S2-01 | L |  |
 | S2-03 | records: side source, Unsure records, scope, tags | side_source/tags/row_flags/in_scope (expand-only migration); Unsure property rows become records; Move to Mumbai scope; extra localities; Region and Business in the Inbox | S2-01 | L | ★ |
 | S2-04 | crm-engine and listings: skip unconfirmed sides | No matches and no listing while sideConfirmed is false or the record is out of scope | S2-01 | S |  |
@@ -215,7 +215,7 @@ Full task sequence (dependency-respecting): F-01, F-02, F-03, F-04, F-05, F-06, 
 | S2-07 | Owner tests on the master file | Load crm_master.xlsx locally and report the number seen for T3 to T8 and T16 to T26 | S2-02, S2-03, S2-04, S2-05, S2-06 | M | ★ |
 | S2-08 | Step 2 docs | LLD deltas, STATUS, tasks | S2-07 | S | ★ |
 
-### CR-015
+### CR-020
 
 | ID | Task | Acceptance criteria | Depends on | Size | CP |
 |---|---|---|---|---|---|
@@ -223,7 +223,7 @@ Full task sequence (dependency-respecting): F-01, F-02, F-03, F-04, F-05, F-06, 
 | C15-02 | journeys: notes | migration 0009, GET/POST/PATCH/DELETE /v1/notes, note.added.v1, 24 h edit window; tests | S2-08 | M | ★ |
 | C15-03 | web: Inbox and record screen | Seen in and Matches out of the Inbox, New matches tile out; Seen in in the header; Original ad block; Notes box; T27 updated | C15-01, C15-02 | M | ★ |
 
-### CR-014 step 3
+### CR-019 step 3
 
 | ID | Task | Acceptance criteria | Depends on | Size | CP |
 |---|---|---|---|---|---|
@@ -236,7 +236,7 @@ Full task sequence (dependency-respecting): F-01, F-02, F-03, F-04, F-05, F-06, 
 | S3-07 | web: Complete column and record screen | bands, Unknown, demand fields, aliases, improved message | S3-02 | M |  |
 | S3-08 | Reload master file, owner tests, docs | T9 to T15, T41 to T43 | S3-03, S3-04, S3-05, S3-06, S3-07 | S | ★ |
 
-### CR-014 step 4
+### CR-019 step 4
 
 | ID | Task | Acceptance criteria | Depends on | Size | CP |
 |---|---|---|---|---|---|

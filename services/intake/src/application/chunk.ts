@@ -389,7 +389,7 @@ async function runChunk(app: App, upload: Upload, chunk: ChunkRecord, correlatio
 }
 
 /**
- * CR-014 step 3 (T12, brief §15.8): split rows of one ad (same parent) whose price text has no unit ("12to15") take
+ * CR-019 step 3 (T12, brief §15.8): split rows of one ad (same parent) whose price text has no unit ("12to15") take
  * the one unit their siblings state ("5to10cr"). Rows of one ad sit next to each other in the file, so in one chunk.
  */
 function unitsFromSiblings(rows: { parentRef: string | null; fields: Record<string, unknown> }[]): void {

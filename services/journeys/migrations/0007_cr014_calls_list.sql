@@ -1,4 +1,4 @@
--- journeys CR-014 step 1 (additive): contact presence on the record views (records facts hasContact; null = not known
+-- journeys CR-019 step 1 (additive): contact presence on the record views (records facts hasContact; null = not known
 -- yet, treated as reachable) and the hand-added Calls list rows (rank 8).
 alter table offer_view add column if not exists has_contact boolean;
 alter table demand_view add column if not exists has_contact boolean;

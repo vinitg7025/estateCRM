@@ -1,4 +1,4 @@
-// Tenant settings and Export log repositories (CR-014 step 1). Saving writes tenant.settings_changed.v1 to the outbox
+// Tenant settings and Export log repositories (CR-019 step 1). Saving writes tenant.settings_changed.v1 to the outbox
 // and an audit entry in the same transaction (CLAUDE.md §3.4).
 import { tenantScope, withTransaction } from '@11e/db';
 import type { Kysely } from '@11e/db';

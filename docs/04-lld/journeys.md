@@ -1007,7 +1007,7 @@ Still open:
 - Consume `record.note_imported.v1`: fetch the text from intake's note endpoint (service token), store it as a note marked
   "imported from upload <code>", deduped per (upload, row).
 
-## CR-014 step 1 delta (approved 2026-12-03)
+## CR-019 step 1 delta (approved 2026-12-03)
 - **Migration 0007**: `offer_view.has_contact`, `demand_view.has_contact` (null = not known, treated as reachable);
   table `calls_list_additions` (rank 8, one open row per subject); index `calls_tenant_day` (calls done today, everyone).
 - **GET /v1/calls-list**: open queue items of both teams (Must and Should call always; dated demand sections when due by
@@ -1016,18 +1016,18 @@ Still open:
   6 reconfirm or Ageing/Stale, 7 other, 8 by hand. Offset cursor; `callsLeft` = rows on the list.
 - Ranks 4 and 5 use "never called" and "not verified" until the completeness score exists (step 3).
 
-## CR-014 step 2 delta (approved 2026-12-04)
+## CR-019 step 2 delta (approved 2026-12-04)
 - Migration `0008_cr014_side_confirmed.sql`: subject facts gain `side_confirmed`. Unsure records are not ranked in the Calls list or derived into tasks until confirmed (still addable by hand); `outside_launch_area` is also set when the record is out of scope.
 - Life curve categories (§15.6): only a JV uses `land_jv`; Industrial and Land leases use `lease_commercial`, their sales `sale_secondary` or `sale_primary`. The default thresholds already equal the brief's tables, so no settings migration was needed.
 
-## CR-015 delta (approved 2026-12-04)
+## CR-020 delta (approved 2026-12-04)
 - Migration `0009_cr015_staff_notes.sql` (expand only): `subject_notes.source` allows `staff`; `upload_id` and `row_no` become optional; `author_user_id` and `edited_at` added. The existing index `(tenant_id, subject_id, imported_at desc, id)` serves the list.
 - `GET/POST /v1/notes`, `PATCH/DELETE /v1/notes/{noteId}` (`application/staff-notes.ts`): 1 to 4,000 characters; author only, within 24 hours (403 `not-own-note`, 409 `note-locked`); 404 when the record is unknown. `note.added.v1` (journeys → insight) carries ids only. Note text is PII: never logged.
 
-## CR-014 step 3 delta (approved 2026-12-04)
+## CR-019 step 3 delta (approved 2026-12-04)
 - Migration `0010_cr014_step3_calls.sql`: `offer_view.completeness`, `offer_view.advertiser_type`, `demand_view.completeness`. Calls ranks 4 (Owner) and 5 are supply below `CALL_SCORE_BELOW` (5, per the approved CR and brief §14.5; §8.1 says 8).
 
-## CR-014 step 5 delta (approved 2026-12-05)
+## CR-019 step 5 delta (approved 2026-12-05)
 - Migration `0011_cr014_step5_calls.sql`: `offer_view.source_unwilling`; the `calls.outcome` check also allows `price_changed` and `wrong_number` (the old four stay valid).
 - Outcomes (`domain/calls.ts`, `application/calls.ts`): `price_changed` acts as `confirmed` (offers only); `wrong_number` is not an attempt (counts stay, the item returns on the next working day); `unwilling` no longer retires: the offer keeps its status, `offer_view.source_unwilling` is set, its items are cancelled (`source_unwilling`) and it never returns to Calls. A demand accepts `confirmed`, `no_answer`, `wrong_number`.
 - Next call date (S5-3): `recallDate()`; `confirmed` and `price_changed` default to 14 days, `no_answer` and `wrong_number` to the next working day (Sunday skipped). A `call_back` queue item (`should_call` for an offer, `reconfirm_due` for a demand) carries `next_call_date`; the Calls list hides any item whose `next_call_date` is after today.

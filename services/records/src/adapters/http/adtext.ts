@@ -1,4 +1,4 @@
-// CR-015 C15-1: the original ad text for staff. Shown in full like contacts; with Pilot mode on (or for a
+// CR-020 C15-1: the original ad text for staff. Shown in full like contacts; with Pilot mode on (or for a
 // non-staff caller) phone numbers, emails, links and unit numbers inside it are masked by the redactor.
 import type { Actor, App } from '../../application/context.js';
 import { pilotModeOf } from '../../application/inbox.js';

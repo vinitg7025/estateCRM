@@ -1,5 +1,5 @@
 'use client';
-// CR-015 on the record screen: the Original ad block (C15-1, C15-2) and the Notes box (C15-4).
+// CR-020 on the record screen: the Original ad block (C15-1, C15-2) and the Notes box (C15-4).
 // The ad text comes from records (in full for staff, masked when Pilot mode is on); notes come from journeys.
 import { useState } from 'react';
 import { call, describeError, newIdempotencyKey, useResource } from '../lib/api';

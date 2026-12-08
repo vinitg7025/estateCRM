@@ -118,9 +118,9 @@ t('REL-01',Q,'Paid-plan gate','Vercel Pro + Supabase Pro + PITR (Mumbai) + dedic
 t('REL-02',Q,'Production load test','k6 scenarios L1–L6 (1,000 rps listings, staff mix, 100k upload ≤ 30 min, 5M life curve, chat, 2 h soak) pass on production sizes',['REL-01','F-17'],'M')
 t('REL-03',Q,'Release','Alarms fired in a drill, restore drill ≤ 1 h, runbooks complete; results reported → `APPROVED: Release`',['REL-02'],'S')
 
-# ---------------- CR-014 step 1 (developer brief of 2026-11-29; approved 2026-12-03). Built after QA-01 on the pilot.
-C='CR-014 step 1'
-t('S1-01',C,'Step 1 requirements, design and contracts','PRD v0.8 §5.6, ADR-0009, records/journeys/web/intake contracts and 3 events (CR-014-step1.md part C); contracts lint and regenerate clean',[],'S')
+# ---------------- CR-019 step 1 (developer brief of 2026-11-29; approved 2026-12-03). Built after QA-01 on the pilot.
+C='CR-019 step 1'
+t('S1-01',C,'Step 1 requirements, design and contracts','PRD v0.8 §5.6, ADR-0009, records/journeys/web/intake contracts and 3 events (CR-019-step1.md part C); contracts lint and regenerate clean',[],'S')
 t('S1-02',C,'web: tenant settings, Pilot mode, Export log, access log','GET/PUT /v1/settings/tenant (Admin, If-Match) emits tenant.settings_changed.v1 + audit; /v1/me pilot follows it; Download Excel writes the Export log; record opens write record_viewed',['S1-01'],'M')
 t('S1-03',C,'records: side, contacts by Pilot mode, reveals deprecated','Person and Inbox contacts in full for staff unless Pilot mode; side Unsure/NotRelevant; hasContact in offer/demand facts',['S1-01'],'M')
 t('S1-04',C,'records: Inbox projection and API','GET /v1/inbox (15 columns, filters, default sort), /tiles, /bulk (side, Not relevant), consumers of match.* and tenant settings; tests',['S1-03'],'L')
@@ -130,9 +130,9 @@ t('S1-07',C,'web: new shell','Inbox home, 12-item sidebar of screens, command ba
 t('S1-08',C,'web: Inbox screen','Tiles, filter chips, search, 15-column table, side badge menu, bulk bar with 10 s Undo, empty states (T1, T27, T28, T29)',['S1-04','S1-07'],'L')
 t('S1-09',C,'web: Calls and record screen','Calls list page; record screen in call and open mode (Missing now, Known details, 6 outcomes, Save and next, Add another, 5 tabs); Settings General + Export log tabs',['S1-06','S1-08'],'L')
 t('S1-10',C,'insight freshness, rejected rows, tests','Data as of = queue lag (B9); rejected rows list with download (B11); unit, integration and Playwright suites green',['S1-09'],'M')
-# ---------------- CR-014 step 2 (brief §13, §15.1, §15.5-15.8, §16; approved 2026-12-04). Local only until the owner tests pass.
-C='CR-014 step 2'
-t('S2-01',C,'Step 2 contracts, PRD delta and events','offer/demand facts gain sideConfirmed, inScope, tags; tenant settings and reclassified events; intake 97-column header; records Inbox bulk moveToScope (CR-014-step2.md part D); lint and regenerate clean',['S1-10'],'S')
+# ---------------- CR-019 step 2 (brief §13, §15.1, §15.5-15.8, §16; approved 2026-12-04). Local only until the owner tests pass.
+C='CR-019 step 2'
+t('S2-01',C,'Step 2 contracts, PRD delta and events','offer/demand facts gain sideConfirmed, inScope, tags; tenant settings and reclassified events; intake 97-column header; records Inbox bulk moveToScope (CR-019-step2.md part D); lint and regenerate clean',['S1-10'],'S')
 t('S2-02',C,'intake: 97 columns, side rules, parser, flags, 38-column layout','8 new optional columns; side by file then rule (§15.1) with sideSource; price and area text parser (§15.8); locality variants and Unclear (§15.5); row flags; built-in 38-column map (§16.1)',['S2-01'],'L')
 t('S2-03',C,'records: side source, Unsure records, scope, tags','side_source/tags/row_flags/in_scope (expand-only migration); Unsure property rows become records; Move to Mumbai scope; extra localities; Region and Business in the Inbox',['S2-01'],'L')
 t('S2-04',C,'crm-engine and listings: skip unconfirmed sides','No matches and no listing while sideConfirmed is false or the record is out of scope',['S2-01'],'S')
@@ -140,13 +140,13 @@ t('S2-05',C,'journeys: categories, thresholds, Unsure ranking','Industrial and L
 t('S2-06',C,'web: Other opportunities, labels, flags','Other opportunities tab (Business, Region, Mark as Supply/Demand, Move to Mumbai scope, Download Excel) beside the desks; Resale / New project / Lease or Rent; tags Auction and Tenanted; flag hover text',['S2-03'],'M')
 t('S2-07',C,'Owner tests on the master file','Load crm_master.xlsx locally and report the number seen for T3 to T8 and T16 to T26',['S2-02','S2-03','S2-04','S2-05','S2-06'],'M')
 t('S2-08',C,'Step 2 docs','LLD deltas, STATUS, tasks',['S2-07'],'S')
-# ---------------- CR-015 (owner review of step 2; approved 2026-12-04)
-C='CR-015'
+# ---------------- CR-020 (owner review of step 2; approved 2026-12-04)
+C='CR-020'
 t('C15-01',C,'records: original ad text','rawText/textVariants on SourceAd and Sighting, masked in Pilot mode; test',['S2-08'],'S')
 t('C15-02',C,'journeys: notes','migration 0009, GET/POST/PATCH/DELETE /v1/notes, note.added.v1, 24 h edit window; tests',['S2-08'],'M')
 t('C15-03',C,'web: Inbox and record screen','Seen in and Matches out of the Inbox, New matches tile out; Seen in in the header; Original ad block; Notes box; T27 updated',['C15-01','C15-02'],'M')
-# ---------------- CR-014 step 3 (brief §9, §14, §15.2, §15.3; approved 2026-12-04)
-C='CR-014 step 3'
+# ---------------- CR-019 step 3 (brief §9, §14, §15.2, §15.3; approved 2026-12-04)
+C='CR-019 step 3'
 t('S3-01',C,'Step 3 contracts, PRD delta, events','completeness, readyToMatch, matchGap, advertiserType on facts; Offer/Demand/Person fields',['C15-03'],'S')
 t('S3-02',C,'records: score and fields','score stored on every write; Inbox Complete; unknown marks; buyer type, financing',['S3-01'],'M')
 t('S3-03',C,'records: repost rule, aliases, price gap','P4/P5 ahead of dedup; also known as; gap 3%',['S3-01'],'M')
@@ -155,8 +155,8 @@ t('S3-05',C,'crm-engine and journeys readiness','skip not ready to match; Calls 
 t('S3-06',C,'web: Quick add one page','§9.2, §9.3, §9.4, notes box',['S3-02'],'M')
 t('S3-07',C,'web: Complete column and record screen','bands, Unknown, demand fields, aliases, improved message',['S3-02'],'M')
 t('S3-08',C,'Reload master file, owner tests, docs','T9 to T15, T41 to T43',['S3-03','S3-04','S3-05','S3-06','S3-07'],'S')
-# ---------------- CR-014 step 4 (brief §11, §17, §32.6; approved 2026-12-04)
-C='CR-014 step 4'
+# ---------------- CR-019 step 4 (brief §11, §17, §32.6; approved 2026-12-04)
+C='CR-019 step 4'
 t('S4-01',C,'Step 4 contracts, PRD delta, events','listability event; facts for L1 to L9; switches; bulk; photo endpoints',['S3-08'],'S')
 t('S4-02',C,'listings: rules, text, switches, bulk, views','L1 to L9 reasons, RERA dropped, §17.4 text, Show price/photos, bulk, views',['S4-01'],'L')
 t('S4-03',C,'records: listability, Ready to list, L9 facts','event consumer, Inbox tile/filter/reason, confirmedByPerson, extractionConfidence',['S4-01'],'M')
@@ -200,11 +200,11 @@ while cur:
     cp.append(cur); x = ids[cur]
     cur = max(x[4], key=ef) if x[4] else None
 cp = cp[::-1]; cpset = set(cp)
-tracks = ['Foundation', 'records', 'intake', 'crm-engine', 'journeys', 'listings', 'insight', 'web', 'Test & release', 'CR-014 step 1', 'CR-014 step 2', 'CR-015', 'CR-014 step 3', 'CR-014 step 4']
+tracks = ['Foundation', 'records', 'intake', 'crm-engine', 'journeys', 'listings', 'insight', 'web', 'Test & release', 'CR-019 step 1', 'CR-019 step 2', 'CR-020', 'CR-019 step 3', 'CR-019 step 4']
 tot = collections.Counter(); cnt = collections.Counter()
 for x in T: tot[x[1]] += SZ[x[5]]; cnt[x[1]] += 1
 seq = []; seen = set()
-order_tracks = ['Foundation', 'records', 'intake', 'crm-engine', 'journeys', 'listings', 'insight', 'web', 'Test & release', 'CR-014 step 1', 'CR-014 step 2', 'CR-015', 'CR-014 step 3', 'CR-014 step 4']
+order_tracks = ['Foundation', 'records', 'intake', 'crm-engine', 'journeys', 'listings', 'insight', 'web', 'Test & release', 'CR-019 step 1', 'CR-019 step 2', 'CR-020', 'CR-019 step 3', 'CR-019 step 4']
 def visit(i):
     if i in seen: return
     for d in ids[i][4]: visit(d)

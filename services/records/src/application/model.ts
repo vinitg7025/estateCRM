@@ -71,7 +71,7 @@ export interface PersonRow extends Versioned {
   party_type: string | null;
   participant_role: string | null;
   other_contact: string | null; // PII
-  /** CR-014 step 3 (P3): other names and companies seen with this phone. PII. */
+  /** CR-019 step 3 (P3): other names and companies seen with this phone. PII. */
   aliases: { name?: string | null; company?: string | null; seenAt: string }[];
   flags: string[];
   dependencies: unknown;
@@ -151,7 +151,7 @@ export interface PropertyRow extends Versioned {
   parking: number | null;
   building_key: string | null;
   total_floors: number | null;
-  /** CR-014 step 5 (brief §8.3 fields 13 and 14), optional. */
+  /** CR-019 step 5 (brief §8.3 fields 13 and 14), optional. */
   facing: string | null;
   building_age_years: number | null;
   area_sqft_min: number | null;
@@ -246,12 +246,12 @@ export interface OfferRow extends Versioned {
   tags: string[];
   row_flags: string[];
   in_scope: boolean;
-  /** CR-014 step 3: core fields filled, 0 to 10 (brief §14). */
+  /** CR-019 step 3: core fields filled, 0 to 10 (brief §14). */
   completeness: number;
   /** Core fields marked "Unknown, owner will not say" (count as filled). */
   unknown_fields: string[];
-  /** CR-014 step 4: listings' answer to rules L1 to L9 (null until listings has judged the offer). */
-  /** CR-014 step 5: call outcome Not interested; never listed, still matched. */
+  /** CR-019 step 4: listings' answer to rules L1 to L9 (null until listings has judged the offer). */
+  /** CR-019 step 5: call outcome Not interested; never listed, still matched. */
   source_unwilling: boolean;
   listable: boolean | null;
   with_details_allowed: boolean | null;
@@ -325,11 +325,11 @@ export interface DemandRow extends Versioned {
   tags: string[];
   row_flags: string[];
   in_scope: boolean;
-  /** CR-014 step 3: core fields filled, 0 to 10 (brief §14). */
+  /** CR-019 step 3: core fields filled, 0 to 10 (brief §14). */
   completeness: number;
   /** Core fields marked "Unknown, owner will not say" (count as filled). */
   unknown_fields: string[];
-  /** Brief §8.4 values (CR-014 step 5); Company, Own funds, Home loan and Not known yet are read-only legacy values. */
+  /** Brief §8.4 values (CR-019 step 5); Company, Own funds, Home loan and Not known yet are read-only legacy values. */
   buyer_type: 'End user' | 'Investor' | 'Tenant (company)' | 'Tenant (family)' | 'Company' | null;
   financing: 'Self funded' | 'Bank loan' | 'Not sure' | 'Own funds' | 'Home loan' | 'Not known yet' | null;
   void_reason: VoidReason | null;
@@ -569,7 +569,7 @@ export interface PhotoRow extends Row {
   source_url: string | null;
   fetch_error: string | null;
   created_by: string | null;
-  /** CR-014 step 4 (§32.6): a person saw no phone, watermark or name board. */
+  /** CR-019 step 4 (§32.6): a person saw no phone, watermark or name board. */
   checked_by: string | null;
   checked_at: Date | null;
   /** Deleted by a person: kept, never shown (Undo restores it). */
@@ -585,7 +585,7 @@ export interface OfferPhotoRow {
   sort: number;
 }
 
-/** CR-014 step 5 (S5-6): one change of one price field of an offer. */
+/** CR-019 step 5 (S5-6): one change of one price field of an offer. */
 export interface PriceHistoryRow extends Row {
   offer_id: string;
   field: string;
@@ -654,7 +654,7 @@ export interface RevealLogRow {
   created_at: Date;
 }
 
-/** CR-014 step 1: copy of the tenant settings owned by web (tenant.settings_changed.v1); id = tenant_id. */
+/** CR-019 step 1: copy of the tenant settings owned by web (tenant.settings_changed.v1); id = tenant_id. */
 export interface TenantSettingsRow {
   id: string;
   tenant_id: string;
@@ -665,7 +665,7 @@ export interface TenantSettingsRow {
   updated_at: Date;
 }
 
-/** CR-014 step 1: last call per offer or demand (call.logged.v1); id = subject id. */
+/** CR-019 step 1: last call per offer or demand (call.logged.v1); id = subject id. */
 export interface InboxSignalRow {
   id: string;
   tenant_id: string;
@@ -676,7 +676,7 @@ export interface InboxSignalRow {
   updated_at: Date;
 }
 
-/** CR-014 step 1: open matches per record (match.*.v1); id = match id. */
+/** CR-019 step 1: open matches per record (match.*.v1); id = match id. */
 export interface InboxMatchRow {
   id: string;
   tenant_id: string;
@@ -684,7 +684,7 @@ export interface InboxMatchRow {
   offer_ids: string[];
   status: 'open' | 'closed';
   suggested_at: Date;
-  /** CR-014 step 6: what the Matches table shows. */
+  /** CR-019 step 6: what the Matches table shows. */
   code: string | null;
   score: number | null;
   match_status: 'Suggested' | 'Confirmed';

@@ -96,7 +96,7 @@ async function markReady(
   });
   const property = await tx.store.get('properties', photo.property_id, { lock: true });
   if (!property) throw notFound('property');
-  // CR-014 step 4: a new photo goes last; counts and "has real photos" (= one Checked) come from the visible photos
+  // CR-019 step 4: a new photo goes last; counts and "has real photos" (= one Checked) come from the visible photos
   const others = await tx.store.find('photos', { property_id: property.id }, { limit: PHOTO_LIMIT * 4 });
   await tx.store.update('photos', photo.id, { sort: others.reduce((m, p) => (p.id === photo.id ? m : Math.max(m, p.sort + 1)), 0) });
   await refreshProperty(tx, property.id);
@@ -145,7 +145,7 @@ export async function attachPhoto(app: App, actor: Actor, id: string, offerIds: 
   });
 }
 
-/** CR-014 step 4 (§32.6): Delete hides the photo; the file is kept and Undo (restore) brings it back. */
+/** CR-019 step 4 (§32.6): Delete hides the photo; the file is kept and Undo (restore) brings it back. */
 export async function deletePhoto(app: App, actor: Actor, id: string): Promise<void> {
   await setHidden(app, actor, id, true);
 }
@@ -191,7 +191,7 @@ async function refreshProperty(tx: Tx, propertyId: string) {
   });
 }
 
-/** CR-014 step 4: tick (or untick) Checked on photos of one property, with the user and the time. */
+/** CR-019 step 4: tick (or untick) Checked on photos of one property, with the user and the time. */
 export async function checkPhotos(app: App, actor: Actor, photoIds: readonly string[], checked: boolean): Promise<PhotoRow[]> {
   return app.uow.run(actor, async (tx) => {
     const rows = await tx.store.getMany('photos', [...new Set(photoIds)]);
@@ -209,7 +209,7 @@ export async function checkPhotos(app: App, actor: Actor, photoIds: readonly str
   });
 }
 
-/** CR-014 step 4: the order of a property's photos; the first is the cover. Photos not named keep their place after. */
+/** CR-019 step 4: the order of a property's photos; the first is the cover. Photos not named keep their place after. */
 export async function orderPhotos(app: App, actor: Actor, propertyIdOrCode: string, photoIds: readonly string[]): Promise<void> {
   await app.uow.run(actor, async (tx) => {
     const property = await mustFind(tx, 'properties', propertyIdOrCode);

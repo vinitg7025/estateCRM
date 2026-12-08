@@ -26,7 +26,7 @@ export const STANDARD_COLUMNS = [
   'first_seen_date', 'last_seen_date', 'times_seen', 'possible_repeat_of',
   'raw_text', 'source_language', 'ocr_used', 'extraction_confidence', 'extractor_notes',
   'sender_name', 'sender_phone', 'text_variants',
-  // CR-014 step 2: the 97-column master file (WhatsApp extractor fields and unit details), all optional
+  // CR-019 step 2: the 97-column master file (WhatsApp extractor fields and unit details), all optional
   'groups_seen', 'senders_seen', 'source_time', 'floor_number', 'floor_band', 'parking_count', 'mandate', 'is_forwarded',
 ] as const; // prettier-ignore
 export type StandardColumn = (typeof STANDARD_COLUMNS)[number];
@@ -113,7 +113,7 @@ export function headerFingerprint(headers: readonly (string | null)[]): string {
 
 /**
  * Strict iff the normalised headers hold every required Appendix C name and nothing outside the standard set: the 89
- * columns of older extractor files, the 91 of CR-012 and the 97 of the current master file (CR-014 step 2) all qualify.
+ * columns of older extractor files, the 91 of CR-012 and the 97 of the current master file (CR-019 step 2) all qualify.
  * Order ignored; no repeats.
  */
 export function isStrictHeader(headers: readonly (string | null)[]): boolean {
@@ -328,7 +328,7 @@ export function validateMapping(
 }
 
 /**
- * CR-014 step 2 (S2-6, brief §16.1): the built-in mapping for the 38-column daily classifieds CSV. Used like a saved
+ * CR-019 step 2 (S2-6, brief §16.1): the built-in mapping for the 38-column daily classifieds CSV. Used like a saved
  * template when the header is exactly this set; the user still confirms it on the mapping screen. Columns mapped to
  * null are kept in the raw row store only. Area and price text are parsed by the enrichment rules.
  */

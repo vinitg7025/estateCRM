@@ -1,5 +1,5 @@
 'use client';
-// Listings screen (CR-014 step 4, brief §11.3): what is live on the website. Tiles, one row per listed offer, Show price
+// Listings screen (CR-019 step 4, brief §11.3): what is live on the website. Tiles, one row per listed offer, Show price
 // and Show photos switches, and bulk Take down / Upgrade to With details / Download Excel. Publications come from
 // listings; the row details (type, place, price, phone, score) from the records Inbox projection.
 import { useCallback, useEffect, useState } from 'react';

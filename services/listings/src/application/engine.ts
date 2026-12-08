@@ -257,7 +257,7 @@ async function build(
     const o = facts.offer;
     const projectPub = facts.project ? await store.getPublication('project', facts.project.id) : undefined;
     const projectPublicId = projectPub && isVisible(projectPub.level) ? projectPub.publicId : null;
-    // CR-014 step 4 (§32.6): checked photos at either level when Show photos is on (default: on at With details only)
+    // CR-019 step 4 (§32.6): checked photos at either level when Show photos is on (default: on at With details only)
     const showPhotos = pub.showPhotos ?? pub.level === 'Public';
     const photos = showPhotos ? await offerPhotos(s, store, o, pub) : [];
     const payload = publicOffer({
@@ -496,7 +496,7 @@ export async function reconcile(
     before.ceiling !== pub.ceiling ||
     before.reasons !== pub.ceilingReasons.join(',') ||
     before.life !== pub.lifeStage;
-  // CR-014 step 4: tell records whether the offer passes L1 to L9 (Ready to list, the List button's reason).
+  // CR-019 step 4: tell records whether the offer passes L1 to L9 (Ready to list, the List button's reason).
   if (type === 'offer') {
     const anon = reasonsBelow(result.reasons as ReasonCode[], 'Anonymous');
     const listable = rank(result.ceiling) >= rank('Anonymous');

@@ -182,22 +182,22 @@ export interface OfferView {
   offer: OfferRow;
   property: PropertyRow;
   micromarket: MicromarketRef | null;
-  /** Visible ready photos of the property, cover first (CR-014 step 4). */
+  /** Visible ready photos of the property, cover first (CR-019 step 4). */
   photoIds: string[];
   /** The checked ones among them: the only photos the public may see (§32.6). */
   checkedPhotoIds: string[];
   /** Extraction confidence of the ad behind the offer (rule L9); null for typed-in records. */
   extractionConfidence: number | null;
   contactPersonIds: string[];
-  /** A linked person has a phone, WhatsApp or email (CR-014 step 1). */
+  /** A linked person has a phone, WhatsApp or email (CR-019 step 1). */
   hasContact: boolean;
   project: { code: string; latestPriceSheetDate: string | null } | null;
   sourcedForDemandCode: string | null;
   externalRef: string | null;
-  /** CR-014 step 3 (score fields 6 and 7): the first linked person's name and party type. */
+  /** CR-019 step 3 (score fields 6 and 7): the first linked person's name and party type. */
   contactName: string | null;
   partyType: string | null;
-  /** Newspaper or channel of the ad behind the offer, for Source quality (CR-014 step 6); null for typed-in records. */
+  /** Newspaper or channel of the ad behind the offer, for Source quality (CR-019 step 6); null for typed-in records. */
   sourceName: string | null;
 }
 
@@ -213,11 +213,11 @@ export interface DemandView {
   person: { code: string; initials: string | null } | null;
   micromarkets: MicromarketRef[];
   contactPersonIds: string[];
-  /** A linked person has a phone, WhatsApp or email (CR-014 step 1). */
+  /** A linked person has a phone, WhatsApp or email (CR-019 step 1). */
   hasContact: boolean;
-  /** CR-014 step 3 (score field 10): the demand person's name. */
+  /** CR-019 step 3 (score field 10): the demand person's name. */
   personName: string | null;
-  /** Newspaper or channel of the ad behind the demand (CR-014 step 6). */
+  /** Newspaper or channel of the ad behind the demand (CR-019 step 6). */
   sourceName: string | null;
 }
 
@@ -260,7 +260,7 @@ export interface PropertyCandidateQuery {
 }
 
 export interface Queries {
-  // Inbox (CR-014 step 1)
+  // Inbox (CR-019 step 1)
   listInbox(
     now: Date,
     filter: InboxFilter,
@@ -303,9 +303,9 @@ export interface Queries {
   ): Promise<MicromarketRow[]>;
   listVocabularyReleases(page: PageRequest): Promise<VocabularyReleaseRow[]>;
   listMarketData(filter: MarketDataFilter, page: PageRequest): Promise<MarketDataRow[]>;
-  /** CR-014 step 5: price changes of an offer, newest first. */
+  /** CR-019 step 5: price changes of an offer, newest first. */
   listPriceHistory(offerId: string, page: PageRequest): Promise<PriceHistoryRow[]>;
-  /** CR-014 step 6: open matches for the Matches table, best score first. */
+  /** CR-019 step 6: open matches for the Matches table, best score first. */
   listMatchRows(
     filter: { status?: 'Suggested' | 'Confirmed' | undefined; bundle?: boolean | undefined; demandId?: string | undefined; offerId?: string | undefined },
     page: { offset: number; limit: number },

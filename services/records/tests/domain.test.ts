@@ -362,7 +362,7 @@ describe('parseFloor (CR-012 upload floor text)', () => {
   });
 });
 
-describe('whyItFits (CR-014 step 6, brief 10.3)', () => {
+describe('whyItFits (CR-019 step 6, brief 10.3)', () => {
   const side = (over: Record<string, unknown> = {}) => ({
     localities: ['Khar West'], bhk_min: 3, bhk_max: 3, property_types: ['Apartment'], price_min: null, price_max: null, price_kind: 'sale' as const, area_sqft_min: null, area_sqft_max: null, ...over,
   });

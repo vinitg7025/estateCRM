@@ -120,7 +120,7 @@ export function checkFileType(fileName: string, contentType: string): void {
 }
 
 /**
- * Anonymise switch (CR-014 step 1): defaults to the tenant's Pilot mode; only an Admin may set it against the setting.
+ * Anonymise switch (CR-019 step 1): defaults to the tenant's Pilot mode; only an Admin may set it against the setting.
  * (Replaces the CR-005 rule that refused anonymise=false in the pilot: the owner now controls it in Settings.)
  */
 export function resolveAnonymise(requested: boolean | undefined, tenantPilotMode: boolean, isAdmin: boolean): boolean {

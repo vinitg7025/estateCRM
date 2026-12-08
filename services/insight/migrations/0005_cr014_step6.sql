@@ -1,4 +1,4 @@
--- CR-014 step 6 (brief §12): what the Overview dashboard groups by (additive). source_name is the newspaper or channel
+-- CR-019 step 6 (brief §12): what the Overview dashboard groups by (additive). source_name is the newspaper or channel
 -- of the ad (no PII); completeness the stored 0 to 10 score; listable whether listings says the offer can be listed.
 alter table rm_offer add column if not exists source_name text;
 alter table rm_offer add column if not exists completeness smallint;

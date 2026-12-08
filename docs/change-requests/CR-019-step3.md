@@ -1,7 +1,7 @@
-# CR-014 step 3: Splitting, people and duplicates, completeness score, Quick add
+# CR-019 step 3: Splitting, people and duplicates, completeness score, Quick add
 
-Status: **APPROVED 2026-12-04** (owner replied `APPROVED: CR-014 step 3`; S3-1 to S3-6 as recommended). Work stays local; nothing is committed.
-Parent: [CR-014](CR-014.md) (approved 2026-12-03). Brief step 3 (§21.2): sections 15.2, 15.3, 14, 9.
+Status: **APPROVED 2026-12-04** (owner replied `APPROVED: CR-019 step 3`; S3-1 to S3-6 as recommended). Work stays local; nothing is committed.
+Parent: [CR-019](CR-019.md) (approved 2026-12-03). Brief step 3 (§21.2): sections 15.2, 15.3, 14, 9.
 Owner tests: T9 to T15, T41 to T43.
 
 When approved, this one approval re-approves Stages 2, 3 and 4 for these changes only, as for steps 1 and 2.
@@ -92,4 +92,4 @@ Estimated build time: about 1 to 1.5 days.
 - Splitting from text never runs on rows the file already split.
 
 ## Approval
-Reply with exactly `APPROVED: CR-014 step 3`, and answer S3-1 to S3-6 (or say "as recommended").
+Reply with exactly `APPROVED: CR-019 step 3`, and answer S3-1 to S3-6 (or say "as recommended").

@@ -1,4 +1,4 @@
-// CR-014 step 1: tenant settings (Pilot mode, Keep crm_notes; Admin only, If-Match), /v1/me follows Pilot mode, the
+// CR-019 step 1: tenant settings (Pilot mode, Keep crm_notes; Admin only, If-Match), /v1/me follows Pilot mode, the
 // record access log and the Export log list.
 import { describe, expect, it } from 'vitest';
 import { makeUser } from './fakes';

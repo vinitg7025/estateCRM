@@ -180,7 +180,7 @@ describe('matches', () => {
     ).toBe(404);
   });
 
-  it('CR-014 step 5 (S5-4): unwilling supply stays matched and the explanation says so', async () => {
+  it('CR-019 step 5 (S5-4): unwilling supply stays matched and the explanation says so', async () => {
     const m = await single();
     const before = await call('GET', `/v1/matches/${m?.id}/explanation`, { headers: await h.staff() });
     expect(before.body['notes']).toEqual([]);

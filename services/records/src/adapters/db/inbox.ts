@@ -1,4 +1,4 @@
-// Inbox read side (CR-014 step 1, records LLD §4.20): one list over offers and demands, built from records' own tables
+// Inbox read side (CR-019 step 1, records LLD §4.20): one list over offers and demands, built from records' own tables
 // and the Inbox projection (inbox_signals, inbox_matches). Every statement is tenant-filtered; pages are bounded
 // (≤ 1,000 rows on export, 100 otherwise). Sorting is over computed columns, so the opaque cursor carries an offset.
 import { sql } from 'kysely';
@@ -81,9 +81,9 @@ function base(t: string, now: Date): RawBuilder<unknown> {
           and (x.last_call_at is null or x.last_call_at < x.last_enquiry_at)) as enquiry_waiting,
         (x.last_match_at is not null and x.last_match_at > ${new Date(now.getTime() - 7 * 86_400_000)}
           and (x.last_call_at is null or x.last_call_at < x.last_match_at)) as has_new_match,
-        -- CR-014 step 4 (T30): listings' answer to rules L1 to L9, for supply not listed yet
+        -- CR-019 step 4 (T30): listings' answer to rules L1 to L9, for supply not listed yet
         (x.side = 'Supply' and x.publication_level = 'Private' and coalesce(x.listable, false)) as ready_to_list,
-        -- CR-014 step 6 (brief 15.4): the five Review groups, most useful first
+        -- CR-019 step 6 (brief 15.4): the five Review groups, most useful first
         case when x.side = 'NotRelevant' then null
              when exists (select 1 from ${T('merge_candidates')} mc
                     where mc.tenant_id = ${t} and mc.status = 'open' and mc.aggregate_type = x.subject_type and (mc.left_id = x.id or mc.right_id = x.id))

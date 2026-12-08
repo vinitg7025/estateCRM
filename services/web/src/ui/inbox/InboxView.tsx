@@ -1,5 +1,5 @@
 'use client';
-// Inbox (CR-014 step 1, brief §7): the home screen. Six tiles, filter chips and search, the 15-column table with dial
+// Inbox (CR-019 step 1, brief §7): the home screen. Six tiles, filter chips and search, the 15-column table with dial
 // and WhatsApp buttons, the side badge menu and the bulk bar. Reads records GET /v1/inbox and /v1/inbox/tiles.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { operations as Records } from '@11e/contracts/records';
@@ -23,7 +23,7 @@ export interface InboxPreset {
   hideTiles?: boolean;
   /** Other opportunities (brief §13.3): scope fixed to other, Business and Region columns, no Config, own bulk bar. */
   other?: boolean;
-  /** CR-014 step 6 (brief §15.4): only records a person must decide, in the five groups, with the four review buttons. */
+  /** CR-019 step 6 (brief §15.4): only records a person must decide, in the five groups, with the four review buttons. */
   review?: boolean;
 }
 
@@ -218,7 +218,7 @@ export function InboxView({ preset = {}, initialTile = null }: { preset?: InboxP
     void load(null);
   }
 
-  /** CR-014 step 4 (T32): list eligible supply anonymously; the rest is named with its reason. */
+  /** CR-019 step 4 (T32): list eligible supply anonymously; the rest is named with its reason. */
   async function listAnonymously(items: Row[]) {
     const offers = items.filter((x) => x.subjectType === 'offer' && x.side === 'Supply');
     if (!offers.length) {
@@ -684,7 +684,7 @@ function InboxRow({ r, checked, onCheck, onSide, other, review, showBusiness, on
         <Link className="btn ghost sm" href={`/r/${r.code}`}>
           Open
         </Link>
-        {/* CR-014 step 4 (T33): supply can be listed from the row; a greyed button names the first failing rule */}
+        {/* CR-019 step 4 (T33): supply can be listed from the row; a greyed button names the first failing rule */}
         {!other && !review && r.subjectType === 'offer' && r.state !== 'Listed anonymous' && r.state !== 'Listed with details' && r.side === 'Supply' && (
           <button
             type="button"

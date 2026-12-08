@@ -135,7 +135,7 @@ export function titleFor(text: string): string {
 }
 
 /**
- * CR-014 step 1 (rule 6.4): commands that open a screen in the main area instead of answering in the drawer.
+ * CR-019 step 1 (rule 6.4): commands that open a screen in the main area instead of answering in the drawer.
  * Returns the route, or null for anything answered in the drawer.
  */
 export function routeForIntent(intent: Intent, role: string): string | null {

@@ -1,4 +1,4 @@
--- CR-014 step 4 (brief §11, §32.6): photo check, order and hide; the listability listings computes (rules L1 to L9).
+-- CR-019 step 4 (brief §11, §32.6): photo check, order and hide; the listability listings computes (rules L1 to L9).
 -- Expand only.
 alter table photos add column if not exists checked_by uuid;
 alter table photos add column if not exists checked_at timestamptz;

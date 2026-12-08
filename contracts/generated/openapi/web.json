@@ -950,7 +950,7 @@
         "tags": [
           "audit"
         ],
-        "summary": "Access log (CR-014 step 1) - the record screen was opened; one audit entry record_viewed (who, which record, when)",
+        "summary": "Access log (CR-019 step 1) - the record screen was opened; one audit entry record_viewed (who, which record, when)",
         "security": [
           {
             "staffSession": []
@@ -1026,7 +1026,7 @@
         "tags": [
           "settings"
         ],
-        "summary": "Tenant settings (CR-014 step 1) - Pilot mode and Keep crm_notes as notes",
+        "summary": "Tenant settings (CR-019 step 1) - Pilot mode and Keep crm_notes as notes",
         "security": [
           {
             "staffSession": []
@@ -1144,7 +1144,7 @@
         "tags": [
           "audit"
         ],
-        "summary": "Export log (CR-014 step 1) - every Download Excel with user, time, row count and filters, newest first",
+        "summary": "Export log (CR-019 step 1) - every Download Excel with user, time, row count and filters, newest first",
         "security": [
           {
             "staffSession": []
@@ -1853,7 +1853,7 @@
               },
               "pilot": {
                 "type": "boolean",
-                "description": "Tenant Pilot mode (CR-014 step 1): contacts masked and the pilot notice shown"
+                "description": "Tenant Pilot mode (CR-019 step 1): contacts masked and the pilot notice shown"
               },
               "vocabularyVersion": {
                 "type": [
@@ -2339,17 +2339,17 @@
       {
         "prefix": "/v1/settings/tenant",
         "service": "web",
-        "note": "CR-014 step 1"
+        "note": "CR-019 step 1"
       },
       {
         "prefix": "/v1/export-log",
         "service": "web",
-        "note": "CR-014 step 1"
+        "note": "CR-019 step 1"
       },
       {
         "prefix": "/v1/inbox",
         "service": "records",
-        "note": "CR-014 step 1; GET with export=true writes an Export log entry at web"
+        "note": "CR-019 step 1; GET with export=true writes an Export log entry at web"
       },
       {
         "prefix": "/v1/offers/*/publication",
@@ -2398,7 +2398,7 @@
       {
         "prefix": "/v1/match-list",
         "service": "records",
-        "note": "CR-014 step 6: one row per match with names and phones (records); the actions stay on /v1/matches (crm-engine)"
+        "note": "CR-019 step 6: one row per match with names and phones (records); the actions stay on /v1/matches (crm-engine)"
       },
       {
         "prefix": "/v1/matches",
@@ -2455,7 +2455,7 @@
       {
         "prefix": "/v1/calls-list",
         "service": "journeys",
-        "note": "CR-014 step 1"
+        "note": "CR-019 step 1"
       },
       {
         "prefix": "/v1/calls",
@@ -2464,12 +2464,12 @@
       {
         "prefix": "/v1/notes/parse",
         "service": "intake",
-        "note": "CR-014 step 5: call note reader; before /v1/notes (journeys notes)"
+        "note": "CR-019 step 5: call note reader; before /v1/notes (journeys notes)"
       },
       {
         "prefix": "/v1/notes",
         "service": "journeys",
-        "note": "CR-015"
+        "note": "CR-020"
       },
       {
         "prefix": "/v1/life-curves",

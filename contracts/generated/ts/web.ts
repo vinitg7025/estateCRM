@@ -184,7 +184,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Access log (CR-014 step 1) - the record screen was opened; one audit entry record_viewed (who, which record, when) */
+        /** Access log (CR-019 step 1) - the record screen was opened; one audit entry record_viewed (who, which record, when) */
         post: operations["recordView"];
         delete?: never;
         options?: never;
@@ -199,7 +199,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tenant settings (CR-014 step 1) - Pilot mode and Keep crm_notes as notes */
+        /** Tenant settings (CR-019 step 1) - Pilot mode and Keep crm_notes as notes */
         get: operations["getTenantSettings"];
         /** Change tenant settings (Admin). Emits tenant.settings_changed.v1 and an audit entry. */
         put: operations["putTenantSettings"];
@@ -217,7 +217,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Export log (CR-014 step 1) - every Download Excel with user, time, row count and filters, newest first */
+        /** Export log (CR-019 step 1) - every Download Excel with user, time, row count and filters, newest first */
         get: operations["listExportLog"];
         put?: never;
         post?: never;
@@ -418,7 +418,7 @@ export interface components {
             environment: {
                 /** @enum {string} */
                 name: "local" | "pilot" | "dev" | "staging" | "production";
-                /** @description Tenant Pilot mode (CR-014 step 1): contacts masked and the pilot notice shown */
+                /** @description Tenant Pilot mode (CR-019 step 1): contacts masked and the pilot notice shown */
                 pilot: boolean;
                 vocabularyVersion?: string | null;
             };
