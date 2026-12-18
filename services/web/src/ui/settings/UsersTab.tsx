@@ -304,7 +304,7 @@ function UserEditor({ user, self, onChanged }: { user: User; self: boolean; onCh
         <ActionButton primary small pending={save.pending} onClick={onSave}>
           Save changes
         </ActionButton>
-        {!self && user.status !== 'invited' && (
+        {!self && user.status !== 'invited' && !(user.status === 'deactivated' && !user.activatedAt) && (
           <ActionButton small danger={user.status !== 'deactivated'} pending={status.pending} onClick={() => void status.run()}>
             {user.status === 'deactivated' ? 'Reactivate' : 'Deactivate'}
           </ActionButton>
@@ -313,6 +313,12 @@ function UserEditor({ user, self, onChanged }: { user: User; self: boolean; onCh
       </div>
       {save.error !== undefined && <SettingsError error={save.error} onReload={onChanged} />}
       {status.error !== undefined && <SettingsError error={status.error} onReload={onChanged} />}
+      {user.status === 'deactivated' && !user.activatedAt && (
+        <p className="faint small" style={{ margin: 0 }}>
+          This invitation ended before they signed in, so they have no login. Use Invite a colleague above to invite them
+          again.
+        </p>
+      )}
       {user.status !== 'deactivated' && !self && (
         <p className="faint small" style={{ margin: 0 }}>
           Deactivating signs the person out everywhere at once and blocks new sign-ins.

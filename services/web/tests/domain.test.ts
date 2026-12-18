@@ -120,6 +120,11 @@ describe('users (US-34, NFR-16)', () => {
     expect(applyUserPatch('x', u, { displayName: u.displayName }, 1, now).changes).toEqual([]);
     expect(applyUserPatch('x', r.user, { status: 'active' }, 1, now).changes).toEqual(['reactivated']);
   });
+  it('a user whose invitation ended before the first sign-in is invited again, not reactivated', () => {
+    const expired = makeUser({ status: 'deactivated', activatedAt: null, deactivatedAt: now });
+    expect(() => applyUserPatch('x', expired, { status: 'active' }, 1, now)).toThrow('validation-failed');
+    expect(applyUserPatch('x', expired, { displayName: 'Renamed' }, 1, now).changes).toEqual(['updated']);
+  });
   it('an invited user is activated by signing in, not by a patch', () => {
     expect(() => applyUserPatch('x', makeUser({ status: 'invited' }), { status: 'active' }, 1, now)).toThrow(
       'validation-failed',

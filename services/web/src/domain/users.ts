@@ -103,6 +103,13 @@ export function applyUserPatch(
   if (patch.status !== undefined && patch.status !== user.status) {
     if (user.status === 'invited')
       throw new WebError('validation-failed', 'an invited user becomes active by signing in');
+    // An invitation that expired (or was revoked) before the first sign-in also deleted the Supabase login, so
+    // "reactivating" the row would show an active user who cannot sign in (signup_disabled). Re-invite instead (A-W3).
+    if (patch.status === 'active' && !user.activatedAt)
+      throw new WebError(
+        'validation-failed',
+        'this person never signed in and their invitation has ended; invite them again instead',
+      );
     if (isSelf && patch.status === 'deactivated')
       throw new WebError('cannot-change-own-role', 'you cannot deactivate yourself');
     next.status = patch.status;
