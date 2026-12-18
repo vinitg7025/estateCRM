@@ -26,6 +26,8 @@ servers:
 tags:
   - name: publication
     description: Staff publication control (C-12, C-11)
+  - name: deal-desk
+    description: Share offers on the Deal Desk and serve the masked mandates feed (CR-021)
   - name: settings
     description: Admin settings owned by listings (RERA agent number, API keys)
   - name: public
@@ -236,6 +238,155 @@ paths:
         '422': { $ref: '#/components/responses/PublicationBlocked' }
         '429': { $ref: './_common.yaml#/components/responses/TooMany' }
         '500': { $ref: './_common.yaml#/components/responses/ServerError' }
+  /v1/deal-desk:
+    get:
+      operationId: listDealDesk
+      summary: Offers shared on the Deal Desk, newest first (CR-021)
+      tags: [deal-desk]
+      description: 'Staff view of what the website feed serves. With offerIds it returns only those offers (used for the Shared badge on Inbox and record screens).'
+      security:
+      - staffViaWeb: []
+      parameters:
+      - {$ref: './_common.yaml#/components/parameters/CorrelationId'}
+      - {$ref: './_common.yaml#/components/parameters/Limit'}
+      - {$ref: './_common.yaml#/components/parameters/Cursor'}
+      - { name: offerIds, in: query, description: 'Comma-separated offer ids or codes (max 100)', schema: { type: string, maxLength: 4000 } }
+      responses:
+        '200':
+          description: Page of shared offers
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextCursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/DealDeskShare' } }
+                  nextCursor: { type: [string, 'null'] }
+        '400': {$ref: './_common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './_common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './_common.yaml#/components/responses/Forbidden'}
+        '429': {$ref: './_common.yaml#/components/responses/TooMany'}
+        '500': {$ref: './_common.yaml#/components/responses/ServerError'}
+      x-roles: [Admin, Manager, Supply agent, Demand agent, Data operator]
+      x-rate-limit: per user at web (20 req/s, burst 40)
+      x-timeout-ms: 2000
+      x-idempotency: safe (read-only)
+      x-emits: []
+  /v1/deal-desk/preview:
+    post:
+      operationId: previewDealDesk
+      summary: Show exactly what the website would display for these offers, and whether each can be shared (CR-021)
+      tags: [deal-desk]
+      description: 'Read only; nothing is shared or stored. The preview is built by the same projection as the feed, so what staff see is what is published.'
+      security:
+      - staffViaWeb: []
+      parameters:
+      - {$ref: './_common.yaml#/components/parameters/CorrelationId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [offerIds]
+              properties:
+                offerIds: { type: array, minItems: 1, maxItems: 20, items: { type: string } }
+      responses:
+        '200':
+          description: One preview per offer, in request order
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/DealDeskPreview' } }
+        '400': {$ref: './_common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './_common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './_common.yaml#/components/responses/Forbidden'}
+        '429': {$ref: './_common.yaml#/components/responses/TooMany'}
+        '500': {$ref: './_common.yaml#/components/responses/ServerError'}
+      x-roles: [Admin, Manager, Supply agent]
+      x-rate-limit: per user at web (20 req/s, burst 40)
+      x-timeout-ms: 5000
+      x-idempotency: safe (read-only; POST only to carry the id list)
+      x-emits: []
+  /v1/deal-desk/share:
+    post:
+      operationId: shareDealDesk
+      summary: Share one or many offers on the Deal Desk (CR-021, D1 to D4)
+      tags: [deal-desk]
+      description: 'Each offer is handled on its own. An offer that is not eligible, or whose public text fails the privacy scan, is skipped with the first reason in words.'
+      security:
+      - staffViaWeb: []
+      parameters:
+      - {$ref: './_common.yaml#/components/parameters/CorrelationId'}
+      - {$ref: './_common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [offerIds]
+              properties:
+                offerIds: { type: array, minItems: 1, maxItems: 200, items: { type: string } }
+      responses:
+        '200':
+          description: Offers shared and skipped
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DealDeskResult' }
+        '400': {$ref: './_common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './_common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './_common.yaml#/components/responses/Forbidden'}
+        '429': {$ref: './_common.yaml#/components/responses/TooMany'}
+        '500': {$ref: './_common.yaml#/components/responses/ServerError'}
+      x-roles: [Admin, Manager, Supply agent]
+      x-rate-limit: 2/s per user (each call up to 200 offers)
+      x-timeout-ms: 30000
+      x-idempotency: Naturally idempotent (an offer already shared is refreshed, not duplicated).
+      x-emits: [deal_desk.shared.v1, audit.recorded.v1]
+  /v1/deal-desk/unshare:
+    post:
+      operationId: unshareDealDesk
+      summary: Take one or many offers off the Deal Desk (CR-021)
+      tags: [deal-desk]
+      security:
+      - staffViaWeb: []
+      parameters:
+      - {$ref: './_common.yaml#/components/parameters/CorrelationId'}
+      - {$ref: './_common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [offerIds]
+              properties:
+                offerIds: { type: array, minItems: 1, maxItems: 200, items: { type: string } }
+      responses:
+        '200':
+          description: Offers unshared and skipped (not shared, or not allowed)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DealDeskResult' }
+        '400': {$ref: './_common.yaml#/components/responses/BadRequest'}
+        '401': {$ref: './_common.yaml#/components/responses/Unauthenticated'}
+        '403': {$ref: './_common.yaml#/components/responses/Forbidden'}
+        '429': {$ref: './_common.yaml#/components/responses/TooMany'}
+        '500': {$ref: './_common.yaml#/components/responses/ServerError'}
+      x-roles: [Admin, Manager, Supply agent]
+      x-rate-limit: 2/s per user (each call up to 200 offers)
+      x-timeout-ms: 30000
+      x-idempotency: Naturally idempotent (an offer not shared is skipped).
+      x-emits: [deal_desk.unshared.v1, audit.recorded.v1]
   /v1/publications/bulk:
     post:
       operationId: bulkOfferPublication
@@ -664,6 +815,45 @@ paths:
         '401': { $ref: './_common.yaml#/components/responses/Unauthenticated' }
         '429': { $ref: './_common.yaml#/components/responses/TooMany' }
         '500': { $ref: './_common.yaml#/components/responses/ServerError' }
+  /v1/mandates:
+    get:
+      operationId: publicListDealDesk
+      tags: [public]
+      summary: Deal Desk mandates for the website /deal-desk page, masked, newest shared first, cursor pagination (max 48) (CR-021)
+      description: 'Only offers shared on the Deal Desk. Every field comes from an allow-list; no contact, owner, building, unit or address field exists in the shape. Responses carry X-Robots-Tag noindex, follow.'
+      security: [{ websiteApiKey: [] }]
+      x-roles: [Website client]
+      x-rate-limit: 50 req/s, burst 100 per API key (token bucket enforced by listings itself, conventions R-1)
+      x-timeout-ms: 2000
+      x-idempotency: safe (read-only)
+      x-emits: []
+      x-cache: 'public, s-maxage=20, stale-while-revalidate=10; Vary: X-Api-Key'
+      parameters:
+        - $ref: './_common.yaml#/components/parameters/CorrelationId'
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 48, default: 48 } }
+        - $ref: './_common.yaml#/components/parameters/Cursor'
+        - { name: segment, in: query, schema: { type: string, enum: [Residential, Commercial, Land & Plots, Industrial] } }
+        - { name: dealType, in: query, description: 'Sale also returns Sale|Lease mandates; Lease likewise', schema: { type: string, enum: [Sale, Lease] } }
+      responses:
+        '200':
+          description: Page of mandates
+          headers:
+            Cache-Control: { schema: { type: string } }
+            X-Robots-Tag: { schema: { type: string } }
+            X-RateLimit-Remaining: { schema: { type: integer } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextCursor]
+                properties:
+                  items: { type: array, maxItems: 48, items: { $ref: '#/components/schemas/DealDeskMandate' } }
+                  nextCursor: { type: [string, 'null'] }
+        '400': { $ref: './_common.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './_common.yaml#/components/responses/Unauthenticated' }
+        '429': { $ref: './_common.yaml#/components/responses/TooMany' }
+        '500': { $ref: './_common.yaml#/components/responses/ServerError' }
   /v1/changes:
     get:
       operationId: publicListChanges
@@ -1040,6 +1230,89 @@ components:
         projectReraNumber: { type: [string, 'null'], description: 'Required for Sale, Primary items' }
         publishedAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    DealDeskMandate:
+      description: 'CR-021: what the website /deal-desk card may show. Built from an allow-list; nothing private exists in this shape.'
+      type: object
+      additionalProperties: false
+      required: [ref, segment, dealType, title, location, summary, institutional, sharedAt, updatedAt]
+      properties:
+        ref: { type: string, description: 'Public reference shown as REF: #ref (the listing public id)' }
+        segment: { type: string, enum: [Residential, Commercial, Land & Plots, Industrial] }
+        dealType: { type: string, enum: [Sale, Lease, Sale|Lease] }
+        propertyTypes: { type: array, items: { type: string }, x-vocabulary: property_type, description: 'For the website sub-filters (Offices, Apartments, Agricultural, ...)' }
+        title: { type: string, description: '{BHK} {furnishing} {property type}, never the locality; "Off-Market Mandate" when nothing is known' }
+        location:
+          type: object
+          additionalProperties: false
+          required: [line]
+          properties:
+            locality: { type: [string, 'null'] }
+            city: { type: [string, 'null'] }
+            line: { type: string, description: '"{locality}, {city}" or "Mumbai & MMR"' }
+        summary: { type: string, description: 'Generated from allow-listed fields and scanned for private details; never staff-typed text' }
+        price:
+          description: Primary KPI when a price exists
+          type: [object, 'null']
+          additionalProperties: false
+          required: [label, amountInr, display]
+          properties:
+            label: { type: string, enum: [INDICATIVE TICKET, ASKING LEASE] }
+            amountInr: { type: integer, minimum: 0 }
+            display: { type: string, description: '"₹7.4 Cr", "₹85 L", "₹1.2 L/mo"' }
+        yieldPct: { type: [number, 'null'], description: Net yield in percent }
+        preLeased: { type: boolean }
+        area:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [label, display]
+          properties:
+            label: { type: string, enum: [CARPET AREA, BUILT-UP AREA, SALEABLE AREA, PLOT AREA, BUILT / PLOT AREA, PLOT ACREAGE] }
+            display: { type: string, description: '"3,150 sq.ft", "1,100 – 1,550 sq.ft", "2.5 Acres"' }
+            sqftMin: { type: [number, 'null'] }
+            sqftMax: { type: [number, 'null'] }
+        floor: { type: [string, 'null'], description: 'Low, Mid or High floor; null when unknown' }
+        parking: { type: [string, 'null'] }
+        status: { type: [string, 'null'], description: Possession status }
+        institutional: { type: boolean, description: 'Yield present, ticket at least 10 Cr (or rent at least 10 L a month), or pre-leased' }
+        sharedAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    DealDeskShare:
+      type: object
+      additionalProperties: false
+      required: [offerId, code, publicId, sharedAt, sharedBy, mandate]
+      properties:
+        offerId: { type: string, format: uuid }
+        code: { type: string }
+        publicId: { type: string }
+        sharedAt: { type: string, format: date-time }
+        sharedBy: { type: string, format: uuid }
+        mandate: { $ref: '#/components/schemas/DealDeskMandate' }
+    DealDeskPreview:
+      type: object
+      additionalProperties: false
+      required: [offerId, code, eligible, reason, shared, mandate]
+      properties:
+        offerId: { type: string }
+        code: { type: [string, 'null'] }
+        eligible: { type: boolean }
+        reason: { type: [string, 'null'], description: 'First failing rule in words, null when eligible' }
+        shared: { type: boolean }
+        mandate: { oneOf: [{ $ref: '#/components/schemas/DealDeskMandate' }, { type: 'null' }] }
+    DealDeskResult:
+      type: object
+      additionalProperties: false
+      required: [done, skipped]
+      properties:
+        done: { type: array, items: { type: object, additionalProperties: false, required: [offerId, publicId], properties: { offerId: { type: string }, publicId: { type: [string, 'null'] } } } }
+        skipped:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [offerId, reason]
+            properties:
+              offerId: { type: string }
+              reason: { type: string }
     PublicOffer:
       description: 'Anonymous items carry only PublicOfferBase fields; Public (With details) items add floorBand, parking, amenities, possessionStatus.'
       allOf:

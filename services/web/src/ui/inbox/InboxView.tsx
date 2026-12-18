@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { call, describeError, newIdempotencyKey, notifyDataChanged, useResource } from '../lib/api';
 import type { Ok } from '../lib/contract';
 import { relative } from '../lib/format';
+import { DEAL_DESK_ROLES, DealDeskShare } from '../dealdesk/DealDeskShare';
 import { useShell } from '../shell/ShellProvider';
 import { areaText, displayPhone, downloadCsv, priceText, waLink } from './format';
 
@@ -85,7 +86,7 @@ const COLUMNS: [string, string | null][] = [
 export function InboxView({ preset = {}, initialTile = null }: { preset?: InboxPreset; initialTile?: string | null }) {
   const shell = useShell();
   const [tile, setTile] = useState<TileKey | null>(
-    initialTile === 'newToday' || initialTile === 'readyToList' || initialTile === 'needsSide' || initialTile === 'enquiriesToCall' ? initialTile : null,
+    initialTile === 'newToday' || initialTile === 'needsSide' || initialTile === 'enquiriesToCall' ? initialTile : null,
   );
   const [side, setSide] = useState<string[]>([]);
   const [segment, setSegment] = useState<string[]>([]);
@@ -169,8 +170,10 @@ export function InboxView({ preset = {}, initialTile = null }: { preset?: InboxP
   };
 
   const chosen = rows.filter((r) => selected.has(r.id));
-  const [confirmList, setConfirmList] = useState(false);
-  const [listResult, setListResult] = useState<{ listed: number; skipped: string[] } | null>(null);
+  // CR-021: Share on Deal Desk (supply offers only; Manager, Admin, and a Supply agent for their own)
+  const [shareOpen, setShareOpen] = useState(false);
+  const canShareDesk = DEAL_DESK_ROLES.includes(shell.me.role);
+  const shareable = chosen.filter((x) => x.subjectType === 'offer' && x.side === 'Supply');
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
 
   const [confirmReview, setConfirmReview] = useState<'applySuggestion' | 'markNotReal' | null>(null);
@@ -216,33 +219,6 @@ export function InboxView({ preset = {}, initialTile = null }: { preset?: InboxP
     clearTimeout(undo.timer);
     setUndo(null);
     void load(null);
-  }
-
-  /** CR-019 step 4 (T32): list eligible supply anonymously; the rest is named with its reason. */
-  async function listAnonymously(items: Row[]) {
-    const offers = items.filter((x) => x.subjectType === 'offer' && x.side === 'Supply');
-    if (!offers.length) {
-      shell.toast('Only supply records can be listed.');
-      return;
-    }
-    setBusy(true);
-    try {
-      const r = await call<{ done: string[]; skipped: { offerId: string; reason: string }[] }>('POST', '/v1/publications/bulk', {
-        body: { action: 'list_anonymous', offerIds: offers.map((x) => x.id) },
-        idempotencyKey: newIdempotencyKey(),
-      });
-      const code = new Map(offers.map((x) => [x.id, x.code]));
-      const skipped = r.data.skipped.map((x) => `${code.get(x.offerId) ?? x.offerId}: ${x.reason}`);
-      setListResult({ listed: r.data.done.length, skipped });
-      setConfirmList(false);
-      setSelected(new Set());
-      notifyDataChanged();
-      void load(null);
-    } catch (e) {
-      shell.toast(describeError(e));
-    } finally {
-      setBusy(false);
-    }
   }
 
   async function addToCalls(items: Row[]) {
@@ -295,7 +271,6 @@ export function InboxView({ preset = {}, initialTile = null }: { preset?: InboxP
   const t = tiles.data;
   const tileDefs: { key: TileKey | 'callsToday'; label: string; n: number | undefined; sub?: string | undefined }[] = [
     { key: 'newToday', label: 'New today', n: t?.newToday.total, sub: t ? `${t.newToday.supply} supply, ${t.newToday.demand} demand` : undefined },
-    { key: 'readyToList', label: 'Ready to list', n: t?.readyToList },
     { key: 'needsSide', label: 'Needs a side', n: t?.needsSide },
     { key: 'enquiriesToCall', label: 'Enquiries to call', n: t?.enquiriesToCall },
     { key: 'callsToday', label: 'Calls today', n: undefined },
@@ -357,7 +332,6 @@ export function InboxView({ preset = {}, initialTile = null }: { preset?: InboxP
         {(
           [
             ['ownerOnly', 'Owner only'],
-            ['readyToList', 'Ready to list'],
             ['todaysFile', "Today's file"],
             ['hasPhone', 'Has phone'],
             ['priceMissing', 'Price missing'],
@@ -460,28 +434,21 @@ export function InboxView({ preset = {}, initialTile = null }: { preset?: InboxP
               <button type="button" className="btn sm" disabled={busy} onClick={() => void addToCalls(chosen)}>
                 Add to calls
               </button>
-              {!confirmList ? (
-                <button type="button" className="btn sm" disabled={busy} onClick={() => setConfirmList(true)}>
-                  List anonymously
-                </button>
-              ) : (
-                <button type="button" className="btn sm primary" disabled={busy} onClick={() => void listAnonymously(chosen)}>
-                  Confirm: list {chosen.filter((x) => x.readyToList).length} of {chosen.length}
+              {canShareDesk && (
+                <button
+                  type="button"
+                  className="btn sm"
+                  disabled={busy || shareable.length === 0}
+                  title={shareable.length === 0 ? 'Select supply records to share' : 'Share masked on the Deal Desk'}
+                  onClick={() => setShareOpen(true)}
+                >
+                  Share on Deal Desk
                 </button>
               )}
               <button type="button" className="btn sm" disabled={busy} onClick={() => void downloadExcel(chosen)}>
                 Download Excel
               </button>
             </>
-          )}
-          {listResult && (
-            <span className="small" role="status">
-              {listResult.listed} listed anonymously.
-              {listResult.skipped.length > 0 && ` Skipped ${listResult.skipped.length}: ${listResult.skipped.slice(0, 5).join('; ')}${listResult.skipped.length > 5 ? '…' : ''}`}{' '}
-              <button type="button" className="linkbtn" onClick={() => setListResult(null)}>
-                Close
-              </button>
-            </span>
           )}
           {undo && (
             <span className="small">
@@ -492,6 +459,17 @@ export function InboxView({ preset = {}, initialTile = null }: { preset?: InboxP
             </span>
           )}
         </div>
+      )}
+
+      {shareOpen && shareable.length > 0 && (
+        <DealDeskShare
+          offers={shareable.map((x) => ({ id: x.id, code: x.code }))}
+          onClose={() => setShareOpen(false)}
+          onDone={() => {
+            setSelected(new Set());
+            void load(null);
+          }}
+        />
       )}
 
       <div className="tablewrap">
@@ -527,7 +505,6 @@ export function InboxView({ preset = {}, initialTile = null }: { preset?: InboxP
                 other={!!preset.other}
                 review={!!preset.review}
                 showBusiness={showBusiness}
-                onList={() => void listAnonymously([r])}
                 r={r}
                 checked={selected.has(r.id)}
                 onCheck={() => {
@@ -611,7 +588,7 @@ function SideBadge({ r, onSide }: { r: Row; onSide: (s: 'Supply' | 'Demand' | 'N
   );
 }
 
-function InboxRow({ r, checked, onCheck, onSide, other, review, showBusiness, onList }: { r: Row; checked: boolean; onCheck: () => void; onSide: (s: 'Supply' | 'Demand' | 'NotRelevant') => void; other: boolean; review: boolean; showBusiness: boolean; onList: () => void }) {
+function InboxRow({ r, checked, onCheck, onSide, other, review, showBusiness }: { r: Row; checked: boolean; onCheck: () => void; onSide: (s: 'Supply' | 'Demand' | 'NotRelevant') => void; other: boolean; review: boolean; showBusiness: boolean }) {
   const phone = r.contact?.phones[0] ?? null;
   const second = r.contact?.phones[1] ?? null;
   const wa = r.contact?.whatsappPhone ?? phone;
@@ -684,21 +661,6 @@ function InboxRow({ r, checked, onCheck, onSide, other, review, showBusiness, on
         <Link className="btn ghost sm" href={`/r/${r.code}`}>
           Open
         </Link>
-        {/* CR-019 step 4 (T33): supply can be listed from the row; a greyed button names the first failing rule */}
-        {!other && !review && r.subjectType === 'offer' && r.state !== 'Listed anonymous' && r.state !== 'Listed with details' && r.side === 'Supply' && (
-          <button
-            type="button"
-            className="btn sm"
-            disabled={!r.readyToList}
-            title={r.readyToList ? 'List anonymously on the website' : (r.listBlockReason ?? 'Cannot be listed yet')}
-            onClick={() => onList()}
-          >
-            List
-          </button>
-        )}
-        {!other && !review && r.subjectType === 'offer' && !r.readyToList && r.listBlockReason && r.side === 'Supply' && (
-          <div className="small muted">{r.listBlockReason}</div>
-        )}
       </td>
     </tr>
   );

@@ -35,6 +35,27 @@ export interface PublicItemRow {
   priceSortInr: number | null;
 }
 
+/** CR-021: one offer shared on the Deal Desk (deal_desk_item). */
+export interface DealDeskRow {
+  offerId: string;
+  code: string;
+  publicId: string;
+  payload: Record<string, unknown>;
+  payloadHash: string;
+  segment: string;
+  dealType: string;
+  sharedAt: Date;
+  sharedBy: string;
+  updatedAt: Date;
+}
+
+export interface DealDeskFilter {
+  segment?: string | undefined;
+  /** Sale also returns Sale|Lease; Lease likewise. */
+  dealType?: 'Sale' | 'Lease' | undefined;
+  offerIds?: readonly string[] | undefined;
+}
+
 export interface PublicItemWrite extends Omit<PublicItemRow, 'publishedAt' | 'priceSortInr'> {
   publishedAt: Date;
   filters: {
@@ -233,6 +254,24 @@ export interface Store {
     filter: PublicationListFilter,
     page: PageRequest<{ t: string; id: string }>,
   ): Promise<PublicationSummaryRow[]>;
+
+  // Deal Desk (CR-021)
+  getDealDesk(offerId: string): Promise<DealDeskRow | undefined>;
+  upsertDealDesk(row: DealDeskRow): Promise<void>;
+  deleteDealDesk(offerId: string): Promise<void>;
+  listDealDesk(
+    filter: DealDeskFilter,
+    limit: number,
+    after: { t: string; id: string } | undefined,
+  ): Promise<DealDeskRow[]>;
+  emitDealDeskShared(e: { offerId: string; publicId: string; sharedBy: string; version: number }): Promise<void>;
+  emitDealDeskUnshared(e: {
+    offerId: string;
+    publicId: string;
+    reason: 'user' | 'closed' | 'retired' | 'expired' | 'merged' | 'voided' | 'ineligible';
+    unsharedBy?: string | undefined;
+    version: number;
+  }): Promise<void>;
 
   // settings
   getSettings(): Promise<PublicationSettings | undefined>;

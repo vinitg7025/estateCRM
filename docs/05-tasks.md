@@ -34,16 +34,16 @@
 | CR-020 | 3 | 4.5 |
 | CR-019 step 3 | 8 | 13.5 |
 | CR-019 step 4 | 26 | 42 |
-| **Total** | **142** | **289.5** |
+| **Total** | **147** | **297** |
 
-**Critical path:** S1-01 → S1-03 → S1-04 → S1-08 → S1-09 → S1-10 → S2-01 → S2-03 → S2-06 → S2-07 → S2-08 → C15-02 → C15-03 → S3-01 → S3-04 → S3-08 → S4-01 → S4-02 → S4-06 → S4-08 → S4-09 → S5-01 → S5-02 → S5-06 → S5-07 → S5-08 → S6-01 → S6-03 → S6-04 → S6-07 → S6-09 = **60.5 working days**. This is the shortest possible elapsed time, reachable only if the service tracks run in parallel.
+**Critical path:** S1-01 → S1-03 → S1-04 → S1-08 → S1-09 → S1-10 → S2-01 → S2-03 → S2-06 → S2-07 → S2-08 → C15-02 → C15-03 → S3-01 → S3-04 → S3-08 → S4-01 → S4-02 → S4-06 → S4-08 → S4-09 → S5-01 → S5-02 → S5-06 → S5-07 → S5-08 → S6-01 → S6-03 → S6-04 → S6-07 → S6-09 → DD-01 → DD-02 → DD-03 → DD-04 → DD-05 = **68 working days**. This is the shortest possible elapsed time, reachable only if the service tracks run in parallel.
 
 **Elapsed time depends on how tasks run:**
 
 | Mode | Pilot ready (QA-02) | Release (REL-03) |
 |---|---|---|
-| One task at a time (CLAUDE.md Stage 7 as written) | ≈ 283 working days | ≈ 289.5 working days |
-| Service tracks in parallel (Claude agents per service, you still approve each service) | ≈ 49–69 working days | ≈ 60.5–85 working days |
+| One task at a time (CLAUDE.md Stage 7 as written) | ≈ 290.5 working days | ≈ 297 working days |
+| Service tracks in parallel (Claude agents per service, you still approve each service) | ≈ 49–69 working days | ≈ 68–95 working days |
 
 Sizes are deliberately conservative. Actual pace is measured after the Foundation track and this table is re-estimated then.
 

@@ -1,0 +1,18 @@
+{
+  "eventId": "9682642c-70bc-43d8-80e9-e286cdc918be",
+  "eventType": "deal_desk.unshared.v1",
+  "schemaVersion": 1,
+  "occurredAt": "2026-01-01T00:00:00.000Z",
+  "correlationId": "fixture-deal_desk.unshared.v1",
+  "producer": "listings",
+  "tenantId": "00000000-0000-4000-8000-000000000001",
+  "aggregateType": "deal_desk",
+  "aggregateId": "502d909d-8526-4d0d-8b78-0068e596b952",
+  "aggregateVersion": 1,
+  "data": {
+    "offerId": "49e3097e-deb4-4285-9d2d-a0090d5078e2",
+    "publicId": "t7H",
+    "reason": "merged",
+    "unsharedBy": "e1beb0fe-9ff5-4fd4-8a62-7c05b77eaa34"
+  }
+}

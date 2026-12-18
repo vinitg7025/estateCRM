@@ -67,7 +67,7 @@ export function resolveIntent(intent: Intent, ctx: IntentContext): IntentResult 
     case 'upload':
       return { cards: [card('upload')] };
     case 'list':
-      return { text: 'Ready to list is open in the Inbox.', cards: [] };
+      return { text: 'Website listing is retired (CR-023). Use Share on Deal Desk from the Inbox or a record.', cards: [] };
     case 'review':
       return { cards: [card('review')] };
     case 'exports':

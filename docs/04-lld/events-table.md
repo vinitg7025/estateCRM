@@ -72,6 +72,8 @@ Delivery: at least once; ordering per aggregate; dedupe on eventId. Source: `con
 | `demand.matching_completed.v1` | crm-engine | journeys, insight | Inventory check for a demand finished (after qualify or re-run). |
 | `match.reopened.v1` | crm-engine | journeys, records, insight | A closed match reopened (compensation, e.g. deal cancelled or merge undone). |
 | `offer.listability_changed.v1` | listings | records, insight | Whether an offer passes the listing rules L1 to L9 changed (CR-019 step 4). records shows it as Ready to list and on the List button. |
+| `deal_desk.shared.v1` | listings |  | An offer was shared on the Deal Desk (CR-021). No private data in the payload. |
+| `deal_desk.unshared.v1` | listings |  | An offer was removed from the Deal Desk (CR-021), by a person or automatically. |
 | `publication.changed.v1` | listings | records, journeys, insight | Publication level of an offer/project/demand post changed. |
 | `export.completed.v1` | insight | web | Export file ready (24 h link). |
 | `export.failed.v1` | insight | web | Export could not be produced. |

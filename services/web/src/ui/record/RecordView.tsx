@@ -17,6 +17,7 @@ import { NotesBox, OriginalAd } from './RecordExtras';
 import { PhotoManager } from './Photos';
 import type { Row } from '../inbox/InboxView';
 import { CALLS_QUEUE_KEY } from '../calls/CallsView';
+import { DEAL_DESK_ROLES, DealDeskShare } from '../dealdesk/DealDeskShare';
 import { useShell } from '../shell/ShellProvider';
 import { parsePrice } from './parse';
 import { AREA_UNITS, DEMAND_OUTCOMES, NO_NEXT_DATE, OUTCOMES, applyProposal, areaToSqft, defaultNextCall, formatInrShort, liveScore } from './call-screen';
@@ -113,6 +114,11 @@ export function RecordView({ code, mode }: { code: string; mode: 'call' | 'open'
   const person = useResource<Record<string, unknown>>(row?.personId ? `/v1/people/${row.personId}` : null);
   const curve = useResource<{ stage: string; dayCount: number }>(id ? `/v1/life-curves/${kind}/${id}` : null);
   const [tab, setTab] = useState<Tab>('Details');
+  // CR-021: Share on Deal Desk (supply records; the service re-checks the role and ownership)
+  const [deskOpen, setDeskOpen] = useState(false);
+  const onDesk = useResource<{ items: { offerId: string }[] }>(kind === 'offer' && id ? '/v1/deal-desk' : null, id ? { offerIds: id } : undefined);
+  const isShared = (onDesk.data?.items.length ?? 0) > 0;
+  const canShareDesk = kind === 'offer' && !!id && row?.side === 'Supply' && DEAL_DESK_ROLES.includes(shell.me.role);
   const [outcome, setOutcome] = useState<OutcomeKey | null>(null);
   const [nextDate, setNextDate] = useState(defaultNextCall('no_answer', todayIst()));
   // call note (brief §8.2 block 4): what the user typed, the proposals read from it, the corrected number
@@ -446,10 +452,23 @@ export function RecordView({ code, mode }: { code: string; mode: 'call' | 'open'
             </button>
           )}
           {row && row.seenIn.date && <span className="small muted">Seen in {seenText(row)}</span>}
-          <button type="button" className="btn sm" style={{ marginLeft: 'auto' }} onClick={addAnother}>
+          {isShared && <span className="chip good" title="Brokers can see the masked card">On Deal Desk</span>}
+          {canShareDesk && (
+            <button type="button" className="btn sm" style={{ marginLeft: 'auto' }} onClick={() => setDeskOpen(true)}>
+              {isShared ? 'Manage on Deal Desk' : 'Share on Deal Desk'}
+            </button>
+          )}
+          <button type="button" className="btn sm" style={canShareDesk ? undefined : { marginLeft: 'auto' }} onClick={addAnother}>
             Add another
           </button>
         </div>
+        {deskOpen && id && (
+          <DealDeskShare
+            offers={[{ id, code }]}
+            onClose={() => setDeskOpen(false)}
+            onDone={() => onDesk.reload()}
+          />
+        )}
         <div className="rec-phone">
           {row?.contactMasked ? (
             <span className="muted">Phone hidden (Pilot mode)</span>

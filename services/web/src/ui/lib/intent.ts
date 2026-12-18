@@ -38,7 +38,6 @@ export const SLASH_ACTIONS: readonly SlashAction[] = [
   { command: '/add supply', label: 'Quick add supply' },
   { command: '/find matches', label: 'Matches to confirm' },
   { command: '/upload', label: 'Upload file' },
-  { command: '/list', label: 'Ready to list' },
   { command: '/review', label: 'Review uncertain merges and unclear rows' },
   { command: '/dash', label: 'Dashboards' },
   { command: '/exports', label: 'My exports' },

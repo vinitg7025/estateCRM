@@ -346,6 +346,16 @@ channels:
     messages:
       offer_listability_changed_v1:
         $ref: "#/components/messages/offer_listability_changed_v1"
+  deal_desk_shared_v1:
+    address: "deal_desk.shared.v1"
+    messages:
+      deal_desk_shared_v1:
+        $ref: "#/components/messages/deal_desk_shared_v1"
+  deal_desk_unshared_v1:
+    address: "deal_desk.unshared.v1"
+    messages:
+      deal_desk_unshared_v1:
+        $ref: "#/components/messages/deal_desk_unshared_v1"
   publication_changed_v1:
     address: "publication.changed.v1"
     messages:
@@ -1542,6 +1552,16 @@ operations:
     channel:
       $ref: "#/channels/offer_listability_changed_v1"
     summary: "Consumed by insight (queue q_insight)"
+  publish_deal_desk_shared_v1:
+    action: "send"
+    channel:
+      $ref: "#/channels/deal_desk_shared_v1"
+    summary: "Published by listings"
+  publish_deal_desk_unshared_v1:
+    action: "send"
+    channel:
+      $ref: "#/channels/deal_desk_unshared_v1"
+    summary: "Published by listings"
   publish_publication_changed_v1:
     action: "send"
     channel:
@@ -2153,6 +2173,10 @@ components:
                     type: "integer"
                     minimum: 0
                     description: "INR"
+                  yieldPct:
+                    type: "number"
+                    minimum: 0
+                    description: "CR-021: net yield in percent (for the Deal Desk card)"
                   locality:
                     type: "string"
                   micromarket:
@@ -2395,6 +2419,10 @@ components:
                     type: "integer"
                     minimum: 0
                     description: "INR"
+                  yieldPct:
+                    type: "number"
+                    minimum: 0
+                    description: "CR-021: net yield in percent (for the Deal Desk card)"
                   locality:
                     type: "string"
                   micromarket:
@@ -5235,6 +5263,78 @@ components:
                     type: "string"
                     nullable: true
                     description: "First failing rule in words, e.g. Add price to list"
+    deal_desk_shared_v1:
+      name: "deal_desk.shared.v1"
+      title: "deal_desk.shared.v1"
+      summary: "An offer was shared on the Deal Desk (CR-021). No private data in the payload."
+      x-producer: "listings"
+      x-consumers: []
+      x-ordering: "per aggregate (aggregateVersion)"
+      x-delivery: "at-least-once; consumers dedupe on eventId"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: "object"
+            properties:
+              eventType:
+                const: "deal_desk.shared.v1"
+              data:
+                type: "object"
+                additionalProperties: false
+                required:
+                  - "offerId"
+                  - "publicId"
+                  - "sharedBy"
+                properties:
+                  offerId:
+                    type: "string"
+                    format: "uuid"
+                  publicId:
+                    type: "string"
+                  sharedBy:
+                    type: "string"
+                    format: "uuid"
+    deal_desk_unshared_v1:
+      name: "deal_desk.unshared.v1"
+      title: "deal_desk.unshared.v1"
+      summary: "An offer was removed from the Deal Desk (CR-021), by a person or automatically."
+      x-producer: "listings"
+      x-consumers: []
+      x-ordering: "per aggregate (aggregateVersion)"
+      x-delivery: "at-least-once; consumers dedupe on eventId"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: "object"
+            properties:
+              eventType:
+                const: "deal_desk.unshared.v1"
+              data:
+                type: "object"
+                additionalProperties: false
+                required:
+                  - "offerId"
+                  - "publicId"
+                  - "reason"
+                properties:
+                  offerId:
+                    type: "string"
+                    format: "uuid"
+                  publicId:
+                    type: "string"
+                  reason:
+                    type: "string"
+                    enum:
+                      - "user"
+                      - "closed"
+                      - "retired"
+                      - "expired"
+                      - "merged"
+                      - "voided"
+                      - "ineligible"
+                  unsharedBy:
+                    type: "string"
+                    format: "uuid"
     publication_changed_v1:
       name: "publication.changed.v1"
       title: "publication.changed.v1"

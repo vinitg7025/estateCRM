@@ -70,6 +70,7 @@ x-routes:
     - { prefix: '/v1/projects/*/publication', service: listings }
     - { prefix: '/v1/demands/*/demand-post', service: listings }
     - { prefix: '/v1/publications', service: listings }
+    - { prefix: '/v1/deal-desk', service: listings, note: 'CR-021' }
     - { prefix: '/v1/publication-settings', service: listings }
     - { prefix: '/v1/api-keys', service: listings }
     # crm-engine

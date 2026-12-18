@@ -68,6 +68,10 @@ export interface OfferFacts {
   /** Honest wording rule (§17.4): Mandate tag and the advertiser type. */
   tags: string[];
   advertiserType: string | null;
+  /** CR-021: net yield in percent (Deal Desk card). */
+  yieldPct: number | null;
+  /** CR-021 D3: the offer's owner (a Supply agent may share only their own). */
+  ownerUserId: string | null;
 }
 
 export interface ProjectFacts {

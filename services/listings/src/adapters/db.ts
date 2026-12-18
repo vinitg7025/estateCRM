@@ -63,6 +63,8 @@ export interface OfferInputTable {
   source_unwilling: Generated<boolean>;
   tags: Generated<string[]>;
   advertiser_type: string | null;
+  yield_pct: string | number | null;
+  owner_user_id: string | null;
   scan_terms_fetched_at: NullableTimestamp;
   created_at: Generated<Date>;
   updated_at: NullableTimestamp;
@@ -301,6 +303,21 @@ export interface JobCheckpointTable {
   updated_at: Timestamp;
 }
 
+/** CR-021: the masked Deal Desk projection (what /v1/mandates serves). */
+export interface DealDeskItemTable {
+  tenant_id: string;
+  offer_id: string;
+  code: string;
+  public_id: string;
+  payload: Json<Record<string, unknown>>;
+  payload_hash: string;
+  segment: string;
+  deal_type: string;
+  shared_at: Timestamp;
+  shared_by: string;
+  updated_at: Timestamp;
+}
+
 export interface ListingsDb extends OutboxDb {
   idempotency_keys: IdempotencyKeysTable;
   job_leases: JobLeasesTable;
@@ -310,6 +327,7 @@ export interface ListingsDb extends OutboxDb {
   demand_input: DemandInputTable;
   publication: PublicationTable;
   public_item: PublicItemTable;
+  deal_desk_item: DealDeskItemTable;
   change_feed: ChangeFeedTable;
   photo: PhotoTable;
   private_term: PrivateTermTable;

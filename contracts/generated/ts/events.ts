@@ -167,6 +167,8 @@ export interface components {
             depositInr?: number;
             /** @description INR */
             currentRentInr?: number;
+            /** @description CR-021: net yield in percent (for the Deal Desk card) */
+            yieldPct?: number;
             locality?: string;
             micromarket?: string;
             city?: string;
@@ -274,6 +276,8 @@ export interface components {
             depositInr?: number;
             /** @description INR */
             currentRentInr?: number;
+            /** @description CR-021: net yield in percent (for the Deal Desk card) */
+            yieldPct?: number;
             locality?: string;
             micromarket?: string;
             city?: string;
@@ -1045,6 +1049,22 @@ export interface components {
             /** @description First failing rule in words, e.g. Add price to list */
             reason?: string | null;
         };
+        DealDeskSharedV1: {
+            /** Format: uuid */
+            offerId: string;
+            publicId: string;
+            /** Format: uuid */
+            sharedBy: string;
+        };
+        DealDeskUnsharedV1: {
+            /** Format: uuid */
+            offerId: string;
+            publicId: string;
+            /** @enum {string} */
+            reason: "user" | "closed" | "retired" | "expired" | "merged" | "voided" | "ineligible";
+            /** Format: uuid */
+            unsharedBy?: string;
+        };
         PublicationChangedV1: {
             /** @enum {string} */
             subjectType: "offer" | "project" | "demand_post";
@@ -1185,6 +1205,8 @@ export interface EventDataMap {
   'demand.matching_completed.v1': components['schemas']['DemandMatchingCompletedV1'];
   'match.reopened.v1': components['schemas']['MatchReopenedV1'];
   'offer.listability_changed.v1': components['schemas']['OfferListabilityChangedV1'];
+  'deal_desk.shared.v1': components['schemas']['DealDeskSharedV1'];
+  'deal_desk.unshared.v1': components['schemas']['DealDeskUnsharedV1'];
   'publication.changed.v1': components['schemas']['PublicationChangedV1'];
   'export.completed.v1': components['schemas']['ExportCompletedV1'];
   'export.failed.v1': components['schemas']['ExportFailedV1'];

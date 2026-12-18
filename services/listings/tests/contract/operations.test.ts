@@ -80,6 +80,42 @@ const cases: Record<string, { ok: Check; error?: Check }> = {
     error: async () =>
       void (await expectStatus(call(h, 'POST', '/v1/publications/bulk', await h.staff(), { action: 'list_anonymous', offerIds: [] }), 400)),
   },
+  // CR-021: Share on Deal Desk
+  shareDealDesk: {
+    ok: async () =>
+      void (await expectStatus(
+        call(h, 'POST', '/v1/deal-desk/share', await h.staff('Manager'), { offerIds: [String(ctx['offer'])] }),
+        200,
+      )),
+    error: async () =>
+      void (await expectStatus(call(h, 'POST', '/v1/deal-desk/share', await h.staff('Manager'), { offerIds: [] }), 400)),
+  },
+  unshareDealDesk: {
+    ok: async () =>
+      void (await expectStatus(
+        call(h, 'POST', '/v1/deal-desk/unshare', await h.staff('Manager'), { offerIds: [String(ctx['offer'])] }),
+        200,
+      )),
+    error: async () =>
+      void (await expectStatus(call(h, 'POST', '/v1/deal-desk/unshare', await h.staff('Manager'), { offerIds: [] }), 400)),
+  },
+  previewDealDesk: {
+    ok: async () =>
+      void (await expectStatus(
+        call(h, 'POST', '/v1/deal-desk/preview', await h.staff('Manager'), { offerIds: [String(ctx['offer'])] }),
+        200,
+      )),
+    error: async () =>
+      void (await expectStatus(call(h, 'POST', '/v1/deal-desk/preview', await h.staff('Manager'), { offerIds: [] }), 400)),
+  },
+  listDealDesk: {
+    ok: async () => void (await expectStatus(call(h, 'GET', '/v1/deal-desk', await h.staff('Data operator')), 200)),
+    error: async () => void (await expectStatus(call(h, 'GET', '/v1/deal-desk?limit=0', await h.staff()), 400)),
+  },
+  publicListDealDesk: {
+    ok: async () => void (await expectStatus(pub('/v1/mandates'), 200)),
+    error: async () => void (await expectStatus(pub('/v1/mandates?segment=Cabin'), 400)),
+  },
   setOfferPublication: {
     ok: async () =>
       void (await expectStatus(
@@ -298,7 +334,7 @@ describe('contract coverage', () => {
   it('implements all 26 operations (svc.unimplemented() is empty; CR-019 step 4 adds the bulk call)', () => {
     expect(h.svc.unimplemented()).toEqual([]);
     const ops = [...h.svc.contract.operations.keys()].sort();
-    expect(ops).toHaveLength(26);
+    expect(ops).toHaveLength(31);
     expect(Object.keys(cases).sort()).toEqual(ops);
   });
 

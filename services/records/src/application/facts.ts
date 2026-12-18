@@ -42,6 +42,8 @@ export function offerFacts(v: OfferView): OfferFacts {
     rentMonthlyInrMax: o.rent_monthly_inr_max,
     depositInr: o.deposit_inr,
     currentRentInr: o.current_rent_inr,
+    // CR-021: net yield for the Deal Desk card (listings keeps it as an input fact)
+    yieldPct: o.yield_pct === null || o.yield_pct === undefined ? null : Number(o.yield_pct),
     locality: p.locality,
     micromarket: p.micromarket_id,
     city: p.city,

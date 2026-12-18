@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Deal Desk · Off-market mandates</title>
+<style>
+  :root { --ink:#f2f2f2; --muted:#8d8d8d; --line:#262626; --bg:#0f0f0f; --card:#151515; --gold:#e0a21f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  .wrap { max-width:1240px; margin:0 auto; padding:0 40px; }
+  header.hero { padding:34px 0 26px; border-bottom:1px solid var(--line); }
+  header.hero h1 { margin:0 0 10px; font:400 52px/1.1 Georgia,"Playfair Display",serif; color:#fff; }
+  header.hero p { margin:0; color:#a3a3a3; font-size:19px; }
+  .filters { padding:26px 0 8px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+  .lbl { font:11.5px ui-monospace,Menlo,monospace; letter-spacing:2px; text-transform:uppercase; color:#6f6f6f; margin-right:4px; }
+  .seg { display:inline-flex; gap:12px; flex-wrap:wrap; }
+  button.pill { border:1px solid #2a2a2a; background:#141414; color:#d6d6d6; border-radius:4px; padding:11px 22px; font:500 16px system-ui; cursor:pointer; }
+  button.pill em { font:normal 13px ui-monospace,Menlo,monospace; color:#777; margin-left:8px; }
+  button.pill[aria-pressed="true"] { border-color:var(--gold); background:#2a2008; color:var(--gold); }
+  button.pill[aria-pressed="true"] em { color:var(--gold); }
+  .toggle { display:inline-flex; gap:4px; padding:6px; border:1px solid #2a2a2a; border-radius:5px; background:#121212; }
+  .toggle button { border:1px solid transparent; background:transparent; color:#d6d6d6; border-radius:4px; padding:8px 20px; font:500 16px system-ui; cursor:pointer; }
+  .toggle button[aria-pressed="true"] { border-color:var(--gold); background:#2a2008; color:var(--gold); }
+  .search { margin-left:auto; position:relative; width:min(480px,100%); }
+  .search input { width:100%; padding:14px 16px 14px 46px; background:#121212; color:#eee; border:1px solid #2a2a2a; border-radius:5px; font:16px system-ui; }
+  .search input::placeholder { color:#6a6a6a; }
+  .search input:focus { outline:0; border-color:var(--gold); }
+  .search svg { position:absolute; left:16px; top:50%; transform:translateY(-50%); }
+  button.pill.small { padding:6px 14px; font-size:14px; }
+  .count { margin:10px 0 14px; color:var(--muted); font:12.5px ui-monospace,Menlo,monospace; letter-spacing:1.5px; text-transform:uppercase; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(350px,1fr)); gap:20px; padding-bottom:70px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:22px; display:flex; flex-direction:column; gap:9px; }
+  .card.inst { border-color:#5b4513; }
+  .meta { display:flex; justify-content:space-between; gap:8px; font:11.5px ui-monospace,Menlo,monospace; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted); }
+  .badge { color:var(--gold); font-weight:700; }
+  .card h2 { margin:4px 0 0; font:400 25px/1.25 Georgia,serif; color:#fff; }
+  .loc { color:#a0a0a0; font-size:14.5px; }
+  .loc::before { content:"\25CE"; color:var(--gold); margin-right:8px; }
+  .kpi-line { margin:8px 0 2px; }
+  .kpi-line small { display:block; font:10.5px ui-monospace,Menlo,monospace; letter-spacing:1.6px; color:var(--muted); }
+  .kpi-line strong { font:400 30px/1.15 Georgia,serif; color:var(--gold); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { font-size:12.5px; background:#1d1d1d; border:1px solid #2a2a2a; color:#cfcfcf; border-radius:4px; padding:4px 9px; }
+  .chip.good { background:#2a2008; border-color:#5b4513; color:var(--gold); }
+  .card p { margin:4px 0 0; color:#b5b5b5; font-size:14.5px; flex:1; }
+  .cta { margin-top:10px; border:1px solid #fff; background:#fff; color:#111; border-radius:4px; padding:12px 14px; font:600 12.5px ui-monospace,Menlo,monospace; letter-spacing:1.8px; text-transform:uppercase; cursor:pointer; }
+  .cta:hover { background:var(--gold); border-color:var(--gold); }
+  .empty, .err { padding:50px 0; text-align:center; color:var(--muted); }
+  .err { color:#ff7a70; }
+  footer { color:#6f6f6f; font-size:12.5px; padding:0 0 40px; }
+  dialog { border:1px solid #2a2a2a; border-radius:6px; padding:0; width:min(640px,94vw); background:#101010; color:#e8e8e8; box-shadow:0 24px 70px rgba(0,0,0,.5); }
+  dialog::backdrop { background:rgba(0,0,0,.65); }
+  form.modal { display:flex; flex-direction:column; }
+  .m-head { padding:22px 26px 18px; border-bottom:1px solid #2a2a2a; position:relative; }
+  .m-kicker { font:12.5px ui-monospace,Menlo,monospace; letter-spacing:2px; text-transform:uppercase; color:#e0a21f; }
+  .m-head h3 { margin:8px 0 6px; font:400 28px/1.2 Georgia,serif; color:#fff; }
+  .m-loc { color:#a0a0a0; font-size:14.5px; }
+  .m-loc::before { content:"\25CE"; color:#e0a21f; margin-right:8px; }
+  .m-x { position:absolute; top:16px; right:18px; background:none; border:0; color:#aaa; font-size:26px; line-height:1; cursor:pointer; }
+  .m-body { padding:22px 26px 26px; display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .m-body .full { grid-column:1 / -1; }
+  label { font:11.5px ui-monospace,Menlo,monospace; letter-spacing:1.6px; text-transform:uppercase; color:#a0a0a0; display:flex; flex-direction:column; gap:8px; }
+  label i { color:#e0a21f; font-style:normal; }
+  input, select, textarea { font:15px system-ui; letter-spacing:0; text-transform:none; padding:12px 14px; background:#171717; color:#f2f2f2; border:1px solid #2f2f2f; border-radius:6px; }
+  input::placeholder, textarea::placeholder { color:#555; }
+  input:focus, select:focus, textarea:focus { outline:0; border-color:#e0a21f; }
+  .m-btns { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:6px; }
+  .m-btns button { padding:14px; border-radius:6px; font:600 13px ui-monospace,Menlo,monospace; letter-spacing:1.8px; text-transform:uppercase; cursor:pointer; border:1px solid #333; background:transparent; color:#fff; }
+  .m-btns button.primary { background:#fff; color:#111; border-color:#fff; }
+  .m-btns button:disabled { opacity:.55; cursor:default; }
+  .msg { font-size:13.5px; min-height:1.2em; } .msg.bad { color:#ff7a70; } .msg.ok { color:#6fd3a0; }
+  @media (max-width:560px) { .m-body, .m-btns { grid-template-columns:1fr; } }
+  footer { color:var(--muted); font-size:12.5px; padding:0 0 40px; }
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <h1>Active Deal Desk</h1>
+  <p>Live secondary, retail, and off-market opportunities.</p>
+</div></header>
+
+<div class="wrap">
+  <section class="filters" aria-label="Filters">
+    <div class="row"><span class="seg" id="f-seg"></span></div>
+    <div class="row">
+      <span class="lbl">Transaction</span><span class="toggle" id="f-deal"></span>
+      <span id="f-inst"></span>
+      <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e0a21f" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search locality, city, or Ref ID" autocomplete="off"></label>
+    </div>
+    <div class="row" id="row-type" hidden><span class="lbl">Property type</span><span class="seg" id="f-type"></span></div>
+  </section>
+  <div class="count" id="count" aria-live="polite">Loading…</div>
+  <main class="grid" id="grid"></main>
+  <footer>Indicative information only; not an offer. Reference numbers are the only identifier we publish.</footer>
+</div>
+
+<dialog id="dlg"><form class="modal" id="form" method="dialog" novalidate>
+  <div class="m-head">
+    <div class="m-kicker" id="m-kicker"></div>
+    <h3 id="m-title"></h3>
+    <div class="m-loc" id="m-loc"></div>
+    <button type="button" class="m-x" id="m-x" aria-label="Close">&times;</button>
+  </div>
+  <div class="m-body">
+    <label><span>Full name <i>*</i></span><input name="name" autocomplete="name" placeholder="e.g. Rohan Mehta" required></label>
+    <label><span>WhatsApp number <i>*</i></span><input name="whatsapp" type="tel" autocomplete="tel" placeholder="+91 98XXXXXXXX" required></label>
+    <label class="full"><span>Counterparty role <i>*</i></span>
+      <select name="role" required>
+        <option>Channel Partner / Broker</option>
+        <option>Direct Buyer / Tenant</option>
+        <option>Family Office / Investor</option>
+      </select></label>
+    <label class="full">Message (optional)<textarea name="note" rows="4" maxlength="1000" placeholder="Mandate budget, timeline, or channel partner confirmation..."></textarea></label>
+    <div class="msg full" id="m-msg" role="status"></div>
+    <div class="m-btns full">
+      <button class="primary" id="m-send" type="submit">Submit inquiry</button>
+      <button type="button" id="m-wa">Quick WhatsApp desk ping</button>
+    </div>
+  </div>
+</form></dialog>
+
+<script>
+const SEGMENTS = ['Residential','Commercial','Land & Plots','Industrial'];
+const state = { all: [], seg: null, deal: null, type: null, inst: false, q: '' };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function load() {
+  let cursor = null, guard = 0;
+  do {
+    const r = await fetch('/api/deal-desk?limit=48' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.error || 'The Deal Desk is unavailable.');
+    state.all.push(...body.items);
+    cursor = body.nextCursor;
+  } while (cursor && ++guard < 20);
+}
+
+const matchesDeal = (m, d) => !d || m.dealType === d || m.dealType === 'Sale|Lease';
+function visible() {
+  return state.all.filter((m) => (!state.seg || m.segment === state.seg) && matchesDeal(m, state.deal) &&
+    (!state.type || (m.propertyTypes || []).includes(state.type)) && (!state.inst || m.institutional) && (!state.q || (m.location.line + ' ' + m.ref + ' ' + m.title).toLowerCase().includes(state.q)));
+}
+function pills(el, items, current, onPick, small) {
+  el.innerHTML = '';
+  for (const [value, label] of items) {
+    const b = document.createElement('button');
+    b.type = 'button'; if (el.className !== 'toggle') b.className = 'pill' + (small ? ' small' : ''); if (Array.isArray(label)) { b.append(label[0]); const em = document.createElement('em'); em.textContent = `(${label[1].toLocaleString('en-IN')})`; b.append(em); } else b.textContent = label;
+    b.setAttribute('aria-pressed', String(current === value));
+    b.onclick = () => onPick(current === value && value !== null ? null : value);
+    el.append(b);
+  }
+}
+function kpiOf(m) {
+  if (m.price) return [m.price.label, m.price.display];
+  if (m.yieldPct != null) return ['NET YIELD', `~${m.yieldPct}%`];
+  if (m.area) return [m.area.label, m.area.display];
+  return null;
+}
+function chips(m) {
+  const c = [];
+  if (m.preLeased) c.push(['Pre-leased', true]);
+  if (m.yieldPct != null && !(m.price == null && kpiOf(m)?.[0] === 'NET YIELD')) c.push([`~${m.yieldPct}% net yield`, true]);
+  if (m.area && kpiOf(m)?.[0] !== m.area.label) c.push([`${m.area.label.toLowerCase()} ${m.area.display}`]);
+  if (m.floor) c.push([m.floor]);
+  if (m.parking) c.push([m.parking]);
+  if (m.status) c.push([m.status]);
+  return c;
+}
+function card(m) {
+  const k = kpiOf(m);
+  return `<article class="card${m.institutional ? ' inst' : ''}">
+    <div class="meta"><span>${esc(m.segment)} · ${esc(m.dealType.replace('|', ' | '))}${m.institutional ? ' · <span class="badge">Institutional</span>' : ''}</span><span>REF: #${esc(m.ref)}</span></div>
+    <h2>${esc(m.title)}</h2>
+    <div class="loc">${esc(m.location.line)}</div>
+    ${k ? `<div class="kpi-line"><small>${esc(k[0])}</small><strong>${esc(k[1])}</strong></div>` : ''}
+    <div class="chips">${chips(m).map(([t, g]) => `<span class="chip${g ? ' good' : ''}">${esc(t)}</span>`).join('')}</div>
+    <p>${esc(m.summary)}</p>
+    <button class="cta" data-ref="${esc(m.ref)}" data-title="${esc(m.title)}">Express Interest</button>
+  </article>`;
+}
+function render() {
+  const inSeg = state.all.filter((m) => !state.seg || m.segment === state.seg);
+  const types = [...new Set(inSeg.flatMap((m) => m.propertyTypes || []))].sort();
+  const count = (s) => state.all.filter((m) => s == null || m.segment === s).length;
+  pills($('f-seg'), [[null, ['All Opportunities', count(null)]], ...SEGMENTS.filter((s) => count(s)).map((s) => [s, [s, count(s)]])], state.seg, (v) => { state.seg = v; state.type = null; render(); });
+  pills($('f-deal'), [[null, 'All Deals'], ['Sale', 'Outright Sale'], ['Lease', 'Lease / Rent']], state.deal, (v) => { state.deal = v; render(); });
+  pills($('f-inst'), [[true, 'Institutional only']], state.inst || null, (v) => { state.inst = !!v; render(); }, true);
+  $('row-type').hidden = types.length < 2;
+  pills($('f-type'), types.map((t) => [t, t]), state.type, (v) => { state.type = v; render(); }, true);
+  const list = visible();
+  $('count').textContent = `${list.length} mandate${list.length === 1 ? '' : 's'}`;
+  $('grid').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">No mandates match these filters.</div>';
+}
+
+$('q').addEventListener('input', (e) => { state.q = e.target.value.trim().toLowerCase(); render(); const q = $('q'); });
+const dlg = $('dlg'), form = $('form');
+let active = null, deskWa = '';
+fetch('/api/config').then((r) => r.json()).then((c) => { deskWa = c.whatsapp || ''; }).catch(() => {});
+$('grid').addEventListener('click', (e) => {
+  const b = e.target.closest('.cta'); if (!b) return;
+  active = state.all.find((m) => m.ref === b.dataset.ref); if (!active) return;
+  $('m-kicker').textContent = `Express interest \u2022 Ref: #${active.ref}`;
+  $('m-title').textContent = active.title; $('m-loc').textContent = active.location.line;
+  $('m-msg').textContent = ''; $('m-msg').className = 'msg full'; $('m-send').disabled = false; form.reset(); dlg.showModal();
+});
+$('m-x').onclick = () => dlg.close();
+dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+const say = (t, k) => { $('m-msg').textContent = t; $('m-msg').className = 'msg full ' + (k || ''); };
+$('m-wa').onclick = () => {
+  if (!deskWa) return say('The desk WhatsApp number is not set for this preview (DESK_WHATSAPP).', 'bad');
+  const text = `Hi, I am interested in ${active.title} (REF: #${active.ref}).`;
+  window.open(`https://wa.me/${deskWa}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+};
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(form)); d.ref = active.ref; d.title = active.title;
+  if (!d.name.trim() || !d.whatsapp.trim()) return say('Please add your name and WhatsApp number.', 'bad');
+  $('m-send').disabled = true;
+  try {
+    const r = await fetch('/api/express-interest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) });
+    if (!r.ok) throw new Error((await r.json()).error || 'Could not send.');
+    say('Thank you. The desk will reach out on WhatsApp shortly.', 'ok');
+    setTimeout(() => dlg.close(), 2000);
+  } catch (err) { say(err.message, 'bad'); $('m-send').disabled = false; }
+});
+
+load().then(render).catch((e) => { $('count').textContent = ''; $('grid').innerHTML = `<div class="err">${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>

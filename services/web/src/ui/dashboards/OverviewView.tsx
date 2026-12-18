@@ -28,7 +28,7 @@ const PERIODS: { value: Period; label: string; versus: string }[] = [
 const LINK_PATH: Record<NonNullable<Tile['link']>, string> = {
   inbox: '/',
   calls: '/calls',
-  listings: '/listings',
+  listings: '/deal-desk',
   matches: '/matches',
   'rejected-rows': '#rejected-rows',
   'other-opportunities': '/other',

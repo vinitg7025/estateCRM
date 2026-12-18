@@ -600,6 +600,14 @@
         "q_records"
       ]
     },
+    "deal_desk.shared.v1": {
+      "producer": "listings",
+      "queues": []
+    },
+    "deal_desk.unshared.v1": {
+      "producer": "listings",
+      "queues": []
+    },
     "publication.changed.v1": {
       "producer": "listings",
       "queues": [

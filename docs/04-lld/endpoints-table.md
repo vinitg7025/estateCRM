@@ -11,9 +11,9 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | records | 77 | 0 | 6 |
 | journeys | 66 | 0 | 4 |
 | crm-engine | 19 | 0 | 4 |
-| listings | 26 | 6 | 3 |
+| listings | 31 | 7 | 3 |
 | insight | 21 | 0 | 3 |
-| **Total** | **262** | | |
+| **Total** | **267** | | |
 
 ## web (21)
 
@@ -255,7 +255,7 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | GET | `/health/live` | none | — | safe |  | unlimited (platform probe) | 500 | — | Liveness: process is up |
 | GET | `/health/ready` | none | — | safe |  | unlimited (platform probe) | 1000 | — | Readiness: DB reachable and migrations at the expected version |
 
-## listings (26)
+## listings (31)
 
 | Method | Path | Auth | Roles | Idempotency | Paged | Rate limit | Timeout ms | Emits | Summary |
 |---|---|---|---|---|---|---|---|---|---|
@@ -266,6 +266,10 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | PUT | `/v1/projects/{idOrCode}/publication` | staff | Admin, Manager, Supply agent | by design |  | per user at web (20 req/s, burst 40) | 2000 | publication.changed.v1, audit.recorded.v1 | Set a project's level (Private or Public; projects have no Anonymous level) |
 | GET | `/v1/demands/{idOrCode}/demand-post` | staff | all | safe |  | per user at web (20 req/s, burst 40) | 2000 | — | Anonymous demand post state for a demand (P-03 Sourcing tab) |
 | PUT | `/v1/demands/{idOrCode}/demand-post` | staff | Admin, Manager, Demand agent | by design |  | per user at web (20 req/s, burst 40) | 2000 | publication.changed.v1, audit.recorded.v1 | Post (Anonymous) or take down (Private) the anonymous demand post; allowed only while the demand is in Sourcing and Fresh/Ageing |
+| GET | `/v1/deal-desk` | staff | all | safe | yes | per user at web (20 req/s, burst 40) | 2000 | — | Offers shared on the Deal Desk, newest first (CR-021) |
+| POST | `/v1/deal-desk/preview` | staff | Admin, Manager, Supply agent | by design |  | per user at web (20 req/s, burst 40) | 5000 | — | Show exactly what the website would display for these offers, and whether each can be shared (CR-021) |
+| POST | `/v1/deal-desk/share` | staff | Admin, Manager, Supply agent | Idempotency-Key |  | 2/s per user (each call up to 200 offers) | 30000 | deal_desk.shared.v1, audit.recorded.v1 | Share one or many offers on the Deal Desk (CR-021, D1 to D4) |
+| POST | `/v1/deal-desk/unshare` | staff | Admin, Manager, Supply agent | Idempotency-Key |  | 2/s per user (each call up to 200 offers) | 30000 | deal_desk.unshared.v1, audit.recorded.v1 | Take one or many offers off the Deal Desk (CR-021) |
 | POST | `/v1/publications/bulk` | staff | Admin, Manager, Supply agent | Idempotency-Key |  | 2/s per user (each call up to 200 offers) | 30000 | publication.changed.v1, audit.recorded.v1 | List anonymously, take down or upgrade many offers at once (CR-019 step 4, brief T32 and §11.3) |
 | GET | `/v1/publications` | staff | all | safe | yes | per user at web (20 req/s, burst 40) | 2000 | — | Staff list of publication states (e.g. "Stale Public offers", everything Public), stored-field filters |
 | GET | `/v1/publication-settings` | svc, staff | all | safe |  | per user at web (20 req/s, burst 40) | 2000 | — | RERA agent number and listing notes shown on every item |
@@ -279,6 +283,7 @@ Auth: staff = staffViaWeb (signed-in user via web), svc = serviceToken, cron = X
 | GET | `/v1/projects` | key | Website client | safe | yes | 50 req/s, burst 100 per API key | 2000 | — | Published projects (Sale, Primary) |
 | GET | `/v1/projects/{publicId}` | key | Website client | safe |  | 50 req/s, burst 100 per API key | 2000 | — | One published project with configurations |
 | GET | `/v1/demand-posts` | key | Website client | safe | yes | 50 req/s, burst 100 per API key | 2000 | — | Anonymous demand posts ("Wants" label) while the demand is in Sourcing |
+| GET | `/v1/mandates` | key | Website client | safe | yes | 50 req/s, burst 100 per API key (token bucket enforced by listings itself, conventions R-1) | 2000 | — | Deal Desk mandates for the website /deal-desk page, masked, newest shared first, cursor pagination (max 48) (CR-021) |
 | GET | `/v1/changes` | key | Website client | safe |  | 50 req/s, burst 100 per API key | 2000 | — | Change feed (published / updated / upgraded / downgraded / withdrawn) since a cursor or a time |
 | POST | `/internal/v1/relay` | cron | scheduler | by design |  | none (scheduler only; single-flight via advisory lock) | 55000 | publication.changed.v1, audit.recorded.v1 | Publish unpublished outbox rows to subscribed consumer queues (pg_cron every minute + poke after commit) |
 | POST | `/internal/v1/drain/{queue}` | cron | scheduler | by design |  | none (scheduler only; every 20 s + poke from the producer relay) | 55000 | publication.changed.v1, audit.recorded.v1 | Consume a batch from listings' queue (dedupe on eventId, per-aggregate version check, DLQ after 5 attempts) |

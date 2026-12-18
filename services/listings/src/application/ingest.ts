@@ -65,6 +65,8 @@ function offerFactsFrom(d: OfferEventData, prev: OfferFacts | undefined, version
     sourceUnwilling: d.sourceUnwilling ?? false,
     tags: d.tags ?? [],
     advertiserType: d.advertiserType ?? null,
+    yieldPct: num(d.yieldPct),
+    ownerUserId: d.ownerUserId ?? null,
     tenancyStatus: d.tenancyStatus ?? null,
     saleMode: d.saleMode ?? null,
     possessionStatus: d.possessionStatus ?? null,

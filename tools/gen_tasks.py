@@ -185,6 +185,13 @@ t('S6-06',C,'web: Matches screen and top five','table, Not a match reasons, Call
 t('S6-07',C,'web: Dashboards page','period switch, four blocks, Stale tags, links',['S6-04'],'M')
 t('S6-08',C,'web: Review as the Inbox table','five groups, four bulk buttons',['S6-03','S6-05'],'M')
 t('S6-09',C,'Owner tests T44 to T46; docs and tester guide','',['S6-02','S6-06','S6-07','S6-08'],'S')
+# ---------------- CR-021 (Share on Deal Desk; approved 2026-12-18)
+C='CR-021'
+t('DD-01',C,'Contracts and events','listings OpenAPI +5 operations (share, unshare, preview, list, public /v1/mandates), web route /v1/deal-desk, events deal_desk.shared.v1 and deal_desk.unshared.v1, yieldPct on the offer facts',['S6-09'],'S')
+t('DD-02',C,'records: yield on the offer facts','yieldPct added to offer.created and offer.updated facts (column and API already existed); test',['DD-01'],'S')
+t('DD-03',C,'listings: Deal Desk channel and feed','migration 0005 (yield_pct, owner_user_id, deal_desk_item), eligibility D4, masked mandate projection, share/unshare/preview/list, auto-unshare in reconcile, public feed with noindex; unit, integration and contract tests',['DD-01','DD-02'],'L')
+t('DD-04',C,'web: Share on Deal Desk','Share button and preview panel in the Inbox bulk bar and the record screen, On Deal Desk badge, Manage/Take off; unit test',['DD-03'],'M')
+t('DD-05',C,'Deal Desk docs','CR-021, listings LLD delta, STATUS, tasks',['DD-04'],'S')
 
 # ---------------- checks, critical path
 ids = {x[0]: x for x in T}

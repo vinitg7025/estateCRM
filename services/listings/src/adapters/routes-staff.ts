@@ -2,6 +2,7 @@
 import type { components, operations } from '@11e/contracts/listings';
 import { idempotent, ifMatchVersion, pageLimit } from '@11e/http';
 import type { Service, ServiceContext } from '@11e/http';
+import { requireStaff } from '@11e/auth';
 import type { StaffRole } from '@11e/auth';
 import type { ScanRecord } from '../application/ports.js';
 import {
@@ -11,6 +12,9 @@ import {
   setPublicationLevel,
 } from '../application/publication.js';
 import type { PublicationView } from '../application/publication.js';
+import { listDealDesk, previewOffers, shareOffer, unshareOffer } from '../application/dealDesk.js';
+import type { DealDeskActor, Outcome } from '../application/dealDesk.js';
+import type { DealDeskMandate } from '../domain/dealDesk.js';
 import { REASON_MESSAGES, REASON_SHORT, firstReason } from '../domain/ceiling.js';
 import type { ReasonCode } from '../domain/ceiling.js';
 import type { Level, SubjectType } from '../domain/types.js';
@@ -117,6 +121,18 @@ function demandState(v: PublicationView): Schemas['DemandPostState'] {
   };
 }
 
+/** Offer ids or INV codes → ids (unknown ones dropped). */
+async function resolveOfferIds(s: AppDeps['services'], actor: { tenantId: string; correlationId: string }, ids: readonly string[]) {
+  return s.uow.run(actor.tenantId, actor.correlationId, async (store) => {
+    const out: string[] = [];
+    for (const x of ids) {
+      const id = await store.findOfferId(x);
+      if (id) out.push(id);
+    }
+    return out;
+  });
+}
+
 export function registerStaffRoutes(svc: Service<operations>, deps: AppDeps): void {
   const s = deps.services;
 
@@ -185,6 +201,69 @@ export function registerStaffRoutes(svc: Service<operations>, deps: AppDeps): vo
       }
     }
     return c.json({ done, skipped } as never);
+  });
+
+  // CR-021 (Share on Deal Desk): one offer or many; each runs on its own and a skipped row names its reason in words.
+  const SHARERS: readonly StaffRole[] = ['Admin', 'Manager', 'Supply agent'];
+  const dealActor = (c: ServiceContext): DealDeskActor => {
+    const p = requireStaff(c, SHARERS);
+    return { tenantId: p.tenantId, userId: p.userId, correlationId: c.get('correlationId'), role: p.role };
+  };
+  const bulkDealDesk = async (
+    c: ServiceContext,
+    offerIds: readonly string[],
+    one: (a: DealDeskActor, id: string) => Promise<Outcome>,
+  ) => {
+    const actor = dealActor(c);
+    const done: { offerId: string; publicId: string | null }[] = [];
+    const skipped: { offerId: string; reason: string }[] = [];
+    for (const id of [...new Set(offerIds)]) {
+      try {
+        const r = await one(actor, id);
+        if (r.ok) done.push({ offerId: r.offerId, publicId: r.publicId });
+        else skipped.push({ offerId: r.offerId, reason: r.reason });
+      } catch (err) {
+        const e = err as { code?: string; detail?: string };
+        skipped.push({ offerId: id, reason: e.detail ?? e.code ?? 'Not shared' });
+      }
+    }
+    return c.json({ done, skipped });
+  };
+  svc.op('shareDealDesk', (c, { body }) => bulkDealDesk(c, body.offerIds, (a, id) => shareOffer(s, a, id)));
+  svc.op('unshareDealDesk', (c, { body }) => bulkDealDesk(c, body.offerIds, (a, id) => unshareOffer(s, a, id)));
+  svc.op('previewDealDesk', async (c, { body }) => {
+    const actor = staffActor(c, SHARERS);
+    const items = await run(() => previewOffers(s, actor, body.offerIds));
+    return c.json({ items: items.map((i) => ({ ...i, mandate: i.mandate as DealDeskMandate | null })) } as never);
+  });
+  svc.op('listDealDesk', async (c, { query }) => {
+    const actor = staffActor(c, ALL_STAFF);
+    const limit = pageLimit(query.limit);
+    const offerIds = query.offerIds
+      ? query.offerIds
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean)
+          .slice(0, 100)
+      : undefined;
+    const rows = await run(async () => {
+      // codes (INV-…) are resolved to ids first; unknown ones simply match nothing
+      if (!offerIds) return listDealDesk(s, actor, {}, limit, keysetCursor(query.cursor));
+      return listDealDesk(s, actor, { offerIds: await resolveOfferIds(s, actor, offerIds) }, limit, keysetCursor(query.cursor));
+    });
+    const items = rows.slice(0, limit);
+    const last = items.at(-1);
+    return c.json({
+      items: items.map((r) => ({
+        offerId: r.offerId,
+        code: r.code,
+        publicId: r.publicId,
+        sharedAt: r.sharedAt.toISOString(),
+        sharedBy: r.sharedBy,
+        mandate: r.payload as unknown as DealDeskMandate,
+      })),
+      nextCursor: rows.length > limit && last ? encode({ t: last.sharedAt.toISOString(), id: last.offerId }) : null,
+    } as never);
   });
 
   svc.op('scanOfferText', async (c, { params, body }) => {

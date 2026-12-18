@@ -179,9 +179,6 @@ function Overview({
         <SendButton send={send} text={`Called about ${o.code}, confirmed`}>
           Log call
         </SendButton>
-        <SendButton send={send} text={`publish ${o.code}`}>
-          Publication…
-        </SendButton>
         <SendButton send={send} text={`${o.code} is gone`}>
           Retire…
         </SendButton>

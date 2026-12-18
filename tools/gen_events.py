@@ -19,6 +19,7 @@ OFFER_FACTS = obj(["offerId","code","propertyId","dealType"], offerId=UUID, code
     dealType=VOC("deal_type"), market=VOC("market"), segment=VOC("segment"), propertyTypes=VOC("property_type", True),
     bhkMin=NUM, bhkMax=NUM, areaSqftMin=NUM, areaSqftMax=NUM, areaBasis=S("string", enum=["Carpet","Builtup","Saleable"], nullable=True),
     landAreaSqft=NUM, salePriceInrMin=INR, salePriceInrMax=INR, rentMonthlyInrMin=INR, rentMonthlyInrMax=INR, depositInr=INR, currentRentInr=INR,
+    yieldPct=S("number", minimum=0, description="CR-021: net yield in percent (for the Deal Desk card)"),
     locality=S("string"), micromarket=S("string"), city=S("string"), outsideLaunchArea=S("boolean"),
     tenancyStatus=VOC("tenancy_status"), saleMode=VOC("sale_mode"), possessionStatus=VOC("possession_status"), possessionDate=S("string"),
     furnishing=VOC("furnishing"), unitCount=S("integer"), recordStage=S("string", enum=["Captured","Enriched","Contacted","Verified","Qualified"]),
@@ -111,6 +112,8 @@ EVENTS = [
  ("match.reopened.v1","crm-engine",["journeys","records","insight"],"A closed match reopened (compensation, e.g. deal cancelled or merge undone).", obj(["matchId","demandId","reason"], matchId=UUID, demandId=UUID, reason=S("string", enum=["deal_cancelled","merge_undone","offer_reactivated","demand_reactivated"]))),
  # ---------- listings
  ("offer.listability_changed.v1","listings",["records","insight"],"Whether an offer passes the listing rules L1 to L9 changed (CR-019 step 4). records shows it as Ready to list and on the List button.", obj(["offerId","listable","withDetailsAllowed"], offerId=UUID, listable=S("boolean"), withDetailsAllowed=S("boolean"), reasonCode=S("string", nullable=True), reason=S("string", nullable=True, description="First failing rule in words, e.g. Add price to list"))),
+ ("deal_desk.shared.v1","listings",[],"An offer was shared on the Deal Desk (CR-021). No private data in the payload.", obj(["offerId","publicId","sharedBy"], offerId=UUID, publicId=S("string"), sharedBy=UUID)),
+ ("deal_desk.unshared.v1","listings",[],"An offer was removed from the Deal Desk (CR-021), by a person or automatically.", obj(["offerId","publicId","reason"], offerId=UUID, publicId=S("string"), reason=S("string", enum=["user","closed","retired","expired","merged","voided","ineligible"]), unsharedBy=UUID)),
  ("publication.changed.v1","listings",["records","journeys","insight"],"Publication level of an offer/project/demand post changed.", obj(["subjectType","subjectId","from","to","reason"], subjectType=S("string", enum=["offer","project","demand_post"]), subjectId=UUID, **{"from":S("string")}, to=S("string", enum=["Private","Anonymous","Public"]), reason=S("string", enum=["user","ceiling_dropped","closed","retired","expired","merged","voided"]), publicId=S("string"))),
  # ---------- insight
  ("export.completed.v1","insight",["web"],"Export file ready (24 h link).", obj(["exportId","code","rowCount","requestedBy"], exportId=UUID, code=CODE, rowCount=S("integer"), requestedBy=UUID, includesPii=S("boolean"))),

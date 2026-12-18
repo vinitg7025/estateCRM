@@ -36,7 +36,7 @@ export function Sidebar() {
     { href: '/matches', label: 'Matches', icon: 'match', badge: tiles.data?.newMatches, badgeLabel: 'new matches' },
     { href: '/contacts', label: 'Contacts', icon: 'contacts' },
     { href: '/lists', label: 'Lists', icon: 'lists' },
-    { href: '/listings', label: 'Listings', icon: 'listing', badge: tiles.data?.enquiriesToCall, badgeLabel: 'enquiries not yet called' },
+    { href: '/deal-desk', label: 'Deal Desk', icon: 'desk' },
     { href: '/dashboards', label: 'Dashboards', icon: 'dash' },
     { href: `/quick-add?side=${quickAddSide}`, label: 'Quick add', icon: 'add', show: me.role !== 'Data operator' },
     { href: '/upload', label: 'Upload', icon: 'up' },

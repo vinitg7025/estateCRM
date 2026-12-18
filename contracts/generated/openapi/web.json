@@ -2372,6 +2372,11 @@
         "service": "listings"
       },
       {
+        "prefix": "/v1/deal-desk",
+        "service": "listings",
+        "note": "CR-021"
+      },
+      {
         "prefix": "/v1/publication-settings",
         "service": "listings"
       },
