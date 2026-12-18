@@ -12,7 +12,7 @@ export type PublicationSettings = S['PublicationSettings'];
 export type CeilingReason = S['CeilingReason'];
 
 export const LEVELS: readonly PublicationLevel[] = ['Private', 'Anonymous', 'Public'];
-/** CR-014 step 4 (S4-1): the top level is shown as "With details"; the stored value stays Public. */
+/** CR-019 step 4 (S4-1): the top level is shown as "With details"; the stored value stays Public. */
 export const levelWord = (level: string): string => (level === 'Public' ? 'With details' : level);
 
 /** x-roles of setOfferPublication / scanOfferText (contracts/openapi/listings.yaml). */

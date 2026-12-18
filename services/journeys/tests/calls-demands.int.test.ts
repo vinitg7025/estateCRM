@@ -58,7 +58,7 @@ const openItems = (subjectId: string) =>
   h.rows<{ section: string; reason: string; attempts: number; next_call_date: string | null }>(
     sql`select * from queue_items where tenant_id = ${h.tenantId} and subject_id = ${subjectId} and status = 'open' and reason <> 'call_back' order by created_at`,
   );
-/** CR-014 step 5: the Next call date schedules a call_back item. */
+/** CR-019 step 5: the Next call date schedules a call_back item. */
 const callBacks = (subjectId: string) =>
   h.rows<{ section: string; next_call_date: string | null; due_at: Date }>(
     sql`select * from queue_items where tenant_id = ${h.tenantId} and subject_id = ${subjectId} and status = 'open' and reason = 'call_back'`,
@@ -78,7 +78,7 @@ describe('offer calls (JOU-04)', () => {
     expect(r.body['call']).toMatchObject({ code: expect.stringMatching(/^CALL-\d{6}$/), attemptNo: 1, outcome: 'confirmed' });
     expect(r.body['lifeCurve']).toMatchObject({ stage: 'Fresh', dayCount: 0, lastConfirmedHow: 'call' });
     expect(await openItems(o.offerId)).toEqual([]);
-    // CR-014 step 5 (S5-3): the record comes back in 14 days
+    // CR-019 step 5 (S5-3): the record comes back in 14 days
     expect(await callBacks(o.offerId)).toMatchObject([{ section: 'should_call', next_call_date: '2026-02-19' }]);
     expect((await lastEvent('offer.confirmed.v1', o.offerId))?.['data']).toMatchObject({ how: 'call' });
     const logged = (await h.outbox('call.logged.v1')).at(-1)?.payload;

@@ -46,7 +46,7 @@ export interface Runtime {
   svc: WebService;
   keyring: Keyring;
   environment: EnvironmentInfo;
-  /** Tenant settings (CR-014 step 1): Pilot mode drives the pilot notice on server-rendered pages too. */
+  /** Tenant settings (CR-019 step 1): Pilot mode drives the pilot notice on server-rendered pages too. */
   settings?: Settings;
   /** Entry point for every API route handler (own endpoints, gateway, internal, health, JWKS). */
   handle(req: Request): Promise<Response>;
@@ -104,6 +104,7 @@ export function createRuntime(env: NodeJS.ProcessEnv = process.env): Runtime {
     downstream,
     tokens,
     publicTenantId: config.tenantId,
+    coldStartAllowanceMs: config.coldStartAllowanceMs,
   });
   const staffAuth = { sessions, supabase, appOrigin: config.appOrigin };
   const onUserChanged = (userId: string) => {
@@ -147,7 +148,7 @@ export function createRuntime(env: NodeJS.ProcessEnv = process.env): Runtime {
       return { processed: 1 };
     },
   };
-  // CR-014 step 1: Pilot mode defaults ON only in the pilot environment (owner decision S1-1).
+  // CR-019 step 1: Pilot mode defaults ON only in the pilot environment (owner decision S1-1).
   const settings = new Settings(new DbSettingsStore(db), config.environment === 'pilot', randomUUID, clock.now);
   const svc = buildApi({
     settings,

@@ -30,7 +30,7 @@ describe('records contract', () => {
 
   it('every secured operation answers 401 problem+json without credentials', async () => {
     const ops = [...h.svc.contract.operations.values()].filter((o) => o.security.length > 0);
-    expect(ops.length).toBe(75); // CR-014 step 6: listMatchRows
+    expect(ops.length).toBe(75); // CR-019 step 6: listMatchRows
     for (const op of ops) {
       const path = op.path.replace(/\{(\w+)\}/g, (_, k: string) => sample[k] ?? 'x');
       const res = await h.app.request(path, {

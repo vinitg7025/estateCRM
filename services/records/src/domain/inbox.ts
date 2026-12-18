@@ -1,4 +1,4 @@
-// Inbox presentation rules (CR-014 step 1, brief §7.3): the Type and Config words and the review flag text. Pure.
+// Inbox presentation rules (CR-019 step 1, brief §7.3): the Type and Config words and the review flag text. Pure.
 
 const SEGMENT_WORD: Record<string, string> = { Residential: 'Resi', Commercial: 'Commercial', Industrial: 'Industrial', Land: 'Land' };
 const COMMERCIAL_KIND: [RegExp, string][] = [
@@ -58,12 +58,12 @@ const ROW_FLAG_TEXT: Record<string, string> = {
   price_uncertain: 'Price uncertain',
   location_unclear: 'Location unclear',
   deal_conflict: 'Deal type and investment type disagree',
-  // CR-014 step 3
+  // CR-019 step 3
   several_units: 'May hold several units',
   suppressed_duplicate: 'A copy in another paper was left out',
 };
 
-/** One-line flag reason for the Flag column (review first, then the row flags of CR-014 step 2), or null. */
+/** One-line flag reason for the Flag column (review first, then the row flags of CR-019 step 2), or null. */
 export function flagText(
   needsReview: boolean,
   code: string | null,

@@ -1,4 +1,4 @@
-// Mumbai locality spellings and their one clean name (CR-014 step 2, brief §15.5). Data only.
+// Mumbai locality spellings and their one clean name (CR-019 step 2, brief §15.5). Data only.
 /** Common Mumbai spellings → one name (brief §15.5). Keys are lower-case with punctuation removed. */
 export const LOCALITY_VARIANTS: Readonly<Record<string, string>> = {
   'andheri w': 'Andheri West', 'andheri west': 'Andheri West', 'andheri e': 'Andheri East', 'andheri east': 'Andheri East',

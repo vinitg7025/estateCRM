@@ -49,7 +49,7 @@ const user = (p: Partial<User> = {}): User => ({
 });
 
 describe('tab visibility per role (PRD §2.3)', () => {
-  it('Admin sees all twelve tabs (General and Export log added by CR-014) and edits all but vocabulary and logs', () => {
+  it('Admin sees all twelve tabs (General and Export log added by CR-019) and edits all but vocabulary and logs', () => {
     const tabs = visibleTabs('Admin').map((t) => t.slug);
     expect(tabs).toEqual([
       'general',

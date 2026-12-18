@@ -1,4 +1,4 @@
-// Tenant settings copy and the Inbox review-item closing (CR-014 step 1).
+// Tenant settings copy and the Inbox review-item closing (CR-019 step 1).
 import { sql } from '@11e/db';
 import type { Kysely, Transaction } from '@11e/db';
 import type { SettingsRepository } from '../../application/ports.js';

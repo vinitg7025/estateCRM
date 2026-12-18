@@ -1,4 +1,4 @@
-// Inbox use cases (CR-014 step 1, records LLD §4.20): contact visibility by Pilot mode, the tile counts (cached up to
+// Inbox use cases (CR-019 step 1, records LLD §4.20): contact visibility by Pilot mode, the tile counts (cached up to
 // 5 minutes), bulk side changes and Not relevant, and the projection kept from match, call and settings events.
 import type { EventDataMap } from '@11e/contracts/events';
 import { emitAudit } from './audit.js';
@@ -33,7 +33,7 @@ export async function onTenantSettingsChanged(tx: Tx, data: Data<'tenant.setting
 }
 
 /**
- * CR-014 step 4: listings judged the offer against rules L1 to L9. records keeps the answer for the Ready to list tile
+ * CR-019 step 4: listings judged the offer against rules L1 to L9. records keeps the answer for the Ready to list tile
  * and filter and for the greyed List button's reason, so all three agree with what listings will accept.
  */
 export async function onListabilityChanged(tx: Tx, data: Data<'offer.listability_changed.v1'>, inbound: Inbound) {
@@ -92,7 +92,7 @@ const SKIP_TEXT: Record<BulkSkip, string> = {
   'not-high-confidence': 'The duplicate suggestion is not rated high: decide it one by one',
 };
 
-/** CR-014 step 6 (S6-10): a duplicate pair is merged in bulk only at or above this score. */
+/** CR-019 step 6 (S6-10): a duplicate pair is merged in bulk only at or above this score. */
 export const HIGH_CONFIDENCE = 0.9;
 /** Review's bulk buttons work on up to this many rows at once (brief 15.4). */
 export const REVIEW_BULK_MAX = 100;
@@ -223,7 +223,7 @@ async function markNotRelevant(tx: Tx, actor: Actor, item: BulkItem): Promise<It
   return {};
 }
 
-/** Open duplicate candidates a record is part of (CR-014 step 6, brief 15.4). */
+/** Open duplicate candidates a record is part of (CR-019 step 6, brief 15.4). */
 async function openCandidatesOf(tx: Tx, item: BulkItem): Promise<MergeCandidateRow[]> {
   const where = { aggregate_type: item.subjectType, status: 'open' as const };
   const left = await tx.store.find('merge_candidates', { ...where, left_id: item.id });
@@ -370,7 +370,7 @@ export const onMatchReopened = (tx: Tx, d: Data<'match.reopened.v1'>, inbound: I
   upsertMatch(tx, d.matchId, inbound.aggregateVersion, { demand_id: d.demandId, status: 'open' });
 
 /**
- * match.flagged.v1 (CR-014 step 6): keeps the flags of the Matches table (Reconfirm, price above budget) current. The
+ * match.flagged.v1 (CR-019 step 6): keeps the flags of the Matches table (Reconfirm, price above budget) current. The
  * event has no version of its own, so it never moves the projection's source_version.
  */
 export async function onMatchFlagged(tx: Tx, d: Data<'match.flagged.v1'>) {
@@ -381,7 +381,7 @@ export async function onMatchFlagged(tx: Tx, d: Data<'match.flagged.v1'>) {
 }
 
 /**
- * offer.privacy_blocked.v1 (CR-014 step 6, brief 15.4 group 5): a listing attempt found a contact detail in the public
+ * offer.privacy_blocked.v1 (CR-019 step 6, brief 15.4 group 5): a listing attempt found a contact detail in the public
  * text. The offer goes to Review with that reason; it never blocks calls or listing elsewhere.
  */
 export async function onPrivacyBlocked(tx: Tx, d: Data<'offer.privacy_blocked.v1'>) {

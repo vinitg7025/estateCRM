@@ -45,10 +45,10 @@ export interface OfferViewRow extends Common {
   price_sheet_date: IsoDate | null;
   contact_person_ids: string[];
   has_contact: boolean | null;
-  /** CR-014 step 3: completeness score from records (0 to 10). */
+  /** CR-019 step 3: completeness score from records (0 to 10). */
   completeness: number | null;
   advertiser_type: string | null;
-  /** CR-014 step 5: call outcome Not interested; the record leaves Calls for good. */
+  /** CR-019 step 5: call outcome Not interested; the record leaves Calls for good. */
   source_unwilling: boolean;
   side_confirmed: boolean;
   captured_on: IsoDate;
@@ -83,7 +83,7 @@ export interface DemandViewRow extends Common {
   touch_count: number;
   contact_person_ids: string[];
   has_contact: boolean | null;
-  /** CR-014 step 3: completeness score from records (0 to 10). */
+  /** CR-019 step 3: completeness score from records (0 to 10). */
   completeness: number | null;
   side_confirmed: boolean;
   voided: boolean;
@@ -396,7 +396,7 @@ export interface SubjectNoteRow extends Common {
   note: string | null;
   /** When the note was written (imported notes: when imported). */
   imported_at: Date;
-  /** CR-015: staff notes only. */
+  /** CR-020: staff notes only. */
   author_user_id: string | null;
   edited_at: Date | null;
 }
@@ -428,7 +428,7 @@ export interface MergeLogRow extends Common {
   undone_at: Date | null;
 }
 
-/** CR-014 step 1: one row of the Calls list as the read adapter returns it. */
+/** CR-019 step 1: one row of the Calls list as the read adapter returns it. */
 export interface CallsListRow {
   subject_type: 'offer' | 'demand';
   subject_id: string;
@@ -443,7 +443,7 @@ export interface CallsListRow {
   next_call_date: IsoDate | null;
   life_stage: string | null;
   day_count: number | null;
-  /** CR-014 step 5: facts the reason sentence names. */
+  /** CR-019 step 5: facts the reason sentence names. */
   price_missing: boolean;
   is_owner: boolean;
   open_matches: number;

@@ -37,7 +37,7 @@ export function presentIntakeRow(r: RawRowRecord, upload: Upload): IntakeRow {
 }
 
 /**
- * CR-014 step 3 (brief §15.2): an ad the CRM split into units reaches records as one row per unit — a child ref
+ * CR-019 step 3 (brief §15.2): an ad the CRM split into units reaches records as one row per unit — a child ref
  * "<ref>~u<k>", the ad's ref as parent and "k of n" — each with its own config, locality, area and price and the
  * full ad text. Rows the file split itself are never split again.
  */

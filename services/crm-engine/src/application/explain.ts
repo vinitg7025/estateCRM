@@ -25,7 +25,7 @@ export interface Explanation {
   hardFilters: { filter: HardFilterName; passed: boolean; detail?: string }[];
   factors: FactorResult[];
   flags: { flag: MatchFlag; detail?: string }[];
-  /** Plain sentences for the demand agent (CR-014 step 5): e.g. the owner is not willing. */
+  /** Plain sentences for the demand agent (CR-019 step 5): e.g. the owner is not willing. */
   notes: string[];
   bundle: {
     grouping: BundleGrouping;

@@ -346,6 +346,16 @@ channels:
     messages:
       offer_listability_changed_v1:
         $ref: "#/components/messages/offer_listability_changed_v1"
+  deal_desk_shared_v1:
+    address: "deal_desk.shared.v1"
+    messages:
+      deal_desk_shared_v1:
+        $ref: "#/components/messages/deal_desk_shared_v1"
+  deal_desk_unshared_v1:
+    address: "deal_desk.unshared.v1"
+    messages:
+      deal_desk_unshared_v1:
+        $ref: "#/components/messages/deal_desk_unshared_v1"
   publication_changed_v1:
     address: "publication.changed.v1"
     messages:
@@ -1542,6 +1552,16 @@ operations:
     channel:
       $ref: "#/channels/offer_listability_changed_v1"
     summary: "Consumed by insight (queue q_insight)"
+  publish_deal_desk_shared_v1:
+    action: "send"
+    channel:
+      $ref: "#/channels/deal_desk_shared_v1"
+    summary: "Published by listings"
+  publish_deal_desk_unshared_v1:
+    action: "send"
+    channel:
+      $ref: "#/channels/deal_desk_unshared_v1"
+    summary: "Published by listings"
   publish_publication_changed_v1:
     action: "send"
     channel:
@@ -2153,6 +2173,10 @@ components:
                     type: "integer"
                     minimum: 0
                     description: "INR"
+                  yieldPct:
+                    type: "number"
+                    minimum: 0
+                    description: "CR-021: net yield in percent (for the Deal Desk card)"
                   locality:
                     type: "string"
                   micromarket:
@@ -2203,7 +2227,7 @@ components:
                   sourceName:
                     type: "string"
                     nullable: true
-                    description: "Newspaper or channel the record came from, for Source quality (CR-014 step 6, S6-6); no PII"
+                    description: "Newspaper or channel the record came from, for Source quality (CR-019 step 6, S6-6); no PII"
                   sourcedForDemandId:
                     type: "string"
                     format: "uuid"
@@ -2217,22 +2241,22 @@ components:
                       format: "uuid"
                   hasContact:
                     type: "boolean"
-                    description: "At least one phone, WhatsApp or email on a linked person (CR-014 step 1)"
+                    description: "At least one phone, WhatsApp or email on a linked person (CR-019 step 1)"
                   sideConfirmed:
                     type: "boolean"
-                    description: "false while the side is Unsure: no matching, listing or ranked calls (CR-014 step 2)"
+                    description: "false while the side is Unsure: no matching, listing or ranked calls (CR-019 step 2)"
                     examples:
                       - true
                   inScope:
                     type: "boolean"
-                    description: "false for Other opportunities rows (CR-014 step 2, brief 13.2-13.4)"
+                    description: "false for Other opportunities rows (CR-019 step 2, brief 13.2-13.4)"
                     examples:
                       - true
                   completeness:
                     type: "integer"
                     minimum: 0
                     maximum: 10
-                    description: "Core fields filled, 0 to 10 (CR-014 step 3, brief 14)"
+                    description: "Core fields filled, 0 to 10 (CR-019 step 3, brief 14)"
                   readyToMatch:
                     type: "boolean"
                     description: "false: the matcher skips the record until matchGap is filled (brief 14.4)"
@@ -2245,17 +2269,17 @@ components:
                   advertiserType:
                     type: "string"
                     nullable: true
-                    description: "Owner, Broker, Builder… of the first linked person (CR-014 step 3; Calls rank 4)"
+                    description: "Owner, Broker, Builder… of the first linked person (CR-019 step 3; Calls rank 4)"
                   confirmedByPerson:
                     type: "boolean"
-                    description: "Side set by a person, or called (Contacted/Verified/Qualified): listing rule L9 (CR-014 step 4)"
+                    description: "Side set by a person, or called (Contacted/Verified/Qualified): listing rule L9 (CR-019 step 4)"
                   extractionConfidence:
                     type: "number"
                     nullable: true
                     description: "Extraction confidence of the ad (rule L9); null for typed-in records"
                   sourceUnwilling:
                     type: "boolean"
-                    description: "Call outcome Not interested: never listed, still matched (CR-014 step 5, S5-4)"
+                    description: "Call outcome Not interested: never listed, still matched (CR-019 step 5, S5-4)"
                   tags:
                     type: "array"
                     items:
@@ -2395,6 +2419,10 @@ components:
                     type: "integer"
                     minimum: 0
                     description: "INR"
+                  yieldPct:
+                    type: "number"
+                    minimum: 0
+                    description: "CR-021: net yield in percent (for the Deal Desk card)"
                   locality:
                     type: "string"
                   micromarket:
@@ -2445,7 +2473,7 @@ components:
                   sourceName:
                     type: "string"
                     nullable: true
-                    description: "Newspaper or channel the record came from, for Source quality (CR-014 step 6, S6-6); no PII"
+                    description: "Newspaper or channel the record came from, for Source quality (CR-019 step 6, S6-6); no PII"
                   sourcedForDemandId:
                     type: "string"
                     format: "uuid"
@@ -2459,22 +2487,22 @@ components:
                       format: "uuid"
                   hasContact:
                     type: "boolean"
-                    description: "At least one phone, WhatsApp or email on a linked person (CR-014 step 1)"
+                    description: "At least one phone, WhatsApp or email on a linked person (CR-019 step 1)"
                   sideConfirmed:
                     type: "boolean"
-                    description: "false while the side is Unsure: no matching, listing or ranked calls (CR-014 step 2)"
+                    description: "false while the side is Unsure: no matching, listing or ranked calls (CR-019 step 2)"
                     examples:
                       - true
                   inScope:
                     type: "boolean"
-                    description: "false for Other opportunities rows (CR-014 step 2, brief 13.2-13.4)"
+                    description: "false for Other opportunities rows (CR-019 step 2, brief 13.2-13.4)"
                     examples:
                       - true
                   completeness:
                     type: "integer"
                     minimum: 0
                     maximum: 10
-                    description: "Core fields filled, 0 to 10 (CR-014 step 3, brief 14)"
+                    description: "Core fields filled, 0 to 10 (CR-019 step 3, brief 14)"
                   readyToMatch:
                     type: "boolean"
                     description: "false: the matcher skips the record until matchGap is filled (brief 14.4)"
@@ -2487,17 +2515,17 @@ components:
                   advertiserType:
                     type: "string"
                     nullable: true
-                    description: "Owner, Broker, Builder… of the first linked person (CR-014 step 3; Calls rank 4)"
+                    description: "Owner, Broker, Builder… of the first linked person (CR-019 step 3; Calls rank 4)"
                   confirmedByPerson:
                     type: "boolean"
-                    description: "Side set by a person, or called (Contacted/Verified/Qualified): listing rule L9 (CR-014 step 4)"
+                    description: "Side set by a person, or called (Contacted/Verified/Qualified): listing rule L9 (CR-019 step 4)"
                   extractionConfidence:
                     type: "number"
                     nullable: true
                     description: "Extraction confidence of the ad (rule L9); null for typed-in records"
                   sourceUnwilling:
                     type: "boolean"
-                    description: "Call outcome Not interested: never listed, still matched (CR-014 step 5, S5-4)"
+                    description: "Call outcome Not interested: never listed, still matched (CR-019 step 5, S5-4)"
                   tags:
                     type: "array"
                     items:
@@ -2792,7 +2820,7 @@ components:
                   sourceName:
                     type: "string"
                     nullable: true
-                    description: "Newspaper or channel the record came from, for Source quality (CR-014 step 6, S6-6); no PII"
+                    description: "Newspaper or channel the record came from, for Source quality (CR-019 step 6, S6-6); no PII"
                   ownerUserId:
                     type: "string"
                     format: "uuid"
@@ -2803,22 +2831,22 @@ components:
                       format: "uuid"
                   hasContact:
                     type: "boolean"
-                    description: "At least one phone, WhatsApp or email on a linked person (CR-014 step 1)"
+                    description: "At least one phone, WhatsApp or email on a linked person (CR-019 step 1)"
                   sideConfirmed:
                     type: "boolean"
-                    description: "false while the side is Unsure: no matching, listing or ranked calls (CR-014 step 2)"
+                    description: "false while the side is Unsure: no matching, listing or ranked calls (CR-019 step 2)"
                     examples:
                       - true
                   inScope:
                     type: "boolean"
-                    description: "false for Other opportunities rows (CR-014 step 2, brief 13.2-13.4)"
+                    description: "false for Other opportunities rows (CR-019 step 2, brief 13.2-13.4)"
                     examples:
                       - true
                   completeness:
                     type: "integer"
                     minimum: 0
                     maximum: 10
-                    description: "Core fields filled, 0 to 10 (CR-014 step 3, brief 14)"
+                    description: "Core fields filled, 0 to 10 (CR-019 step 3, brief 14)"
                   readyToMatch:
                     type: "boolean"
                     description: "false: the matcher skips the record until matchGap is filled (brief 14.4)"
@@ -2951,7 +2979,7 @@ components:
                   sourceName:
                     type: "string"
                     nullable: true
-                    description: "Newspaper or channel the record came from, for Source quality (CR-014 step 6, S6-6); no PII"
+                    description: "Newspaper or channel the record came from, for Source quality (CR-019 step 6, S6-6); no PII"
                   ownerUserId:
                     type: "string"
                     format: "uuid"
@@ -2962,22 +2990,22 @@ components:
                       format: "uuid"
                   hasContact:
                     type: "boolean"
-                    description: "At least one phone, WhatsApp or email on a linked person (CR-014 step 1)"
+                    description: "At least one phone, WhatsApp or email on a linked person (CR-019 step 1)"
                   sideConfirmed:
                     type: "boolean"
-                    description: "false while the side is Unsure: no matching, listing or ranked calls (CR-014 step 2)"
+                    description: "false while the side is Unsure: no matching, listing or ranked calls (CR-019 step 2)"
                     examples:
                       - true
                   inScope:
                     type: "boolean"
-                    description: "false for Other opportunities rows (CR-014 step 2, brief 13.2-13.4)"
+                    description: "false for Other opportunities rows (CR-019 step 2, brief 13.2-13.4)"
                     examples:
                       - true
                   completeness:
                     type: "integer"
                     minimum: 0
                     maximum: 10
-                    description: "Core fields filled, 0 to 10 (CR-014 step 3, brief 14)"
+                    description: "Core fields filled, 0 to 10 (CR-019 step 3, brief 14)"
                   readyToMatch:
                     type: "boolean"
                     description: "false: the matcher skips the record until matchGap is filled (brief 14.4)"
@@ -3539,7 +3567,7 @@ components:
     ingested_record_reclassified_v1:
       name: "ingested_record.reclassified.v1"
       title: "ingested_record.reclassified.v1"
-      summary: "Staff set the side of an uploaded record, or marked it Not relevant, from the Inbox (CR-014 step 1). intake closes the open review item of that row."
+      summary: "Staff set the side of an uploaded record, or marked it Not relevant, from the Inbox (CR-019 step 1). intake closes the open review item of that row."
       x-producer: "records"
       x-consumers:
         - "intake"
@@ -3625,7 +3653,7 @@ components:
                       - "scope_changed"
                       - "duplicate_discarded"
                       - "not_relevant"
-                    description: "not_relevant (CR-014 step 1): staff marked it Not relevant in the Inbox"
+                    description: "not_relevant (CR-019 step 1): staff marked it Not relevant in the Inbox"
     demand_voided_v1:
       name: "demand.voided.v1"
       title: "demand.voided.v1"
@@ -3662,7 +3690,7 @@ components:
                       - "scope_changed"
                       - "duplicate_discarded"
                       - "not_relevant"
-                    description: "not_relevant (CR-014 step 1): staff marked it Not relevant in the Inbox"
+                    description: "not_relevant (CR-019 step 1): staff marked it Not relevant in the Inbox"
     person_flag_removed_v1:
       name: "person.flag_removed.v1"
       title: "person.flag_removed.v1"
@@ -4572,7 +4600,7 @@ components:
     note_added_v1:
       name: "note.added.v1"
       title: "note.added.v1"
-      summary: "A person added a note to a supply or demand record (CR-015). Carries no note text (it may hold PII); for counts only."
+      summary: "A person added a note to a supply or demand record (CR-020). Carries no note text (it may hold PII); for counts only."
       x-producer: "journeys"
       x-consumers:
         - "insight"
@@ -4611,7 +4639,7 @@ components:
     offer_privacy_blocked_v1:
       name: "offer.privacy_blocked.v1"
       title: "offer.privacy_blocked.v1"
-      summary: "A listing attempt was blocked because the public text holds a contact detail; records puts the offer in Review (CR-014 step 6, brief 15.4)."
+      summary: "A listing attempt was blocked because the public text holds a contact detail; records puts the offer in Review (CR-019 step 6, brief 15.4)."
       x-producer: "listings"
       x-consumers:
         - "records"
@@ -4696,7 +4724,7 @@ components:
                       - "unwilling"
                       - "price_changed"
                       - "wrong_number"
-                    description: "price_changed and wrong_number added by CR-014 step 5"
+                    description: "price_changed and wrong_number added by CR-019 step 5"
                   attempt:
                     type: "integer"
                   personUnreachable:
@@ -5199,7 +5227,7 @@ components:
     offer_listability_changed_v1:
       name: "offer.listability_changed.v1"
       title: "offer.listability_changed.v1"
-      summary: "Whether an offer passes the listing rules L1 to L9 changed (CR-014 step 4). records shows it as Ready to list and on the List button."
+      summary: "Whether an offer passes the listing rules L1 to L9 changed (CR-019 step 4). records shows it as Ready to list and on the List button."
       x-producer: "listings"
       x-consumers:
         - "records"
@@ -5235,6 +5263,78 @@ components:
                     type: "string"
                     nullable: true
                     description: "First failing rule in words, e.g. Add price to list"
+    deal_desk_shared_v1:
+      name: "deal_desk.shared.v1"
+      title: "deal_desk.shared.v1"
+      summary: "An offer was shared on the Deal Desk (CR-021). No private data in the payload."
+      x-producer: "listings"
+      x-consumers: []
+      x-ordering: "per aggregate (aggregateVersion)"
+      x-delivery: "at-least-once; consumers dedupe on eventId"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: "object"
+            properties:
+              eventType:
+                const: "deal_desk.shared.v1"
+              data:
+                type: "object"
+                additionalProperties: false
+                required:
+                  - "offerId"
+                  - "publicId"
+                  - "sharedBy"
+                properties:
+                  offerId:
+                    type: "string"
+                    format: "uuid"
+                  publicId:
+                    type: "string"
+                  sharedBy:
+                    type: "string"
+                    format: "uuid"
+    deal_desk_unshared_v1:
+      name: "deal_desk.unshared.v1"
+      title: "deal_desk.unshared.v1"
+      summary: "An offer was removed from the Deal Desk (CR-021), by a person or automatically."
+      x-producer: "listings"
+      x-consumers: []
+      x-ordering: "per aggregate (aggregateVersion)"
+      x-delivery: "at-least-once; consumers dedupe on eventId"
+      payload:
+        allOf:
+          - $ref: "#/components/schemas/Envelope"
+          - type: "object"
+            properties:
+              eventType:
+                const: "deal_desk.unshared.v1"
+              data:
+                type: "object"
+                additionalProperties: false
+                required:
+                  - "offerId"
+                  - "publicId"
+                  - "reason"
+                properties:
+                  offerId:
+                    type: "string"
+                    format: "uuid"
+                  publicId:
+                    type: "string"
+                  reason:
+                    type: "string"
+                    enum:
+                      - "user"
+                      - "closed"
+                      - "retired"
+                      - "expired"
+                      - "merged"
+                      - "voided"
+                      - "ineligible"
+                  unsharedBy:
+                    type: "string"
+                    format: "uuid"
     publication_changed_v1:
       name: "publication.changed.v1"
       title: "publication.changed.v1"
@@ -5410,7 +5510,7 @@ components:
     tenant_settings_changed_v1:
       name: "tenant.settings_changed.v1"
       title: "tenant.settings_changed.v1"
-      summary: "Tenant settings changed (CR-014 step 1): Pilot mode masks contacts and anonymises imports; keepCrmNotes imports crm_notes as notes."
+      summary: "Tenant settings changed (CR-019 step 1): Pilot mode masks contacts and anonymises imports; keepCrmNotes imports crm_notes as notes."
       x-producer: "web"
       x-consumers:
         - "records"

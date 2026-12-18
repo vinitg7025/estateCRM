@@ -62,7 +62,7 @@ describe('score = round(100 × Σ w·v / Σ w) over applicable factors', () => {
     it('over budget flags price_above_budget and lowers the score', () => {
       const r = scorePair(offer({ rentMonthlyInrMin: 1_100_000 }), demand(), ctx());
       expect(r.flags).toContain('price_above_budget');
-      expect(r.score).toBe(78); // (0.4·1 + 0.4·0.5 + 0.1·1) / 0.9 (CR-014 step 6 weights)
+      expect(r.score).toBe(78); // (0.4·1 + 0.4·0.5 + 0.1·1) / 0.9 (CR-019 step 6 weights)
     });
     it('Sale uses sale price min (else max) against budget_inr_max; Lease uses rent', () => {
       const buyer = demand({
@@ -312,7 +312,7 @@ describe("the user's example: an industrial requirement of 4,000 sq ft", () => {
   });
 });
 
-describe('CR-014 step 6 (S6-1, brief 10.3): default weights', () => {
+describe('CR-019 step 6 (S6-1, brief 10.3): default weights', () => {
   it('locality 40, price 40, area 10, timing 10; a small BHK weight keeps the exact BHK first; furnishing is a note', () => {
     expect(DEFAULT_WEIGHTS.factors).toEqual({ micromarket: 0.4, price: 0.4, area: 0.1, bhk: 0.05, timing: 0.1, furnishing: 0 });
   });

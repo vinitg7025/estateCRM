@@ -1,10 +1,10 @@
 'use client';
-// Screens in the main area (ADR-0009, CR-014 step 1, brief rule 6.2/6.3). Screens of later build steps reuse today's
+// Screens in the main area (ADR-0009, CR-019 step 1, brief rule 6.2/6.3). Screens of later build steps reuse today's
 // cards and panels full width until their step replaces them (owner decision S1-3).
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { cardFor, panelFor } from '../cards/registry';
-import { ListingsView } from '../listings/ListingsView';
+import { DealDeskView } from '../dealdesk/DealDeskView';
 import { Tabs } from '../cards/common';
 import { panelForCode } from '../chat/intents';
 import { InboxView } from '../inbox/InboxView';
@@ -76,9 +76,9 @@ export function Screen({ name, params }: { name: ScreenName; params: Record<stri
     }
     case 'matches':
       return <MatchesView />;
-    case 'listings':
-      // CR-014 step 4 (brief §11.3)
-      return <ListingsView />;
+    case 'deal-desk':
+      // CR-021: everything shared on the Deal Desk, with Remove
+      return <DealDeskView />;
     case 'contacts':
       return <InboxView preset={{ title: 'Contacts', hideTiles: true, note: 'Search by phone number or name.' }} />;
     case 'lists':

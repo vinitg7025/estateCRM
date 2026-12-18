@@ -55,7 +55,7 @@ const supplyCounts = (status: string, stage: string | undefined) =>
 
 // ---------------------------------------------------------------------------------------------------------- offers
 
-/** Brief §15.6 (CR-014 step 2): a record never confirmed counts from its first sighting, never from a later date. */
+/** Brief §15.6 (CR-019 step 2): a record never confirmed counts from its first sighting, never from a later date. */
 const firstSighting = (firstSeen: string | null | undefined, current: IsoDate): IsoDate =>
   firstSeen && firstSeen < current ? (firstSeen as IsoDate) : current;
 
@@ -630,7 +630,7 @@ async function matchClosed(tx: Tx, e: Incoming<'match.closed.v1'>) {
       });
     }
   }
-  // CR-014 step 5 (S5-8): a call said Already sold or rented; the demand's owner hears about every matched offer
+  // CR-019 step 5 (S5-8): a call said Already sold or rented; the demand's owner hears about every matched offer
   if (d.reason === 'offer_retired') {
     const demand = await tx.rows.get('demand_view', d.demandId);
     if (demand) {

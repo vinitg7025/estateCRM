@@ -35,7 +35,7 @@ const operations = Object.entries(spec.paths).flatMap(([path, item]) =>
 );
 
 describe('contract', () => {
-  it('implements every operation (66: CR-015 notes)', () => {
+  it('implements every operation (66: CR-020 notes)', () => {
     expect(operations).toHaveLength(66);
     expect(h.svc.unimplemented().filter((o) => !PLATFORM.has(o))).toEqual([]);
   });

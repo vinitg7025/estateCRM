@@ -38,7 +38,7 @@ export interface CreateUploadInput {
   importCrmNotes?: boolean | undefined;
 }
 
-/** Upload defaults from the tenant settings copy (CR-014 step 1); before web sends any, the deployment's pilot policy. */
+/** Upload defaults from the tenant settings copy (CR-019 step 1); before web sends any, the deployment's pilot policy. */
 async function tenantDefaults(app: App, tenantId: string) {
   const s = await app.uow.transaction((tx) => tx.repos.settings.get(tenantId));
   return { pilotMode: s?.pilotMode ?? app.policy.pilotMode, keepCrmNotes: s?.keepCrmNotes ?? false };

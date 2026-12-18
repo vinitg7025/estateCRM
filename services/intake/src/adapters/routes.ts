@@ -25,7 +25,7 @@ export function registerRoutes(svc: Service<operations>, deps: AppDeps): void {
       return c.json(await parseFreeText(deps.app, actor.tenantId, body));
     }),
   );
-  // POST /v1/notes/parse (CR-014 step 5): fixed rules, nothing stored, the body is never logged
+  // POST /v1/notes/parse (CR-019 step 5): fixed rules, nothing stored, the body is never logged
   svc.op('parseCallNote', (c, { body }) =>
     guard(async () => {
       staffActor(c);

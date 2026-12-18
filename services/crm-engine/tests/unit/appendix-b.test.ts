@@ -286,7 +286,7 @@ describe('AS-S2: newspaper 2BHK Andheri West at ₹75K → 2 rent demands', () =
   ];
   it('matches exactly the two relevant rent demands', () => {
     for (const d of relevant) expect(suggest(d, [flat]).keys).toEqual([keyOf(flat)]);
-    expect(suggest(relevant[0] as DemandMx, [flat]).plan.inserts[0]?.score).toBe(94); // same micromarket 0.85 (CR-014 step 6 weights: (0.4·0.85 + 0.4 + 0.05 + 0.1) / 0.95)
+    expect(suggest(relevant[0] as DemandMx, [flat]).plan.inserts[0]?.score).toBe(94); // same micromarket 0.85 (CR-019 step 6 weights: (0.4·0.85 + 0.4 + 0.05 + 0.1) / 0.95)
     expect(suggest(irrelevant[0] as DemandMx, [flat]).keys).toEqual([]);
     expect(suggest(irrelevant[1] as DemandMx, [flat]).keys).toEqual([]);
     // CR-011: residential BHK is filtered to ±1, so a 4BHK seeker never sees the 2BHK (skipped, no exclusion row)

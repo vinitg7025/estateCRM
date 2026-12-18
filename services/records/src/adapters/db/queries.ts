@@ -117,7 +117,7 @@ export class KyselyQueries implements Queries {
     return new Set([...phones, ...emails].map((r) => r.person_id));
   }
 
-  // --- Inbox (CR-014 step 1) ------------------------------------------------------------------------------------
+  // --- Inbox (CR-019 step 1) ------------------------------------------------------------------------------------
 
   listInbox(now: Date, filter: InboxFilter, sort: InboxSort, page: { offset: number; limit: number }) {
     return listInbox(this.#db as never, this.#t, now, filter, sort, page);
@@ -152,7 +152,7 @@ export class KyselyQueries implements Queries {
     const propertyIds = offers.map((o) => o.property_id);
     const [properties, photos, parties, projects, demands, ingested, ads] = await Promise.all([
       this.#in<PropertyRow>('properties', 'id', propertyIds),
-      // CR-014 step 4 (§32.6): photos belong to the property; every offer shows the same visible photos, cover first
+      // CR-019 step 4 (§32.6): photos belong to the property; every offer shows the same visible photos, cover first
       this.#in<PhotoRow>('photos', 'property_id', propertyIds, (q) =>
         q.where('photos.status', '=', 'ready').where('photos.hidden_at', 'is', null).orderBy('sort').orderBy('created_at').orderBy('id'),
       ),
@@ -563,7 +563,7 @@ export class KyselyQueries implements Queries {
   }
 
   async listPhotos(propertyId: string, page: PageRequest): Promise<PhotoRow[]> {
-    // CR-014 step 4: in the property's order (cover first); a property holds at most 20 photos, so one page
+    // CR-019 step 4: in the property's order (cover first); a property holds at most 20 photos, so one page
     const q = this.#from('photos').selectAll().where('property_id', '=', propertyId).orderBy('sort').orderBy('created_at').orderBy('id');
     return (await q.limit(Math.max(page.limit, 100)).execute()) as PhotoRow[];
   }

@@ -101,6 +101,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/deal-desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offers shared on the Deal Desk, newest first (CR-021)
+         * @description Staff view of what the website feed serves. With offerIds it returns only those offers (used for the Shared badge on Inbox and record screens).
+         */
+        get: operations["listDealDesk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deal-desk/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show exactly what the website would display for these offers, and whether each can be shared (CR-021)
+         * @description Read only; nothing is shared or stored. The preview is built by the same projection as the feed, so what staff see is what is published.
+         */
+        post: operations["previewDealDesk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deal-desk/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Share one or many offers on the Deal Desk (CR-021, D1 to D4)
+         * @description Each offer is handled on its own. An offer that is not eligible, or whose public text fails the privacy scan, is skipped with the first reason in words.
+         */
+        post: operations["shareDealDesk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deal-desk/unshare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take one or many offers off the Deal Desk (CR-021) */
+        post: operations["unshareDealDesk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/publications/bulk": {
         parameters: {
             query?: never;
@@ -111,7 +188,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * List anonymously, take down or upgrade many offers at once (CR-014 step 4, brief T32 and §11.3)
+         * List anonymously, take down or upgrade many offers at once (CR-019 step 4, brief T32 and §11.3)
          * @description Each offer is handled on its own, exactly like PUT /v1/offers/{idOrCode}/publication. Offers that cannot take the level are skipped with the first failing rule in words (e.g. "Add price to list").
          */
         post: operations["bulkOfferPublication"];
@@ -308,6 +385,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/mandates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deal Desk mandates for the website /deal-desk page, masked, newest shared first, cursor pagination (max 48) (CR-021)
+         * @description Only offers shared on the Deal Desk. Every field comes from an allow-list; no contact, owner, building, unit or address field exists in the shape. Responses carry X-Robots-Tag noindex, follow.
+         */
+        get: operations["publicListDealDesk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/changes": {
         parameters: {
             query?: never;
@@ -429,7 +526,7 @@ export interface components {
             code: "commercial_closed" | "commercial_inactive" | "retired_unwilling" | "life_expired" | "life_stale" | "life_paused" | "outside_launch_area" | "not_verified" | "no_real_photos" | "project_rera_missing" | "agent_rera_missing" | "demand_not_sourcing" | "demand_exited" | "project_no_live_configuration" | "merged" | "voided" | "side_unconfirmed" | "out_of_scope" | "no_locality" | "no_config" | "no_area" | "no_price" | "no_contact" | "low_confidence" | "source_unwilling";
             /** @description Plain-English reason shown on C-12 */
             message: string;
-            /** @description Words for the greyed List button, e.g. "Add price to list" (CR-014 step 4) */
+            /** @description Words for the greyed List button, e.g. "Add price to list" (CR-019 step 4) */
             short?: string;
         };
         PublicationBase: {
@@ -512,7 +609,7 @@ export interface components {
             updatedAt: string;
             /**
              * Format: date-time
-             * @description CR-014 step 4: when it went live
+             * @description CR-019 step 4: when it went live
              */
             publishedAt?: string | null;
             /** @description Who listed it or changed it last */
@@ -529,12 +626,12 @@ export interface components {
             level: components["schemas"]["PublicationLevel"];
             /**
              * @deprecated
-             * @description Ignored since CR-014 step 4 (brief §17.4): the public text is generated from the fields only.
+             * @description Ignored since CR-019 step 4 (brief §17.4): the public text is generated from the fields only.
              */
             publicDescription?: string | null;
-            /** @description CR-014 step 4 (§17.4): off = no price in the text or the API (rule L5 then needs no price). Omit to keep. */
+            /** @description CR-019 step 4 (§17.4): off = no price in the text or the API (rule L5 then needs no price). Omit to keep. */
             showPrice?: boolean;
-            /** @description CR-014 step 4 (§32.6): checked photos at either level; null = the default (on at With details, off at Anonymous). Omit to keep. */
+            /** @description CR-019 step 4 (§32.6): checked photos at either level; null = the default (on at With details, off at Anonymous). Omit to keep. */
             showPhotos?: boolean | null;
         };
         PrivacyScanRequest: {
@@ -628,7 +725,7 @@ export interface components {
         };
         /** @description Anonymous shape (PRD §8.3). Every field is generated or copied from stored fields; unknown = absent/null. */
         PublicOfferBase: {
-            /** @description Generated public text (CR-014 step 4, brief §17.4 template and honest wording rule); never staff-typed */
+            /** @description Generated public text (CR-019 step 4, brief §17.4 template and honest wording rule); never staff-typed */
             description?: string;
             /** @description Checked photos, only when Show photos is on (brief §32.6) */
             photos?: components["schemas"]["Photo"][];
@@ -672,6 +769,87 @@ export interface components {
             publishedAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        /** @description CR-021: what the website /deal-desk card may show. Built from an allow-list; nothing private exists in this shape. */
+        DealDeskMandate: {
+            /** @description Public reference shown as REF: #ref (the listing public id) */
+            ref: string;
+            /** @enum {string} */
+            segment: "Residential" | "Commercial" | "Land & Plots" | "Industrial";
+            /** @enum {string} */
+            dealType: "Sale" | "Lease" | "Sale|Lease";
+            /** @description For the website sub-filters (Offices, Apartments, Agricultural, ...) */
+            propertyTypes?: string[];
+            /** @description {BHK} {furnishing} {property type}, never the locality; "Off-Market Mandate" when nothing is known */
+            title: string;
+            location: {
+                locality?: string | null;
+                city?: string | null;
+                /** @description "{locality}, {city}" or "Mumbai & MMR" */
+                line: string;
+            };
+            /** @description Generated from allow-listed fields and scanned for private details; never staff-typed text */
+            summary: string;
+            /** @description Primary KPI when a price exists */
+            price?: {
+                /** @enum {string} */
+                label: "INDICATIVE TICKET" | "ASKING LEASE";
+                amountInr: number;
+                /** @description "₹7.4 Cr", "₹85 L", "₹1.2 L/mo" */
+                display: string;
+            } | null;
+            /** @description Net yield in percent */
+            yieldPct?: number | null;
+            preLeased?: boolean;
+            area?: {
+                /** @enum {string} */
+                label: "CARPET AREA" | "BUILT-UP AREA" | "SALEABLE AREA" | "PLOT AREA" | "BUILT / PLOT AREA" | "PLOT ACREAGE";
+                /** @description "3,150 sq.ft", "1,100 – 1,550 sq.ft", "2.5 Acres" */
+                display: string;
+                sqftMin?: number | null;
+                sqftMax?: number | null;
+            } | null;
+            /** @description Low, Mid or High floor; null when unknown */
+            floor?: string | null;
+            parking?: string | null;
+            /** @description Possession status */
+            status?: string | null;
+            /** @description Yield present, ticket at least 10 Cr (or rent at least 10 L a month), or pre-leased */
+            institutional: boolean;
+            /** Format: date-time */
+            sharedAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        DealDeskShare: {
+            /** Format: uuid */
+            offerId: string;
+            code: string;
+            publicId: string;
+            /** Format: date-time */
+            sharedAt: string;
+            /** Format: uuid */
+            sharedBy: string;
+            mandate: components["schemas"]["DealDeskMandate"];
+        };
+        DealDeskPreview: {
+            offerId: string;
+            code: string | null;
+            eligible: boolean;
+            /** @description First failing rule in words, null when eligible */
+            reason: string | null;
+            shared: boolean;
+            mandate: components["schemas"]["DealDeskMandate"] | null;
+        };
+        DealDeskResult: {
+            done: {
+                offerId: string;
+                publicId: string | null;
+            }[];
+            skipped: {
+                offerId: string;
+                reason: string;
+            }[];
         };
         /** @description Anonymous items carry only PublicOfferBase fields; Public (With details) items add floorBand, parking, amenities, possessionStatus. */
         PublicOffer: components["schemas"]["PublicOfferBase"] & {
@@ -1202,6 +1380,146 @@ export interface operations {
             500: components["responses"]["ServerError"];
         };
     };
+    listDealDesk: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Comma-separated offer ids or codes (max 100) */
+                offerIds?: string;
+            };
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of shared offers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["DealDeskShare"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    previewDealDesk: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    offerIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description One preview per offer, in request order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["DealDeskPreview"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    shareDealDesk: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+                /** @description UUID; 24 h replay window per user+route. Same key with a different body → 409 idempotency-key-reused. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    offerIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Offers shared and skipped */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDeskResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    unshareDealDesk: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+                /** @description UUID; 24 h replay window per user+route. Same key with a different body → 409 idempotency-key-reused. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    offerIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Offers unshared and skipped (not shared, or not allowed) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealDeskResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
     bulkOfferPublication: {
         parameters: {
             query?: never;
@@ -1664,6 +1982,44 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["PublicDemandPost"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+        };
+    };
+    publicListDealDesk: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: components["parameters"]["Cursor"];
+                segment?: "Residential" | "Commercial" | "Land & Plots" | "Industrial";
+                /** @description Sale also returns Sale|Lease mandates; Lease likewise */
+                dealType?: "Sale" | "Lease";
+            };
+            header?: {
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of mandates */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "X-Robots-Tag"?: string;
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["DealDeskMandate"][];
                         nextCursor: string | null;
                     };
                 };

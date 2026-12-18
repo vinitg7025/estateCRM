@@ -32,7 +32,7 @@ describe('dates (IST)', () => {
   });
 });
 
-describe('category keys (LLD §4.1.1, CR-014 step 2: Industrial and Land follow Commercial lease / Resale)', () => {
+describe('category keys (LLD §4.1.1, CR-019 step 2: Industrial and Land follow Commercial lease / Resale)', () => {
   it.each([
     [{ segment: 'Industrial', dealType: 'Lease', market: null }, 'lease_commercial'],
     [{ segment: 'Land', dealType: 'Lease', market: null }, 'lease_commercial'],

@@ -6,7 +6,7 @@ import { expect, expectAccessible, send, stubSignedUploads, test } from './fixtu
 const card = (page: Page, kicker: string) =>
   page.locator('section.card').filter({ has: page.locator('.card-h .k', { hasText: kicker }) }).last();
 
-test('quick add (C-06, CR-014 step 3): one page; nothing is sent before 10 digits, then the lookup goes through the gateway', async ({ as }) => {
+test('quick add (C-06, CR-019 step 3): one page; nothing is sent before 10 digits, then the lookup goes through the gateway', async ({ as }) => {
   const page = await as('demand');
   const calls: string[] = [];
   page.on('request', (r) => {

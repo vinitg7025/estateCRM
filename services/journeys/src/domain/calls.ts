@@ -14,7 +14,7 @@ export function outcomeAllowed(subject: SubjectType, outcome: CallOutcome): bool
   return subject === 'offer' || outcome === 'confirmed' || outcome === 'no_answer' || outcome === 'wrong_number';
 }
 
-/** price_changed acts as confirmed once the new price is saved (CR-014 step 5, S5-6). */
+/** price_changed acts as confirmed once the new price is saved (CR-019 step 5, S5-6). */
 export const isConfirming = (o: CallOutcome): boolean => o === 'confirmed' || o === 'price_changed';
 
 /** Default days to the next call when the caller names no date (S5-3). */

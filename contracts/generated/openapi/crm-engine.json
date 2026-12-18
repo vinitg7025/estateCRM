@@ -1921,7 +1921,7 @@
               "maxLength": 200
             },
             "maxItems": 4,
-            "description": "Plain sentences for the demand agent, e.g. \"Owner not willing to work with us\" (CR-014 step 5, S5-4). Empty when none."
+            "description": "Plain sentences for the demand agent, e.g. \"Owner not willing to work with us\" (CR-019 step 5, S5-4). Empty when none."
           },
           "bundle": {
             "type": [

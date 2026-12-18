@@ -1,5 +1,5 @@
 'use client';
-// Record screen (CR-014 step 1; brief §8.2 call mode, §8.6 open mode, §8.7 cleanup, rule 8.8 control budget).
+// Record screen (CR-019 step 1; brief §8.2 call mode, §8.6 open mode, §8.7 cleanup, rule 8.8 control budget).
 // Header: one-line facts, advertiser with tag, the phone large with dial and WhatsApp, age tag, small grey code, other ads
 // from the same number, Add another. A one-line status (the three axes live in History). Missing now (empty required
 // fields as inputs), Known details (collapsed, pencil per field). Six outcome buttons and Save and next. Five tabs:
@@ -17,6 +17,7 @@ import { NotesBox, OriginalAd } from './RecordExtras';
 import { PhotoManager } from './Photos';
 import type { Row } from '../inbox/InboxView';
 import { CALLS_QUEUE_KEY } from '../calls/CallsView';
+import { DEAL_DESK_ROLES, DealDeskShare } from '../dealdesk/DealDeskShare';
 import { useShell } from '../shell/ShellProvider';
 import { parsePrice } from './parse';
 import { AREA_UNITS, DEMAND_OUTCOMES, NO_NEXT_DATE, OUTCOMES, applyProposal, areaToSqft, defaultNextCall, formatInrShort, liveScore } from './call-screen';
@@ -28,13 +29,13 @@ type Field = {
   label: string;
   value: string | null;
   input?: 'text' | 'number' | 'price' | 'date' | 'owner' | 'furnishing' | 'basis-area' | 'choice' | 'movein';
-  /** Score key of a core field (CR-014 step 3, brief §14.1): it can be marked "Unknown, owner will not say". */
+  /** Score key of a core field (CR-019 step 3, brief §14.1): it can be marked "Unknown, owner will not say". */
   core?: string;
   options?: readonly string[];
 };
 
 const UNKNOWN = 'Unknown, owner will not say';
-/** Brief §8.4 value lists (CR-014 step 5, S5-9). */
+/** Brief §8.4 value lists (CR-019 step 5, S5-9). */
 const BUYER_TYPES = ['End user', 'Investor', 'Tenant (company)', 'Tenant (family)'] as const;
 const FINANCING = ['Self funded', 'Bank loan', 'Not sure'] as const;
 const MOVE_IN = ['Immediately', 'Within 1 month', '1 to 3 months', '3 to 6 months', 'Later'] as const;
@@ -85,7 +86,7 @@ function fieldsOf(kind: 'offer' | 'demand', f: Facts, r: Row | undefined, person
     { key: 'budget', label: 'Budget', value: price, input: 'price', core: 'budget' },
     { key: 'area', label: 'Area needed', value: r && (r.areaSqftMin ?? r.areaSqftMax) != null ? areaText(r) : null, input: 'basis-area', core: 'area' },
     { key: 'moveIn', label: 'Move in timing', value: s(f['moveInText']) ?? s(f['moveInBy']), input: 'movein', core: 'moveIn' },
-    // CR-014 step 3: brief §8.4 fields 7 and 9
+    // CR-019 step 3: brief §8.4 fields 7 and 9
     { key: 'buyerType', label: 'Buyer type', value: s(f['buyerType']), input: 'choice', options: BUYER_TYPES, core: 'buyerType' },
     { key: 'decisionMaker', label: 'Decision maker', value: s(f['decisionMaker']), input: 'text', core: 'decisionMaker' },
     { key: 'financing', label: 'Financing', value: s(f['financing']), input: 'choice', options: FINANCING, core: 'financing' },
@@ -113,6 +114,11 @@ export function RecordView({ code, mode }: { code: string; mode: 'call' | 'open'
   const person = useResource<Record<string, unknown>>(row?.personId ? `/v1/people/${row.personId}` : null);
   const curve = useResource<{ stage: string; dayCount: number }>(id ? `/v1/life-curves/${kind}/${id}` : null);
   const [tab, setTab] = useState<Tab>('Details');
+  // CR-021: Share on Deal Desk (supply records; the service re-checks the role and ownership)
+  const [deskOpen, setDeskOpen] = useState(false);
+  const onDesk = useResource<{ items: { offerId: string }[] }>(kind === 'offer' && id ? '/v1/deal-desk' : null, id ? { offerIds: id } : undefined);
+  const isShared = (onDesk.data?.items.length ?? 0) > 0;
+  const canShareDesk = kind === 'offer' && !!id && row?.side === 'Supply' && DEAL_DESK_ROLES.includes(shell.me.role);
   const [outcome, setOutcome] = useState<OutcomeKey | null>(null);
   const [nextDate, setNextDate] = useState(defaultNextCall('no_answer', todayIst()));
   // call note (brief §8.2 block 4): what the user typed, the proposals read from it, the corrected number
@@ -263,7 +269,7 @@ export function RecordView({ code, mode }: { code: string; mode: 'call' | 'open'
         },
         idempotencyKey: newIdempotencyKey(),
       });
-      // S5-2: what they told you is kept as a note on the record (24 h edit window, CR-015)
+      // S5-2: what they told you is kept as a note on the record (24 h edit window, CR-020)
       if (text) await call('POST', '/v1/notes', { body: { subjectType: kind, subjectId: f.id, text }, idempotencyKey: newIdempotencyKey() }).catch(() => undefined);
       shell.toast(`${o.label} saved for ${code}`);
       notifyDataChanged();
@@ -446,10 +452,23 @@ export function RecordView({ code, mode }: { code: string; mode: 'call' | 'open'
             </button>
           )}
           {row && row.seenIn.date && <span className="small muted">Seen in {seenText(row)}</span>}
-          <button type="button" className="btn sm" style={{ marginLeft: 'auto' }} onClick={addAnother}>
+          {isShared && <span className="chip good" title="Brokers can see the masked card">On Deal Desk</span>}
+          {canShareDesk && (
+            <button type="button" className="btn sm" style={{ marginLeft: 'auto' }} onClick={() => setDeskOpen(true)}>
+              {isShared ? 'Manage on Deal Desk' : 'Share on Deal Desk'}
+            </button>
+          )}
+          <button type="button" className="btn sm" style={canShareDesk ? undefined : { marginLeft: 'auto' }} onClick={addAnother}>
             Add another
           </button>
         </div>
+        {deskOpen && id && (
+          <DealDeskShare
+            offers={[{ id, code }]}
+            onClose={() => setDeskOpen(false)}
+            onDone={() => onDesk.reload()}
+          />
+        )}
         <div className="rec-phone">
           {row?.contactMasked ? (
             <span className="muted">Phone hidden (Pilot mode)</span>

@@ -16,17 +16,20 @@ that session. You do every step that involves signing in, passwords or secrets. 
    - Region: **South Asia (Mumbai)**, i.e. `ap-south-1`
    - Plan: Free → **Create new project**. Wait until the status is *Healthy* (1–2 minutes).
 4. ✅ Done 2026-09-30: project `estatesCRM`, ref **`tkbaakabwolgjnpdvwjs`** (URL `https://tkbaakabwolgjnpdvwjs.supabase.co`). It replaces the first pilot project `xzizchbnejzxkhemmpie` (2026-09-27), which is no longer used. (**Project Settings → General:** copy the **Reference ID** (about 20 lowercase letters). This is the *project ref*. It's
+4. ✅ Done 2026-10-02: project `11e-crm-pilot`, ref **`uflcrwgxiwqunhjsixdw`**, Mumbai. (The earlier ref `xzizchbnejzxkhemmpie` was created in Singapore, so it's not used: BRD A-10. Check the region before creating a project.) (**Project Settings → General:** copy the **Reference ID** (about 20 lowercase letters). This is the *project ref*. It's
    not secret, so you can send it in chat.)
 5. **Database → Extensions:** search for and check that **pgmq**, **pg_cron** and **pg_net** are in the list (don't enable
    them; our migration does). If any is missing, tell Claude, because it triggers a CR (data-hosting §7).
-6. In your terminal, in the project folder:
-   ```bash
-   npx supabase@2 login
-   ```
-   A browser window opens. Approve it. The access token is stored on your Mac, not in the repo.
-7. Tell Claude the project ref. Claude then runs `npx supabase@2 link --project-ref <ref>`. **When the terminal asks for
-   the database password, you type it.** Claude then applies the bootstrap (schemas, roles, extensions, Data API
-   exposure off) and the migrations.
+6. **Nothing is installed on your Mac.** The database is set up by the GitHub Actions workflow **deploy-database**:
+   1. Supabase → **Connect** (top bar) → **Session pooler** (port 5432, IPv4). Copy the connection string and replace
+      `[YOUR-PASSWORD]` with the database password from step 3. If the password has special characters, URL-encode them.
+   2. GitHub → repo **Settings → Secrets and variables → Actions → New repository secret**: name `SUPABASE_DB_URL`, value =
+      that string. Don't send it in chat.
+   3. GitHub → **Actions → deploy-database → Run workflow**, type `pilot`, then Run. It applies the platform setup (schemas,
+      roles, extensions, queues, schedules, alarms, buckets), then every service's migrations, then the platform checks.
+      Re-run it for each release that changes the database.
+7. Service role passwords (one per service, for the Vercel `<SERVICE>_DATABASE_URL`): Claude gives you one SQL snippet
+   for **Supabase → SQL Editor** (`alter role records_svc password '…'` × 7); you type the passwords in the browser.
 8. Later, for sign-in (section 3): **Authentication → URL Configuration**:
    - Site URL: `https://crm.11estates.in`
    - Redirect URLs: `http://localhost:3000/auth/callback`, `https://*-sarangbondre.vercel.app/auth/callback`,
@@ -44,14 +47,25 @@ that session. You do every step that involves signing in, passwords or secrets. 
    |---|---|---|
    | `/public/v1/{listings,projects,demand-posts,changes}…` | listings (`/public` stripped) | 11estates.in website, `X-Api-Key` |
    | `/svc/<service>/internal/v1/{relay,drain/…,jobs/…}`, `/svc/<service>/health/…` | that service (`/svc/<service>` stripped) | Supabase pg_cron scheduler, `X-Cron-Secret` |
+   | `/svc/records/v1/{vocabulary,micromarkets}` | records (`/svc/records` stripped) | intake (service token), since bindings can't form cycles |
    | everything else | web | staff app + gateway |
 
 4. **Environment variables** (Project → Settings → Environment Variables, Production and Preview). You type the secrets;
-   Claude gives you the list. Don't set the binding variables (`RECORDS_URL`, `INTAKE_URL`, `JOURNEYS_URL`, `LISTINGS_URL`,
-   `WEB_URL`, `SVC_<SERVICE>_URL`): Vercel injects them. Per-service values use the service prefix, e.g.
+   Claude gives you the list. Don't set `RECORDS_URL`, `INTAKE_URL`, `JOURNEYS_URL`, `LISTINGS_URL`, `WEB_URL` or `SVC_<SERVICE>_URL`: bindings and
+   `VERCEL_PROJECT_PRODUCTION_URL` provide them. Per-service values use the service prefix, e.g.
    `RECORDS_DATABASE_URL`, `RECORDS_CRON_SECRET` (the services read `<SERVICE>_<NAME>` as well as the plain name).
    **Variables are shared by all 7 services in one project: never set a plain `DATABASE_URL`, `CRON_SECRET`, `POOL_MAX` or
    `SERVICE_CREDENTIAL`.** The plain name wins over the prefixed one, so one value would reach every service.
+   Outside `local`/`test`, records also needs `RECORDS_CONTACT_HASH_SECRET` and `RECORDS_SCAN_SALT`, and listings needs
+   `LISTINGS_SCAN_SALT`. The two scan salts must be the **same value**: listings compares its hashes with the scan terms
+   records hashes.
+   Each backend service's `buildCommand` builds only its dependencies (`--filter=@11e/<svc>^...`), never the service
+   itself. If the service's own `dist/` exists, Vercel's Hono preset ships `dist/` as the function root, beside the
+   repository's CommonJS `package.json`, and every function exits with "Cannot use import statement outside a module".
+   Without `dist/`, Vercel compiles `index.ts` itself into `.mjs`. Journeys also needs `includeFiles` for pdfkit's
+   standard fonts: @react-pdf loads them with a runtime `require` that the file tracer misses.
+   Offline check that matches production: `vercel build`, then load each `.vercel/output/services/<svc>/functions/index.func`
+   with plain Node and call `/health/ready`.
 5. Offline check: `vercel build` of the whole services project succeeds (2026-09-30). `vercel dev -L` (beta) couldn't start
    all 7 services locally (its dependency installer crashes), so use `pnpm dev` locally. The first preview deployment is the
    routing test.

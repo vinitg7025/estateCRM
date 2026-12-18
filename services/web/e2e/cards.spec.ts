@@ -13,9 +13,9 @@ async function cardFor(page: Page, kicker: string) {
 
 const CARDS: { role: E2eRole; say: string; kicker: string }[] = [
   { role: 'operator', say: '/upload', kicker: 'Upload' },
-  // CR-014 step 6: /review opens the Review screen (Inbox table); the upload review card is its second tab
+  // CR-019 step 6: /review opens the Review screen (Inbox table); the upload review card is its second tab
   { role: 'demand', say: '/add demand', kicker: 'Quick add' },
-  { role: 'supply', say: '/add supply', kicker: 'Quick add' }, // CR-014 step 3: /add supply opens the one-page Quick add (brief §9.1)
+  { role: 'supply', say: '/add supply', kicker: 'Quick add' }, // CR-019 step 3: /add supply opens the one-page Quick add (brief §9.1)
   { role: 'demand', say: 'Qualify DEM-000127', kicker: 'Qualify' },
   { role: 'demand', say: 'matches for DEM-000127', kicker: 'Matches' },
   { role: 'supply', say: 'Called the owner about INV-00452, available now', kicker: 'Call outcome' },
@@ -41,7 +41,7 @@ for (const c of CARDS) {
   });
 }
 
-// CR-014 step 1: views open as screens in the main area (no side panel).
+// CR-019 step 1: views open as screens in the main area (no side panel).
 const SCREENS: { role: E2eRole; say: string; title: RegExp | string }[] = [
   { role: 'operator', say: '/review', title: 'Review' },
   { role: 'supply', say: '/calls', title: 'Calls' },

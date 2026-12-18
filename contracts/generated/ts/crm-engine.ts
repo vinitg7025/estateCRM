@@ -434,7 +434,7 @@ export interface components {
                 flag: "price_above_budget" | "reconfirm" | "area_basis_unknown" | "market_unknown";
                 detail?: string;
             }[];
-            /** @description Plain sentences for the demand agent, e.g. "Owner not willing to work with us" (CR-014 step 5, S5-4). Empty when none. */
+            /** @description Plain sentences for the demand agent, e.g. "Owner not willing to work with us" (CR-019 step 5, S5-4). Empty when none. */
             notes?: string[];
             bundle?: {
                 /** @enum {string} */

@@ -1,6 +1,6 @@
 # ADR-0009: Screens in the main area; chat as a command bar
 
-- Status: Accepted (CR-014 step 1, approved 2026-12-03)
+- Status: Accepted (CR-019 step 1, approved 2026-12-03)
 - Date: 2026-12-03
 - Supersedes: the main-area part of ADR-0007 (the conversation as home, larger views in a side panel). The BFF part of
   ADR-0007 stands.

@@ -12,7 +12,7 @@ import { encodeCursor } from '@11e/http';
 import type { Http } from './http.js';
 
 export function registerSubjectRoutes(svc: Service<operations>, http: Http): void {
-  // CR-015 C15-4: notes on a record.
+  // CR-020 C15-4: notes on a record.
   svc.op('listNotes', async (c, { query }) => {
     const p = http.staff(c);
     const r = await http.tx(c, (tx) =>

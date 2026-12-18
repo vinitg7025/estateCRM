@@ -1,4 +1,4 @@
-// Completeness score (CR-014 step 3, brief §14): ten core fields per side, one point each; a field marked
+// Completeness score (CR-019 step 3, brief §14): ten core fields per side, one point each; a field marked
 // "Unknown, owner will not say" counts as filled; fields 11 and up never count. Ready to match (§14.4) lists the
 // first missing field so the record can say "Add price to match". Pure.
 

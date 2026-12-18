@@ -1,4 +1,4 @@
-// CR-014 step 2 row enrichment (developer brief §13.2, §15.1, §15.5, §15.7, §15.8, §16.1): side source, tags, flags,
+// CR-019 step 2 row enrichment (developer brief §13.2, §15.1, §15.5, §15.7, §15.8, §16.1): side source, tags, flags,
 // Other opportunities, localities and blank prices filled from the text. Runs after a row is normalised. Pure.
 import { LOCALITY_VARIANTS } from './localities.js';
 import { isBrokerAdvert, splitUnits } from './split-units.js';
@@ -140,7 +140,7 @@ export function enrichRow(f: Record<string, unknown>, input: EnrichInput): void 
     (f['recordScope'] !== null && f['recordScope'] !== 'Property');
   if (/\b(sale|lease)\b/.test(dt) && /\b(jv|equity|partnership)\b/.test(dt)) flags.add('deal_conflict');
 
-  // Splitting and broker adverts (CR-014 step 3, brief §15.2): only ads the file did not split already, supply only.
+  // Splitting and broker adverts (CR-019 step 3, brief §15.2): only ads the file did not split already, supply only.
   const fileSplit = !!(input.get('parent_record_id') ?? '').trim() || !!f['splitIndex'];
   const hasPrice = !priceBlank || f['saleRateInr'] != null;
   const hasArea = f['areaSqftMin'] != null || f['areaSqftMax'] != null || f['landAreaSqft'] != null;

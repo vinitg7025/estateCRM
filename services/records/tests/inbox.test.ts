@@ -1,4 +1,4 @@
-// CR-014 step 1: the Inbox (one list over offers and demands, contacts by Pilot mode, Unsure side, state, matches),
+// CR-019 step 1: the Inbox (one list over offers and demands, contacts by Pilot mode, Unsure side, state, matches),
 // the tile counts and the bulk actions (side change, Not relevant).
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -43,7 +43,7 @@ async function setup() {
     newPerson: { name: 'Inbox Buyer', phones: ['9000600002'] },
   });
   expect(d.status).toBe(201);
-  // CR-014 step 4: listings judged the offer against rules L1 to L9 (Ready to list follows its answer)
+  // CR-019 step 4: listings judged the offer against rules L1 to L9 (Ready to list follows its answer)
   await h.deliver({
     eventType: 'offer.listability_changed.v1',
     tenantId: t,
@@ -134,7 +134,7 @@ describe('POST /v1/inbox/bulk', () => {
     const sup = await h.staff(t, 'Supply agent');
     await ingest(t, [
       toIntakeRow(supplyRow({ record_id: 'u1', review_reason: 'side defaulted to supply', needs_review: true })),
-      // a different unit from the same phone (CR-014 step 3: an identical ad would be a repost of u1)
+      // a different unit from the same phone (CR-019 step 3: an identical ad would be a repost of u1)
       toIntakeRow(supplyRow({ record_id: 'u2', review_reason: 'side defaulted to supply', needs_review: true, area_sqft_min: 2400 }), 2),
     ]);
     const unsure = await h.call('GET', '/v1/inbox?side=Unsure', sup);
@@ -168,7 +168,7 @@ describe('POST /v1/inbox/bulk', () => {
   });
 });
 
-describe('GET /v1/match-list (CR-014 step 6, brief 10.3, T44)', () => {
+describe('GET /v1/match-list (CR-019 step 6, brief 10.3, T44)', () => {
   it('one row per match with the score, both sides, a why-it-fits sentence, flags and status; a rejected pair never returns', async () => {
     const { t, sup, offer, demand } = await setup();
     const matchId = randomUUID();
@@ -200,7 +200,7 @@ describe('GET /v1/match-list (CR-014 step 6, brief 10.3, T44)', () => {
   });
 });
 
-describe('Review (CR-014 step 6, brief 15.4)', () => {
+describe('Review (CR-019 step 6, brief 15.4)', () => {
   it('review=true lists what a person must decide in the five-group order; Apply suggestion, Mark not real and the 100-row cap', async () => {
     const t = await readyTenant(h);
     const sup = await h.staff(t, 'Supply agent');

@@ -1,7 +1,7 @@
-# CR-014 step 4: Listing (List buttons, rules L1 to L9, privacy scan, Listings screen, photos)
+# CR-019 step 4: Listing (List buttons, rules L1 to L9, privacy scan, Listings screen, photos)
 
-Status: **APPROVED 2026-12-04** (owner replied `APPROVED: CR-014 step 4`; S4-1 to S4-9 as recommended, including sharp). Work stays local; nothing is committed.
-Parent: [CR-014](CR-014.md) (approved 2026-12-03). Brief step 4 (§21.2): sections 11 (except 11.5, step 7), 17, and the
+Status: **APPROVED 2026-12-04** (owner replied `APPROVED: CR-019 step 4`; S4-1 to S4-9 as recommended, including sharp). Work stays local; nothing is committed.
+Parent: [CR-019](CR-019.md) (approved 2026-12-03). Brief step 4 (§21.2): sections 11 (except 11.5, step 7), 17, and the
 photo upload of 32.6. Owner tests: T30 to T34, T47 to T53, T129 to T133.
 
 When approved, this one approval re-approves Stages 2, 3 and 4 for these changes only, as for steps 1 to 3.
@@ -97,4 +97,4 @@ Estimated build time: about 1.5 to 2 days.
 - Listing everything is a person's choice: nothing is listed automatically.
 
 ## Approval
-Reply with exactly `APPROVED: CR-014 step 4`, and answer S4-1 to S4-9 (or say "as recommended").
+Reply with exactly `APPROVED: CR-019 step 4`, and answer S4-1 to S4-9 (or say "as recommended").

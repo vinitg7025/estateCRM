@@ -37,7 +37,7 @@ export interface OfferRow {
   furnishing: string | null;
   unit_count: number | null;
   source_type: string | null;
-  /** CR-014 step 6: newspaper or channel of the ad (Source quality). */
+  /** CR-019 step 6: newspaper or channel of the ad (Source quality). */
   source_name: string | null;
   completeness: number | null;
   /** listings' answer to rules L1 to L9 (Ready to list). */

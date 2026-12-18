@@ -1,4 +1,4 @@
-// CR-014 step 5 (brief §8.2 to §8.5, T37, T38, T40): the call screen's pure helpers.
+// CR-019 step 5 (brief §8.2 to §8.5, T37, T38, T40): the call screen's pure helpers.
 import { describe, expect, it } from 'vitest';
 import { AREA_UNITS, DEMAND_OUTCOMES, NO_NEXT_DATE, OUTCOMES, applyProposal, areaToSqft, defaultNextCall, formatInrShort, liveScore, nextWorkingDay } from '../../src/ui/record/call-screen';
 

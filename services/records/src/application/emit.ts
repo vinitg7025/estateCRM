@@ -9,7 +9,7 @@ import type { Tx } from './ports.js';
 
 const PRICE_HISTORY_FIELDS = ['salePriceInrMin', 'salePriceInrMax', 'rentMonthlyInrMin', 'rentMonthlyInrMax', 'depositInr'] as const;
 
-/** CR-014 step 3: keeps the stored score equal to the facts every event carries (recomputed on every write). */
+/** CR-019 step 3: keeps the stored score equal to the facts every event carries (recomputed on every write). */
 async function storeOfferScore(tx: Tx, v: OfferView) {
   const { completeness } = offerReadiness(v);
   if (v.offer.completeness !== completeness) await tx.store.update('offers', v.offer.id, { completeness });
@@ -73,7 +73,7 @@ export async function emitPriceChanged(
   const prev = priceSnapshot(before) as Record<string, number | null | undefined>;
   const cur = priceSnapshot(after) as Record<string, number | null | undefined>;
   if (JSON.stringify(prev) === JSON.stringify(cur)) return false;
-  // CR-014 step 5 (S5-6): the old and new value of every price field that moved, kept for the History tab
+  // CR-019 step 5 (S5-6): the old and new value of every price field that moved, kept for the History tab
   const rows = PRICE_HISTORY_FIELDS.filter((k) => (prev[k] ?? null) !== (cur[k] ?? null)).map((field) => ({
     id: randomUUID(),
     offer_id: after.id,

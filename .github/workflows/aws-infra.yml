@@ -1,0 +1,83 @@
+# AWS infrastructure (CR-018): terraform plan/apply of infra/aws. Run by hand: Actions → "aws-infra" → Run workflow.
+# Needs: the "aws" environment (with a required reviewer), repository variables AWS_DEPLOY_ROLE_ARN and AWS_STATE_BUCKET
+# (bootstrap stack outputs), AWS_DOMAIN (e.g. crm.11estates.in), SUPABASE_URL, and optionally ALARM_EMAIL.
+name: aws-infra
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: plan | apply
+        required: true
+        default: plan
+      launch:
+        description: Start the services (only after images are pushed, secrets written and the certificate DNS record added)
+        type: boolean
+        default: false
+      force_unlock:
+        description: Lock ID to release first (only after an interrupted run left the state locked)
+        required: false
+        default: ''
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: aws-infra
+  cancel-in-progress: false
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    environment: aws
+    timeout-minutes: 120 # the launch apply waits for the certificate's DNS validation
+    defaults:
+      run:
+        working-directory: infra/aws
+    env:
+      TF_IN_AUTOMATION: '1'
+      TF_VAR_domain: ${{ vars.AWS_DOMAIN }}
+      TF_VAR_supabase_url: ${{ vars.SUPABASE_URL }}
+      TF_VAR_alarm_email: ${{ vars.ALARM_EMAIL }}
+      TF_VAR_launch: ${{ github.event.inputs.launch }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.4
+      - name: Check settings
+        run: |
+          [ -n "$TF_VAR_domain" ] || { echo "::error::Set the repository variable AWS_DOMAIN"; exit 1; }
+          [ -n "$TF_VAR_supabase_url" ] || { echo "::error::Set the repository variable SUPABASE_URL"; exit 1; }
+      - run: terraform init -input=false -backend-config="bucket=${{ vars.AWS_STATE_BUCKET }}" -backend-config="region=ap-south-1"
+      - name: Certificate issued? (launch only; otherwise show the DNS record ACM is waiting for)
+        if: github.event.inputs.launch == 'true'
+        run: |
+          ARN=$(aws acm list-certificates --certificate-statuses PENDING_VALIDATION ISSUED FAILED \
+            --query "CertificateSummaryList[?DomainName=='$TF_VAR_domain'].CertificateArn | [0]" --output text)
+          [ "$ARN" != "None" ] && [ -n "$ARN" ] || { echo "::error::No certificate for $TF_VAR_domain yet: run apply with launch off first"; exit 1; }
+          STATUS=$(aws acm describe-certificate --certificate-arn "$ARN" --query Certificate.Status --output text)
+          echo "Certificate for $TF_VAR_domain: $STATUS"
+          if [ "$STATUS" != "ISSUED" ]; then
+            {
+              echo "### Certificate not issued yet ($STATUS)"
+              echo "Add this record at the domain's DNS provider (name.com: Host = the name without \".${TF_VAR_domain#*.}.\")."
+              aws acm describe-certificate --certificate-arn "$ARN" \
+                --query 'Certificate.DomainValidationOptions[].ResourceRecord' --output table
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - name: Release a stale state lock
+        if: github.event.inputs.force_unlock != ''
+        env:
+          LOCK_ID: ${{ github.event.inputs.force_unlock }}
+        run: |
+          [[ "$LOCK_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::force_unlock must be a lock ID"; exit 1; }
+          terraform force-unlock -force "$LOCK_ID"
+      - run: terraform plan -input=false -out=tfplan
+      - if: github.event.inputs.action == 'apply'
+        run: terraform apply -input=false tfplan
+      - name: Outputs
+        if: github.event.inputs.action == 'apply'
+        run: terraform output | tee -a "$GITHUB_STEP_SUMMARY"

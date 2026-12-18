@@ -93,7 +93,7 @@ export function daysBetween(fromIso: string, to: Date): number {
 }
 
 /**
- * The period before a preset's range, of the same length (CR-014 step 6, brief 12.2): yesterday for Today, the same days
+ * The period before a preset's range, of the same length (CR-019 step 6, brief 12.2): yesterday for Today, the same days
  * of the week before for This week, the same days of the previous month for This month (capped at its length).
  */
 export function previousRange(preset: 'today' | 'this_week' | 'this_month', range: DayRange): DayRange {

@@ -1,7 +1,7 @@
-# CR-014 step 6: Matches, Dashboards, Review
+# CR-019 step 6: Matches, Dashboards, Review
 
-Status: **APPROVED 2026-12-05** (owner replied `APPROVED: CR-014 step 6`; S6-1 to S6-10 as recommended). **Built 2026-12-05** (S6-01 to S6-09; owner tests in STATUS). Work stays local; nothing is committed.
-Parent: [CR-014](CR-014.md) (approved 2026-12-03). Brief step 6 (§21.2): sections 10, 12, 15.4. Owner tests: T44, T45, T46.
+Status: **APPROVED 2026-12-05** (owner replied `APPROVED: CR-019 step 6`; S6-1 to S6-10 as recommended). **Built 2026-12-05** (S6-01 to S6-09; owner tests in STATUS). Work stays local; nothing is committed.
+Parent: [CR-019](CR-019.md) (approved 2026-12-03). Brief step 6 (§21.2): sections 10, 12, 15.4. Owner tests: T44, T45, T46.
 
 When approved, this one approval re-approves Stages 2, 3 and 4 for these changes only, as for steps 1 to 5.
 
@@ -98,4 +98,4 @@ Estimated build time: about 3 days (Dashboards and Matches are the larger parts)
 - Matching still never contacts anyone by itself.
 
 ## Approval
-Reply with exactly `APPROVED: CR-014 step 6`, and answer S6-1 to S6-10 (or say "as recommended").
+Reply with exactly `APPROVED: CR-019 step 6`, and answer S6-1 to S6-10 (or say "as recommended").

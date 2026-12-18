@@ -1,4 +1,4 @@
-// CR-014 step 3 (brief §15.2): splitting one ad into units, sibling price units and broker adverts. Pure domain.
+// CR-019 step 3 (brief §15.2): splitting one ad into units, sibling price units and broker adverts. Pure domain.
 import { describe, expect, it } from 'vitest';
 import { isBrokerAdvert, splitUnits, unitFromSiblings } from '../../src/domain/split-units.js';
 

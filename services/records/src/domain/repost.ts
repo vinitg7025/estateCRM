@@ -1,4 +1,4 @@
-// Repost rule (CR-014 step 3, brief §15.3 P4 to P6): the same property seen again from the same phone. P4: locality,
+// Repost rule (CR-019 step 3, brief §15.3 P4 to P6): the same property seen again from the same phone. P4: locality,
 // config, area within 3% and price within 5% all match → the same offer (a sighting; Last seen moves, Last confirmed
 // does not). P5: with area or price missing on either side, the project name must match and the ad texts be at least
 // 90% alike. Anything short of that is never merged here (P6): it is either a new record or, when locality and config

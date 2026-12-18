@@ -1,4 +1,4 @@
-// Photo renditions with sharp (CR-014 step 4, S4-7, brief §32.6): orientation applied, resized to 1,600 px on the long
+// Photo renditions with sharp (CR-019 step 4, S4-7, brief §32.6): orientation applied, resized to 1,600 px on the long
 // side (never enlarged), JPEG, and every metadata block dropped (sharp keeps none unless asked), so EXIF and the GPS
 // position never leave listings. A 400 px thumbnail is made the same way. HEIC needs a decoder the prebuilt sharp
 // does not carry; such files fail here with a clear message and staff upload a JPG instead.

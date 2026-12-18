@@ -189,7 +189,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Dashboards page of CR-014 step 6 (brief §12): Stock, Listings, Pipeline and Data health on one page, with a period switch
+         * Dashboards page of CR-019 step 6 (brief §12): Stock, Listings, Pipeline and Data health on one page, with a period switch
          * @description Every number respects the period except Stock (the current total). Each tile carries its value for the previous period and the change; each block says when its newest event was applied (dataAsOf) and stale=true when that is older than 60 minutes (brief 12.3). Tiles open filtered lists through `drillDown` or `link`.
          */
         get: operations["getOverviewDashboard"];
@@ -671,7 +671,7 @@ export interface components {
                 drillDown?: components["schemas"]["QueryPlan"];
             }[];
             drillDown?: components["schemas"]["QueryPlan"];
-            /** @description The same figure for the previous period (CR-014 step 6) */
+            /** @description The same figure for the previous period (CR-019 step 6) */
             previousValue?: number | null;
             /** @description value minus previousValue, e.g. +312 vs last week */
             changeVsPrevious?: number | null;

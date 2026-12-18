@@ -4,6 +4,8 @@ import { decideDowngrade } from '../domain/autoDowngrade.js';
 import type { CeilingResult } from '../domain/ceiling.js';
 import { computeDemandCeiling, computeOfferCeiling, computeProjectCeiling, firstReason, reasonsBelow, REASON_MESSAGES, REASON_SHORT } from '../domain/ceiling.js';
 import type { ReasonCode } from '../domain/ceiling.js';
+import { dealDeskMandate, dealDeskReasons } from '../domain/dealDesk.js';
+import type { DealDeskReason } from '../domain/dealDesk.js';
 import { hasContactLikeDigits, publicIdFrom } from '../domain/ids.js';
 import { demandLabel, supplyLabel } from '../domain/labels.js';
 import { changeType, isVisible, rank } from '../domain/levels.js';
@@ -257,7 +259,7 @@ async function build(
     const o = facts.offer;
     const projectPub = facts.project ? await store.getPublication('project', facts.project.id) : undefined;
     const projectPublicId = projectPub && isVisible(projectPub.level) ? projectPub.publicId : null;
-    // CR-014 step 4 (§32.6): checked photos at either level when Show photos is on (default: on at With details only)
+    // CR-019 step 4 (§32.6): checked photos at either level when Show photos is on (default: on at With details only)
     const showPhotos = pub.showPhotos ?? pub.level === 'Public';
     const photos = showPhotos ? await offerPhotos(s, store, o, pub) : [];
     const payload = publicOffer({
@@ -496,7 +498,7 @@ export async function reconcile(
     before.ceiling !== pub.ceiling ||
     before.reasons !== pub.ceilingReasons.join(',') ||
     before.life !== pub.lifeStage;
-  // CR-014 step 4: tell records whether the offer passes L1 to L9 (Ready to list, the List button's reason).
+  // CR-019 step 4: tell records whether the offer passes L1 to L9 (Ready to list, the List button's reason).
   if (type === 'offer') {
     const anon = reasonsBelow(result.reasons as ReasonCode[], 'Anonymous');
     const listable = rank(result.ceiling) >= rank('Anonymous');
@@ -519,8 +521,61 @@ export async function reconcile(
   if (changed) await savePublication(s, store, pub);
   if (changed || options.refresh || isVisible(pub.level) || before.level !== pub.level)
     await syncProjection(s, store, pub, facts, settings, { rewrite: options.refresh === true });
+  if (facts.type === 'offer') await refreshDealDesk(s, store, pub, facts.offer);
   if (options.cascade !== false) await cascade(s, store, facts, options);
   return pub;
+}
+
+const UNSHARE_REASON: Partial<Record<DealDeskReason, 'closed' | 'retired' | 'merged' | 'voided'>> = {
+  closed: 'closed',
+  retired: 'retired',
+  source_unwilling: 'retired',
+  merged: 'merged',
+  voided: 'voided',
+};
+
+/**
+ * CR-021: keeps a shared offer's Deal Desk card in step with the offer. When the offer is no longer eligible (closed,
+ * retired, merged, voided, out of scope...) it is taken off the Deal Desk in the same transaction; otherwise
+ * the masked card is rebuilt and stored when its content changed.
+ */
+export async function refreshDealDesk(s: Services, store: Store, pub: Publication, offer: OfferFacts): Promise<void> {
+  const row = await store.getDealDesk(offer.id);
+  if (!row) return;
+  const reasons = dealDeskReasons(offer);
+  if (reasons.length) {
+    await store.deleteDealDesk(offer.id);
+    await savePublication(s, store, pub);
+    await store.emitDealDeskUnshared({
+      offerId: offer.id,
+      publicId: row.publicId,
+      reason: reasons.map((r) => UNSHARE_REASON[r]).find((r) => r !== undefined) ?? 'ineligible',
+      version: pub.version,
+    });
+    await store.emitAudit({
+      action: 'deal_desk.auto_unshared',
+      actorUserId: SYSTEM_ACTOR,
+      subjectType: 'offer',
+      subjectId: offer.id,
+      via: 'system',
+      details: { reason: reasons[0] as string },
+    });
+    return;
+  }
+  const now = s.clock.now();
+  const mandate = dealDeskMandate({ offer, publicId: row.publicId, sharedAt: row.sharedAt, updatedAt: row.updatedAt });
+  const hash = s.sha256(contentOf(mandate as unknown as Record<string, unknown>));
+  if (hash === row.payloadHash) return;
+  mandate.updatedAt = now.toISOString();
+  await store.upsertDealDesk({
+    ...row,
+    code: offer.code,
+    payload: mandate as unknown as Record<string, unknown>,
+    payloadHash: hash,
+    segment: mandate.segment,
+    dealType: mandate.dealType,
+    updatedAt: now,
+  });
 }
 
 async function cascade(s: Services, store: Store, facts: Facts, options: ReconcileOptions) {

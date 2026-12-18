@@ -44,7 +44,7 @@ export interface ApiDeps {
   /** Users, invitations, audit log and notifications (WEB-04). */
   users: Users;
   audit: AuditAndNotifications;
-  /** Tenant settings, Export log, access log (CR-014 step 1). */
+  /** Tenant settings, Export log, access log (CR-019 step 1). */
   settings: Settings;
   /** Relay, drain q_web and jobs (needs the database). */
   platform?: PlatformDeps;
@@ -87,7 +87,7 @@ export function buildApi(deps: ApiDeps): WebService {
     mapped(async (c) => {
       const staff = staffOf(c);
       const me = deps.sessions.me(staff, deps.environment);
-      // CR-014 step 1: the pilot notice follows the tenant's Pilot mode setting.
+      // CR-019 step 1: the pilot notice follows the tenant's Pilot mode setting.
       const { pilotMode } = await deps.settings.get(staff.tenantId);
       return c.json({ ...me, environment: { ...me.environment, pilot: pilotMode } });
     }),

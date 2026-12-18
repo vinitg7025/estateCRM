@@ -7,6 +7,7 @@ import { queueSend, writeEvent } from '@11e/outbox';
 import type {
   ApiKeyRow,
   ChangeRow,
+  DealDeskRow,
   MergeLogEntry,
   PrivateTermRow,
   PublicCursor,
@@ -32,6 +33,7 @@ import type {
 import { SCHEMA, SERVICE } from '../config.js';
 import type {
   ApiKeyTable,
+  DealDeskItemTable,
   DemandInputTable,
   ListingsDb,
   OfferInputTable,
@@ -102,6 +104,8 @@ function offerOf(r: Selectable<OfferInputTable>): OfferFacts {
     sourceUnwilling: r.source_unwilling,
     tags: r.tags,
     advertiserType: r.advertiser_type,
+    yieldPct: n(r.yield_pct),
+    ownerUserId: r.owner_user_id,
   };
 }
 
@@ -158,6 +162,8 @@ function offerRow(o: OfferFacts) {
     source_unwilling: o.sourceUnwilling,
     tags: o.tags,
     advertiser_type: o.advertiserType,
+    yield_pct: o.yieldPct,
+    owner_user_id: o.ownerUserId,
   };
 }
 
@@ -279,6 +285,21 @@ function itemOf(r: Selectable<PublicItemTable>): PublicItemRow {
     payloadHash: r.payload_hash,
     publishedAt: r.published_at,
     priceSortInr: n(r.price_sort_inr),
+  };
+}
+
+function dealDeskOf(r: Selectable<DealDeskItemTable>): DealDeskRow {
+  return {
+    offerId: r.offer_id,
+    code: r.code,
+    publicId: r.public_id,
+    payload: r.payload,
+    payloadHash: r.payload_hash,
+    segment: r.segment,
+    dealType: r.deal_type,
+    sharedAt: r.shared_at,
+    sharedBy: r.shared_by,
+    updatedAt: r.updated_at,
   };
 }
 
@@ -572,6 +593,42 @@ export function createStore(trx: Transaction<ListingsDb>, tenantId: string, corr
         .insertInto('public_item', row)
         .onConflict((oc) => oc.columns(['tenant_id', 'id']).doUpdateSet(row))
         .execute();
+    },
+    async getDealDesk(offerId) {
+      const r = await t.selectFrom('deal_desk_item').selectAll().where('offer_id', '=', offerId).executeTakeFirst();
+      return r ? dealDeskOf(r) : undefined;
+    },
+    async upsertDealDesk(row) {
+      const v = {
+        offer_id: row.offerId,
+        code: row.code,
+        public_id: row.publicId,
+        payload: JSON.stringify(row.payload),
+        payload_hash: row.payloadHash,
+        segment: row.segment,
+        deal_type: row.dealType,
+        shared_at: row.sharedAt,
+        shared_by: row.sharedBy,
+        updated_at: now(),
+      };
+      await t
+        .insertInto('deal_desk_item', v)
+        .onConflict((oc) => oc.columns(['tenant_id', 'offer_id']).doUpdateSet(v))
+        .execute();
+    },
+    async deleteDealDesk(offerId) {
+      await t.deleteFrom('deal_desk_item').where('offer_id', '=', offerId).execute();
+    },
+    async listDealDesk(f, limit, after) {
+      let q = t.selectFrom('deal_desk_item').selectAll();
+      if (f.segment) q = q.where('segment', '=', f.segment);
+      if (f.dealType === 'Sale') q = q.where('deal_type', 'in', ['Sale', 'Sale|Lease']);
+      if (f.dealType === 'Lease') q = q.where('deal_type', 'in', ['Lease', 'Sale|Lease']);
+      if (f.offerIds) q = q.where('offer_id', 'in', f.offerIds.length ? [...f.offerIds] : [crypto.randomUUID()]);
+      if (after)
+        q = q.where(sql<boolean>`(shared_at, offer_id) < (${new Date(after.t)}::timestamptz, ${after.id}::uuid)`);
+      const rows = await q.orderBy('shared_at', 'desc').orderBy('offer_id', 'desc').limit(limit).execute();
+      return rows.map(dealDeskOf);
     },
     async deletePublicItem(id) {
       await t.deleteFrom('public_item').where('id', '=', id).execute();
@@ -1058,6 +1115,35 @@ export function createStore(trx: Transaction<ListingsDb>, tenantId: string, corr
         correlationId,
         producer: SERVICE,
         data: { offerId: b.offerId, found: b.found },
+      });
+    },
+    async emitDealDeskShared(e) {
+      await writeEvent(trx, {
+        eventType: 'deal_desk.shared.v1',
+        tenantId,
+        aggregateType: 'deal_desk',
+        aggregateId: e.offerId,
+        aggregateVersion: e.version,
+        correlationId,
+        producer: SERVICE,
+        data: { offerId: e.offerId, publicId: e.publicId, sharedBy: e.sharedBy },
+      });
+    },
+    async emitDealDeskUnshared(e) {
+      await writeEvent(trx, {
+        eventType: 'deal_desk.unshared.v1',
+        tenantId,
+        aggregateType: 'deal_desk',
+        aggregateId: e.offerId,
+        aggregateVersion: e.version,
+        correlationId,
+        producer: SERVICE,
+        data: {
+          offerId: e.offerId,
+          publicId: e.publicId,
+          reason: e.reason,
+          ...(e.unsharedBy ? { unsharedBy: e.unsharedBy } : {}),
+        },
       });
     },
     async emitAudit(a) {

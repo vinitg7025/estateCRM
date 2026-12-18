@@ -64,7 +64,7 @@ describe('offers', () => {
     await h.event('offer.created.v1', data);
     const r = await call(h, 'GET', `/v1/offers/${data.code}/publication`, await h.staff('Data operator'));
     expect(r.status).toBe(200);
-    // CR-014 step 4: the first listability answer for records is saved with the publication (one more version)
+    // CR-019 step 4: the first listability answer for records is saved with the publication (one more version)
     expect(r.headers.get('etag')).toBe('"3"');
     const body = (await r.json()) as Record<string, unknown>;
     expect(body).toMatchObject({
@@ -94,7 +94,7 @@ describe('offers', () => {
       label: 'For Rent',
       agentReraNumber: 'MahaRERA registration pending',
     });
-    // CR-014 step 4: Anonymous carries checked photos only when Show photos is on (off by default)
+    // CR-019 step 4: Anonymous carries checked photos only when Show photos is on (off by default)
     expect(served?.payload['photos']).toEqual([]);
     expect(await feed(body.publicId)).toEqual([{ change_type: 'published', level: 'Anonymous' }]);
     const events = await outbox(data.offerId);
@@ -156,7 +156,7 @@ describe('offers', () => {
     const { data } = await publicReadyOffer({ amenities: ['Gym', 'call 99 200 11 888 or mail owner@example.com'] });
     const r = await call(h, 'PUT', `/v1/offers/${data.offerId}/publication`, await h.staff('Supply agent'), {
       level: 'Public',
-      publicDescription: 'ignored since CR-014 step 4',
+      publicDescription: 'ignored since CR-019 step 4',
     });
     expect(r.status).toBe(422);
     const problem = (await r.json()) as { code: string; errors: { code: string; message: string }[] };
@@ -173,7 +173,7 @@ describe('offers', () => {
     expect(state.level).toBe('Private');
     expect(state.lastScan.result).toBe('blocked');
     expect(state.publicDescription).toBeNull();
-    // CR-014 step 6 (brief 15.4): records is told, so the offer lands in Review group 5
+    // CR-019 step 6 (brief 15.4): records is told, so the offer lands in Review group 5
     const blocked = await h.deps.db
       .selectFrom('outbox')
       .select(['payload'])
@@ -192,7 +192,7 @@ describe('offers', () => {
       { kind: 'unit', token: 'b 1203' },
     ]);
     await runWork(h.deps.services, { kind: 'scan-terms', tenantId: h.tenant, propertyId: data.propertyId });
-    // CR-014 step 4: the generated text carries public fields; a building name typed into one is caught
+    // CR-019 step 4: the generated text carries public fields; a building name typed into one is caught
     await h.event('offer.updated.v1', { ...data, amenities: ['Club house of Sea-Breeze'] });
     const r = await call(h, 'PUT', `/v1/offers/${data.offerId}/publication`, await h.staff('Supply agent'), {
       level: 'Anonymous',
@@ -410,7 +410,7 @@ describe('offers', () => {
 });
 
 describe('projects', () => {
-  it('Sale/Primary publishes without a RERA number (CR-014 step 4); a project publishes Public with its configurations', async () => {
+  it('Sale/Primary publishes without a RERA number (CR-019 step 4); a project publishes Public with its configurations', async () => {
     const projectId = randomUUID();
     const cfg = offerData({
       dealType: 'Sale',
@@ -514,7 +514,7 @@ describe('demand posts', () => {
 });
 
 describe('production policy and tenancy', () => {
-  it('production: publishing needs no MahaRERA agent number (CR-014 step 4, brief §11.4)', async () => {
+  it('production: publishing needs no MahaRERA agent number (CR-019 step 4, brief §11.4)', async () => {
     const p = await harness({ environment: 'production' });
     try {
       const data = offerData();

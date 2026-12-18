@@ -64,7 +64,7 @@ export function registerRoutes(svc: Service<operations>, deps: AppDeps, wired: W
   svc.op('getScopesDashboard', (c, { query }) => dashboard('scopes')(c, query as DashboardQuery));
   svc.op('getQualityDashboard', (c, { query }) => dashboard('quality')(c, query as DashboardQuery));
 
-  // CR-014 step 6 (brief §12): the Dashboards page
+  // CR-019 step 6 (brief §12): the Dashboards page
   svc.op('getOverviewDashboard', async (c, { query }) => {
     const caller = callerOf(c);
     const period = (query.period ?? 'this_week') as OverviewPeriod;

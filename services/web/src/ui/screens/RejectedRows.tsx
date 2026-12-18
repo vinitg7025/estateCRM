@@ -1,5 +1,5 @@
 'use client';
-// Rejected rows (developer brief B11, rule 12.4; CR-014 step 1): every upload with rejected rows, so the owner can
+// Rejected rows (developer brief B11, rule 12.4; CR-019 step 1): every upload with rejected rows, so the owner can
 // decide on them, with a download of the original cells and the reason per row (intake getRejectedRowsLink).
 import { useState } from 'react';
 import { call, describeError, useResource } from '../lib/api';

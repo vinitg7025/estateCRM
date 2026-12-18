@@ -14,7 +14,7 @@ tags:
 - {name: Queues}
 - {name: Calls}
 - {name: Life curve}
-- {name: Notes, description: Notes on supply and demand records (CR-015)}
+- {name: Notes, description: Notes on supply and demand records (CR-020)}
 - {name: Offers}
 - {name: Demands}
 - {name: Sourcing requests}
@@ -60,7 +60,7 @@ paths:
   /v1/notes:
     get:
       operationId: listNotes
-      summary: Notes on a supply or demand record, newest first (staff notes and notes imported from uploads; CR-015)
+      summary: Notes on a supply or demand record, newest first (staff notes and notes imported from uploads; CR-020)
       tags: [Notes]
       security:
       - staffViaWeb: []
@@ -96,7 +96,7 @@ paths:
       x-paginated: true
     post:
       operationId: addNote
-      summary: Add a note to a supply or demand record (CR-015 C15-4)
+      summary: Add a note to a supply or demand record (CR-020 C15-4)
       tags: [Notes]
       description: 'Notes are added, never overwritten. 404 not-found when the record is unknown to journeys. The text is
         personal data: never logged, never put in an event.'
@@ -142,7 +142,7 @@ paths:
       schema: {type: string, format: uuid}
     patch:
       operationId: editNote
-      summary: Change the text of your own note within 24 hours (CR-015 C15-4)
+      summary: Change the text of your own note within 24 hours (CR-020 C15-4)
       tags: [Notes]
       description: 403 not-own-note (someone else's note, or an imported note); 409 note-locked (more than 24 hours old).
       security:
@@ -179,7 +179,7 @@ paths:
       x-emits: []
     delete:
       operationId: deleteNote
-      summary: Delete your own note within 24 hours (CR-015 C15-4)
+      summary: Delete your own note within 24 hours (CR-020 C15-4)
       tags: [Notes]
       security:
       - staffViaWeb: []
@@ -202,7 +202,7 @@ paths:
   /v1/calls-list:
     get:
       operationId: getCallsList
-      summary: Calls list (CR-014 step 1, PRD §5.6.3) - ranked calls for today, no capacity
+      summary: Calls list (CR-019 step 1, PRD §5.6.3) - ranked calls for today, no capacity
       tags: [Queues]
       description: |-
         Today's calls for the supply and demand teams in one ranked list. Ranks (brief §8.1): 1 listed record with an enquiry and no
@@ -560,7 +560,7 @@ paths:
         reschedule next working day, 3rd consecutive → personUnreachable=true and item closed (offer) or moved to to_contact/unreachable
         (demand); already_gone / unwilling (offer only) → Inactive + offer.retired.v1. confirmed on an Inactive offer reactivates
         it (R-12; derived status, usually Available). Every call emits call.logged.v1 (records sets the unreachable flag from
-        personUnreachable). CR-014 step 5: price_changed acts as confirmed (the new price is sent by web to records, which keeps
+        personUnreachable). CR-019 step 5: price_changed acts as confirmed (the new price is sent by web to records, which keeps
         the price history); wrong_number is not an attempt and leaves the attempt counts unchanged (records flags the number);
         unwilling (offer) no longer retires: the offer keeps its status, records marks the source unwilling (never listed,
         still matched) and the record leaves Calls. Every outcome except already_gone and unwilling schedules the record for
@@ -2631,7 +2631,7 @@ components:
           type: string
           enum: [must_call, should_call]
         reasonText: {type: string, maxLength: 120, description: 'One plain sentence, e.g. "Enquiry from website, 6 hours ago.",
-            "Matched to 2 demands.", "Owner, not yet called.", "Price missing.", "Call back as agreed." (CR-014 step 5)'}
+            "Matched to 2 demands.", "Owner, not yet called.", "Price missing.", "Call back as agreed." (CR-019 step 5)'}
         reasonAt:
           type: [string, 'null']
           format: date-time

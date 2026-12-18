@@ -1,4 +1,4 @@
-// CR-014 step 5 (brief §8.2 block 4, T38, S5-1): the call note reader. Pure rules, no model.
+// CR-019 step 5 (brief §8.2 block 4, T38, S5-1): the call note reader. Pure rules, no model.
 import { describe, expect, it } from 'vitest';
 import { formatInr, nextMonthStart, parseCallNote } from '../../src/domain/call-note.js';
 

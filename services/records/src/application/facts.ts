@@ -4,7 +4,7 @@ import { demandReadiness, offerReadiness } from './completeness.js';
 import type { EventDataMap } from '@11e/contracts/events';
 import type { DemandView, OfferView, ProjectView } from './queries.js';
 
-/** Review codes that mean the side is not known yet (CR-014 step 2: Unsure). */
+/** Review codes that mean the side is not known yet (CR-019 step 2: Unsure). */
 const SIDE_CODES: ReadonlySet<string> = new Set(['side_defaulted', 'side_unclear']);
 
 type OfferFacts = EventDataMap['offer.created.v1'];
@@ -42,6 +42,8 @@ export function offerFacts(v: OfferView): OfferFacts {
     rentMonthlyInrMax: o.rent_monthly_inr_max,
     depositInr: o.deposit_inr,
     currentRentInr: o.current_rent_inr,
+    // CR-021: net yield for the Deal Desk card (listings keeps it as an input fact)
+    yieldPct: o.yield_pct === null || o.yield_pct === undefined ? null : Number(o.yield_pct),
     locality: p.locality,
     micromarket: p.micromarket_id,
     city: p.city,
@@ -54,7 +56,7 @@ export function offerFacts(v: OfferView): OfferFacts {
     unitCount: o.unit_count,
     recordStage: o.record_stage as OfferFacts['recordStage'],
     photoCount: p.photo_count,
-    // CR-014 step 4 (§32.6): only checked photos can go public; with details needs at least one
+    // CR-019 step 4 (§32.6): only checked photos can go public; with details needs at least one
     hasRealPhotos: v.checkedPhotoIds.length > 0,
     selectedPhotoIds: v.checkedPhotoIds,
     // Rule L9: a person confirmed the record (side set by a person, or called and verified), or the ad read well
@@ -69,7 +71,7 @@ export function offerFacts(v: OfferView): OfferFacts {
     hasContact: v.hasContact,
     sideConfirmed: !(o.needs_review && SIDE_CODES.has(o.review_reason_code ?? '')),
     inScope: o.in_scope && !p.outside_launch_area,
-    // CR-014 step 3 (§14): score and ready to match
+    // CR-019 step 3 (§14): score and ready to match
     completeness: offerReadiness(v).completeness,
     readyToMatch: offerReadiness(v).matchGap === null,
     matchGap: offerReadiness(v).matchGap,

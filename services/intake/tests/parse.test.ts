@@ -113,7 +113,7 @@ describe('POST /v1/parse', () => {
   });
 });
 
-describe('POST /v1/notes/parse (CR-014 step 5)', () => {
+describe('POST /v1/notes/parse (CR-019 step 5)', () => {
   it('T38: proposes price, available from and parking from the brief sentence; nothing reaches the model', async () => {
     seen.length = 0;
     const agent = await h.staff(newTenant(), 'Supply agent');

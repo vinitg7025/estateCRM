@@ -1,7 +1,7 @@
-# CR-014 step 1: Inbox home, new sidebar, record screen, visible phones, bugs
+# CR-019 step 1: Inbox home, new sidebar, record screen, visible phones, bugs
 
-Status: **APPROVED 2026-12-03** (owner replied `APPROVED: CR-014 step 1`; S1-1 to S1-5 as recommended). This approval re-approves Stages 2, 3 and 4 for these changes only.
-Parent: [CR-014](CR-014.md), approved 2026-12-03 (B-3 Claude on hold, B-2 declined, roles unchanged).
+Status: **APPROVED 2026-12-03** (owner replied `APPROVED: CR-019 step 1`; S1-1 to S1-5 as recommended). This approval re-approves Stages 2, 3 and 4 for these changes only.
+Parent: [CR-019](CR-019.md), approved 2026-12-03 (B-3 Claude on hold, B-2 declined, roles unchanged).
 Brief step 1 (§21.2): sections 6, 7, 8.1 to 8.8, 17.1, 18. Owner tests T1, T2, T27, T28, T29.
 
 When this is approved I update PRD (v0.8), HLD (ADR-0009) and the contracts listed in part C. Then I build in the
@@ -133,4 +133,4 @@ No service boundary moves; no new service; no cross-service join (the Inbox read
 - Speed targets T55 and T56 are measured in step 7 as the brief orders; step 1 keeps the index plan that reaches them.
 
 ## Approval
-Reply with exactly `APPROVED: CR-014 step 1`, and answer S1-1 to S1-5 (or say "as recommended").
+Reply with exactly `APPROVED: CR-019 step 1`, and answer S1-1 to S1-5 (or say "as recommended").

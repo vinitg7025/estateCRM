@@ -1,4 +1,4 @@
-// CR-015 C15-4: notes on a record — added and listed newest first, signed, editable by the author for 24 hours,
+// CR-020 C15-4: notes on a record — added and listed newest first, signed, editable by the author for 24 hours,
 // never by someone else; note.added.v1 carries no text.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -22,7 +22,7 @@ async function offer() {
   return data;
 }
 
-describe('notes (CR-015)', () => {
+describe('notes (CR-020)', () => {
   it('adds, lists newest first, edits within 24 hours and refuses another person or a late change', async () => {
     const o = await offer();
     const me = await h.as(agent, 'Supply agent');

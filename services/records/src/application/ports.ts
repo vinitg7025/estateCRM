@@ -231,7 +231,7 @@ export interface IntakeRow {
   enquiryReceivedAt?: string | null;
   photoUrls?: string[];
   anonymised: boolean;
-  /** CR-014 step 2 */
+  /** CR-019 step 2 */
   sideSource?: 'File' | 'Rule' | 'User' | null;
   tags?: string[];
   flags?: string[];

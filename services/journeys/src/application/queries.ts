@@ -77,7 +77,7 @@ export interface Page<T> {
 export interface SectionItem extends QueueItemRow {
   life_stage: string | null;
   day_count: number | null;
-  summary_offer: Pick<OfferViewRow, 'deal_type' | 'property_types' | 'micromarket' | 'area_sqft_min' | 'sale_price_inr_min' | 'rent_monthly_inr_min'> | null;
+  summary_offer: Pick<OfferViewRow, 'deal_type' | 'property_types' | 'micromarket' | 'locality' | 'area_sqft_min' | 'sale_price_inr_min' | 'rent_monthly_inr_min'> | null;
   summary_demand: {
     deal_types: string[];
     property_types: string[];
@@ -166,7 +166,7 @@ export interface Queries {
   // lists (keyset pages; the adapter owns the ORDER BY of each list)
   listCalls(f: { subjectId?: string; personId?: string; loggedBy?: string; from?: Date; to?: Date }, after: Position | undefined, limit: number): Promise<CallRow[]>;
   callsLoggedSince(userId: string, since: Date): Promise<number>;
-  /** CR-014 step 1: the Calls list (ranks 1-8), due today or before, one row per record, contactable records only. */
+  /** CR-019 step 1: the Calls list (ranks 1-8), due today or before, one row per record, contactable records only. */
   callsList(
     f: { assignee?: string | undefined; now: Date; endOfToday: Date; today: string },
     page: { offset: number; limit: number },
@@ -207,7 +207,7 @@ export interface Queries {
   noteOfUploadRow(uploadId: string, rowNo: number): Promise<SubjectNoteRow | undefined>;
   /** Inserts unless the upload row already has a note; true when inserted. */
   insertSubjectNote(row: NewRow<'subject_notes'>): Promise<boolean>;
-  /** CR-015: a record's notes (imported and staff), newest first, keyset on (imported_at, id). */
+  /** CR-020: a record's notes (imported and staff), newest first, keyset on (imported_at, id). */
   listSubjectNotes(subjectId: string, after: Position | undefined, limit: number): Promise<SubjectNoteRow[]>;
   insertStaffNote(row: { id: string; subjectType: 'offer' | 'demand'; subjectId: string; authorUserId: string; label: string; note: string; at: Date }): Promise<SubjectNoteRow>;
   getSubjectNote(id: string): Promise<SubjectNoteRow | undefined>;

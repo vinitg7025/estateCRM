@@ -35,6 +35,27 @@ export interface PublicItemRow {
   priceSortInr: number | null;
 }
 
+/** CR-021: one offer shared on the Deal Desk (deal_desk_item). */
+export interface DealDeskRow {
+  offerId: string;
+  code: string;
+  publicId: string;
+  payload: Record<string, unknown>;
+  payloadHash: string;
+  segment: string;
+  dealType: string;
+  sharedAt: Date;
+  sharedBy: string;
+  updatedAt: Date;
+}
+
+export interface DealDeskFilter {
+  segment?: string | undefined;
+  /** Sale also returns Sale|Lease; Lease likewise. */
+  dealType?: 'Sale' | 'Lease' | undefined;
+  offerIds?: readonly string[] | undefined;
+}
+
 export interface PublicItemWrite extends Omit<PublicItemRow, 'publishedAt' | 'priceSortInr'> {
   publishedAt: Date;
   filters: {
@@ -150,7 +171,7 @@ export interface PublicationSummaryRow {
   publication: Publication;
   code: string;
   label: string | null;
-  /** CR-014 step 4 (Listings screen): the record is Verified (offers). */
+  /** CR-019 step 4 (Listings screen): the record is Verified (offers). */
   verified?: boolean;
 }
 
@@ -234,6 +255,24 @@ export interface Store {
     page: PageRequest<{ t: string; id: string }>,
   ): Promise<PublicationSummaryRow[]>;
 
+  // Deal Desk (CR-021)
+  getDealDesk(offerId: string): Promise<DealDeskRow | undefined>;
+  upsertDealDesk(row: DealDeskRow): Promise<void>;
+  deleteDealDesk(offerId: string): Promise<void>;
+  listDealDesk(
+    filter: DealDeskFilter,
+    limit: number,
+    after: { t: string; id: string } | undefined,
+  ): Promise<DealDeskRow[]>;
+  emitDealDeskShared(e: { offerId: string; publicId: string; sharedBy: string; version: number }): Promise<void>;
+  emitDealDeskUnshared(e: {
+    offerId: string;
+    publicId: string;
+    reason: 'user' | 'closed' | 'retired' | 'expired' | 'merged' | 'voided' | 'ineligible';
+    unsharedBy?: string | undefined;
+    version: number;
+  }): Promise<void>;
+
   // settings
   getSettings(): Promise<PublicationSettings | undefined>;
   saveSettings(s: PublicationSettings, isNew: boolean): Promise<void>;
@@ -271,7 +310,7 @@ export interface Store {
     hasTextDetected: boolean | null;
   }): Promise<boolean>;
   markPhotoRemoved(id: string): Promise<void>;
-  /** CR-014 step 4: a photo restored by Undo is processed again; true when it was removed. */
+  /** CR-019 step 4: a photo restored by Undo is processed again; true when it was removed. */
   reopenPhoto(id: string): Promise<boolean>;
   markPhotoReady(id: string, privatePath: string, width: number, height: number): Promise<void>;
   /** Counts a failed attempt; `failed` at maxAttempts. Returns the attempts so far. */
@@ -318,9 +357,9 @@ export interface Store {
 
   // events (outbox, same transaction)
   emitPublicationChanged(change: PublicationChange): Promise<void>;
-  /** CR-014 step 4: offer.listability_changed.v1 to records. */
+  /** CR-019 step 4: offer.listability_changed.v1 to records. */
   emitListability(l: { publication: Publication; offerId: string; listable: boolean; withDetailsAllowed: boolean; reasonCode: string | null; reason: string | null }): Promise<void>;
-  /** CR-014 step 6: offer.privacy_blocked.v1 to records (Review group 5). */
+  /** CR-019 step 6: offer.privacy_blocked.v1 to records (Review group 5). */
   emitPrivacyBlocked(b: { publication: Publication; offerId: string; found: ('phone' | 'email' | 'link' | 'handle' | 'unit' | 'address' | 'building')[] }): Promise<void>;
   emitAudit(entry: AuditEntry): Promise<void>;
   /** Enqueue slow work in the same transaction. */
@@ -365,7 +404,7 @@ export interface ImageProcessor {
     height: number;
     contentType: string;
     ext: string;
-    /** CR-014 step 4: a 400 px JPEG thumbnail, when the processor makes one. */
+    /** CR-019 step 4: a 400 px JPEG thumbnail, when the processor makes one. */
     thumb?: { bytes: Uint8Array; width: number; height: number };
   }>;
 }

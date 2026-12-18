@@ -92,7 +92,7 @@ describe('rows.classified.v1', () => {
     expect((await h.call('GET', '/v1/properties', sup)).body.items).toHaveLength(2);
   });
 
-  it('demand rows: a repeat by the same phone becomes a touch; a blank side becomes an Unsure record (CR-014 step 2)', async () => {
+  it('demand rows: a repeat by the same phone becomes a touch; a blank side becomes an Unsure record (CR-019 step 2)', async () => {
     const t = await readyTenant(h);
     const dem = (id: string) =>
       toIntakeRow(supplyRow({ record_id: id, side: 'Demand', deal_type: 'Lease', sale_price_inr_min: null, rent_monthly_inr_min: 80_000, rent_monthly_inr_max: 100_000, phones: '+919000100003' }));
@@ -114,7 +114,7 @@ describe('rows.classified.v1', () => {
     expect(facts.at(-1)).toMatchObject({ sideConfirmed: false, inScope: true });
   });
 
-  it('a re-uploaded demand refreshes its side source and tags (CR-014 step 2, T7)', async () => {
+  it('a re-uploaded demand refreshes its side source and tags (CR-019 step 2, T7)', async () => {
     const t = await readyTenant(h);
     const base = { record_id: 'dsrc1', side: 'Demand', deal_type: 'Lease', sale_price_inr_min: null, rent_monthly_inr_min: 50_000, phones: '+919000100077' };
     await ingest(t, [{ ...toIntakeRow(supplyRow(base)), sideSource: 'File' }]);
@@ -123,7 +123,7 @@ describe('rows.classified.v1', () => {
     expect(d).toMatchObject({ side_source: 'Rule', tags: ['Parking'] });
   });
 
-  it('the original ad text shows on sightings and the source ad; Pilot mode masks contacts in it (CR-015)', async () => {
+  it('the original ad text shows on sightings and the source ad; Pilot mode masks contacts in it (CR-020)', async () => {
     const t = await readyTenant(h);
     await ingest(t, [toIntakeRow(supplyRow({ record_id: 'adtxt1', raw_text: '2BHK FOR SALE Khar West, call 9820012345' }))]);
     const m = await h.staff(t, 'Manager');
@@ -138,7 +138,7 @@ describe('rows.classified.v1', () => {
     expect(String(masked.body['rawText'])).not.toContain('9820012345');
   });
 
-  it('CR-014 step 3 P4/P6: a repost from the same phone joins the offer; another unit of that broker stays apart', async () => {
+  it('CR-019 step 3 P4/P6: a repost from the same phone joins the offer; another unit of that broker stays apart', async () => {
     const t = await readyTenant(h);
     const ph = '+919000177001';
     await ingest(t, [toIntakeRow(supplyRow({ record_id: 'rp1', phones: ph, area_sqft_min: 900, sale_price_inr_min: 20_000_000 }))]);
@@ -150,7 +150,7 @@ describe('rows.classified.v1', () => {
     expect(first?.times_seen).toBe(2);
   });
 
-  it('CR-014 step 3 P3: one phone with another name and company keeps one person and both names', async () => {
+  it('CR-019 step 3 P3: one phone with another name and company keeps one person and both names', async () => {
     const t = await readyTenant(h);
     const ph = '+919000177002';
     await ingest(t, [toIntakeRow(supplyRow({ record_id: 'al1', phones: ph, contact_name: 'Sunny T', company_name: null, area_sqft_min: 700 }))]);

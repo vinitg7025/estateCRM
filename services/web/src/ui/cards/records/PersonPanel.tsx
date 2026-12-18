@@ -35,7 +35,7 @@ export function PersonPanel({ props, shell }: PanelProps<{ code: string }>) {
             ))}
           </div>
           {(p.aliases ?? []).length > 0 && (
-            // CR-014 step 3 (brief §15.3 P3): other names and companies seen with this phone; nothing is renamed.
+            // CR-019 step 3 (brief §15.3 P3): other names and companies seen with this phone; nothing is renamed.
             <p className="small muted">
               Also known as: {(p.aliases ?? []).map((a) => [a.name, a.company].filter(Boolean).join(', ')).filter(Boolean).join(' · ')}
             </p>
@@ -44,7 +44,7 @@ export function PersonPanel({ props, shell }: PanelProps<{ code: string }>) {
             rows={[
               ['Party type', p.partyType],
               ['Participant role', p.participantRole],
-              // CR-014 step 1: contacts in full unless Pilot mode is on
+              // CR-019 step 1: contacts in full unless Pilot mode is on
               ['Name', p.name ?? null],
               ['Phones', (p.contact?.phones ?? p.phonesMasked ?? []).join(', ') || null],
               ['Email', p.contact ? p.contact.emails.join(', ') || null : p.hasEmail ? 'on file' : null],

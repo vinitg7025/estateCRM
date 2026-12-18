@@ -35,7 +35,7 @@ export interface Tile {
   unit: 'count' | 'inr' | 'pct' | 'days';
   breakdown?: Breakdown[];
   drillDown?: QueryPlan;
-  /** CR-014 step 6 (Overview): the same figure for the previous period, and the change. */
+  /** CR-019 step 6 (Overview): the same figure for the previous period, and the change. */
   previousValue?: number | null;
   changeVsPrevious?: number | null;
   note?: string;

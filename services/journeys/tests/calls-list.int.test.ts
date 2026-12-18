@@ -1,4 +1,4 @@
-// CR-014 step 1: the Calls list — one ranked list for both teams, no capacity, a reason per row, records without a
+// CR-019 step 1: the Calls list — one ranked list for both teams, no capacity, a reason per row, records without a
 // contact left out, calls done today and left, Queue of, and Add to calls (rank 8).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { EventDataMap } from '@11e/contracts/events';
@@ -93,7 +93,7 @@ describe('GET /v1/calls-list', () => {
   });
 });
 
-// CR-014 step 5 (brief §8.5, S5-3 to S5-7): outcomes and what they do to the Calls list.
+// CR-019 step 5 (brief §8.5, S5-3 to S5-7): outcomes and what they do to the Calls list.
 describe('outcomes and the Calls list (step 5)', () => {
   const listRows = async () => {
     const me = await h.as(agent, 'Admin');

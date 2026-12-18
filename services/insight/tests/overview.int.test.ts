@@ -1,4 +1,4 @@
-// CR-014 step 6 (brief §12, T45): the Overview dashboard — four blocks, a period switch, the change against the
+// CR-019 step 6 (brief §12, T45): the Overview dashboard — four blocks, a period switch, the change against the
 // previous period, "Updated" freshness with a Stale tag past an hour, the funnel strip and Source quality.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from '@11e/db';

@@ -16,7 +16,7 @@ function section(s: string): Section {
 }
 
 export function registerQueueRoutes(svc: Service<operations>, http: Http): void {
-  // CR-014 step 1: the Calls list (ranked, no capacity) and Add to calls.
+  // CR-019 step 1: the Calls list (ranked, no capacity) and Add to calls.
   svc.op('getCallsList', async (c, { query }) => {
     http.staff(c);
     const limit = http.limit(query.limit);

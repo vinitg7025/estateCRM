@@ -366,7 +366,7 @@ paths:
     get:
       operationId: getOverviewDashboard
       tags: [dashboards]
-      summary: 'Dashboards page of CR-014 step 6 (brief §12): Stock, Listings, Pipeline and Data health on one page, with a period switch'
+      summary: 'Dashboards page of CR-019 step 6 (brief §12): Stock, Listings, Pipeline and Data health on one page, with a period switch'
       description: 'Every number respects the period except Stock (the current total). Each tile carries its value for the previous period and the change; each block says
         when its newest event was applied (dataAsOf) and stale=true when that is older than 60 minutes (brief 12.3). Tiles open filtered lists through `drillDown` or `link`.'
       security: [{ staffViaWeb: [] }]
@@ -890,7 +890,7 @@ components:
               value: { type: number }
               drillDown: { $ref: '#/components/schemas/QueryPlan' }
         drillDown: { $ref: '#/components/schemas/QueryPlan' }
-        previousValue: { type: [number, 'null'], description: 'The same figure for the previous period (CR-014 step 6)' }
+        previousValue: { type: [number, 'null'], description: 'The same figure for the previous period (CR-019 step 6)' }
         changeVsPrevious: { type: [number, 'null'], description: 'value minus previousValue, e.g. +312 vs last week' }
         note: { type: string, description: 'Short words under the number, e.g. "Step 11" where a figure waits for a later screen' }
         link: { type: string, enum: [inbox, calls, listings, matches, rejected-rows, other-opportunities], description: 'The screen a tile opens when it has no query plan' }

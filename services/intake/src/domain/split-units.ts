@@ -1,4 +1,4 @@
-// Splitting one ad into several offers (CR-014 step 3, brief §15.2, S3-1). Only the clear cases: the ad text lists two
+// Splitting one ad into several offers (CR-019 step 3, brief §15.2, S3-1). Only the clear cases: the ad text lists two
 // or more units, each with its own price (number and unit), and the units differ by config, locality or area. A rate
 // per sq ft over a range stays one offer. When configs are listed but only some carry a price, the record is kept
 // whole with the flag "May hold several units". Sizes are never invented. Pure.

@@ -1,4 +1,4 @@
-// Inbox types shared by the use cases and the read adapter (CR-014 step 1).
+// Inbox types shared by the use cases and the read adapter (CR-019 step 1).
 export type InboxSide = 'Supply' | 'Demand' | 'Unsure' | 'NotRelevant';
 export type InboxSort =
   | 'default'
@@ -19,7 +19,7 @@ export interface InboxFilter {
   priceMissing?: boolean | undefined;
   scope?: 'mumbai' | 'all' | 'other' | undefined;
   includeNotRelevant?: boolean | undefined;
-  /** CR-014 step 6 (brief 15.4): only records a person must decide. */
+  /** CR-019 step 6 (brief 15.4): only records a person must decide. */
   review?: boolean | undefined;
   q?: string | undefined;
 }
@@ -69,11 +69,11 @@ export interface InboxQueryRow {
   row_flags: string[];
   region: string | null;
   business: string | null;
-  /** CR-014 step 3: stored completeness score, 0 to 10. */
+  /** CR-019 step 3: stored completeness score, 0 to 10. */
   completeness: number;
-  /** CR-014 step 4: why the List button is greyed (from listings). */
+  /** CR-019 step 4: why the List button is greyed (from listings). */
   list_block_reason: string | null;
-  /** CR-014 step 6: Review group 1 to 5 (brief 15.4), null when nothing is waiting. */
+  /** CR-019 step 6: Review group 1 to 5 (brief 15.4), null when nothing is waiting. */
   review_group: 1 | 2 | 3 | 4 | 5 | null;
 }
 

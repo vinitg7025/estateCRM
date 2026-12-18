@@ -13,7 +13,7 @@ import {
 } from '../../src/domain/schema.js';
 
 describe('standard schema', () => {
-  it('has the 91 Appendix C columns (as the synthetic generator) plus the 8 of the 97-column master file (CR-014 step 2)', () => {
+  it('has the 91 Appendix C columns (as the synthetic generator) plus the 8 of the 97-column master file (CR-019 step 2)', () => {
     expect(STANDARD_COLUMNS).toHaveLength(99);
     expect([...STANDARD_COLUMNS].slice(0, 91)).toEqual([...EXTRACTOR_COLUMNS]);
   });
@@ -30,7 +30,7 @@ describe('strict vs mapping mode', () => {
     expect(isStrictHeader(shuffled)).toBe(true);
   });
 
-  it('accepts the 89, 91 and 97-column headers and any mix of the optional columns; no repeats or strangers (CR-014 step 2)', () => {
+  it('accepts the 89, 91 and 97-column headers and any mix of the optional columns; no repeats or strangers (CR-019 step 2)', () => {
     const legacy = STANDARD_COLUMNS.filter((c) => !OPTIONAL_STANDARD_COLUMNS.includes(c));
     expect(legacy).toHaveLength(89);
     expect(isStrictHeader(legacy)).toBe(true);
@@ -138,7 +138,7 @@ describe('mapping validation (LLD §4.2 step 5)', () => {
   });
 });
 
-describe('built-in 38-column daily layout (CR-014 S2-6)', () => {
+describe('built-in 38-column daily layout (CR-019 S2-6)', () => {
   it('maps the daily CSV header and ignores other layouts', async () => {
     const { DAILY_38_MAP, builtInMapFor, suggestMapping } = await import('../../src/domain/schema.js');
     const header = Object.keys(DAILY_38_MAP);
@@ -152,7 +152,7 @@ describe('built-in 38-column daily layout (CR-014 S2-6)', () => {
   });
 });
 
-describe('suggested mapping stays inside the Mapping contract (CR-014 step 2)', () => {
+describe('suggested mapping stays inside the Mapping contract (CR-019 step 2)', () => {
   it('never suggests lead_status or follow_up_date', async () => {
     const { suggestMapping } = await import('../../src/domain/schema.js');
     const m = suggestMapping(['lead_status', 'follow_up_date', 'mandate', 'raw_text']);

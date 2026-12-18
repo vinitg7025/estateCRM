@@ -1,4 +1,4 @@
-// "Why it fits" (CR-014 step 6, brief 10.3): one plain sentence per match, written from the two records' facts, e.g.
+// "Why it fits" (CR-019 step 6, brief 10.3): one plain sentence per match, written from the two records' facts, e.g.
 // "Same locality, 3BHK, price 6.85 Cr is within the 7 Cr budget". Pure.
 import { configLabel } from './inbox.js';
 

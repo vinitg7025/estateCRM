@@ -1,5 +1,5 @@
 'use client';
-// C-06 Quick add, one page (CR-014 step 3, brief §9): phone (looked up at 10 digits), side and classification, locality,
+// C-06 Quick add, one page (CR-019 step 3, brief §9): phone (looked up at 10 digits), side and classification, locality,
 // size, price; "Type what they told you" fills fields through intake POST /v1/parse with Undo per field; More details
 // folded. Save, Save and add another (same person), Save and open record. A close match offers Merge (open the existing
 // record, create nothing) or Create anyway; a phone alone never blocks a save. Nothing is created before a Save.

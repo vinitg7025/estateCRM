@@ -13,6 +13,7 @@ import {
   queryFingerprint,
 } from '../application/publicApi.js';
 import type { FeedPosition, RawListQuery } from '../application/publicApi.js';
+import { listDealDeskPublic } from '../application/dealDesk.js';
 import type { PublicSubjectType } from '../domain/types.js';
 import type { AppDeps } from '../deps.js';
 import { decode, encode, invalidCursor, run } from './http-support.js';
@@ -84,7 +85,7 @@ export function registerPublicRoutes(svc: Service<operations>, deps: AppDeps): v
   const publicGet = async (c: ServiceContext, type: PublicSubjectType, publicId: string) => {
     const tenantId = await website(c);
     const item = await run(() => getPublic(s, tenantId, c.get('correlationId'), type, publicId));
-    // CR-014 step 4 (S4-9): count a detail view of a listing (until website analytics arrive in step 12)
+    // CR-019 step 4 (S4-9): count a detail view of a listing (until website analytics arrive in step 12)
     if (type === 'listing')
       await sql`update listings.publication set views = views + 1 where tenant_id = ${tenantId} and public_id = ${publicId}`
         .execute(deps.db)
@@ -94,6 +95,25 @@ export function registerPublicRoutes(svc: Service<operations>, deps: AppDeps): v
   };
   svc.op('publicGetOffer', (c, { params }) => publicGet(c, 'listing', params.publicId));
   svc.op('publicGetProject', (c, { params }) => publicGet(c, 'project', params.publicId));
+
+  // CR-021: the masked Deal Desk feed for the website /deal-desk page. noindex keeps off-market mandates out of search.
+  svc.op('publicListDealDesk', async (c, { query }) => {
+    const tenantId = await website(c);
+    const filter = { segment: query.segment, dealType: query.dealType };
+    const q = `${filter.segment ?? ''}|${filter.dealType ?? ''}`;
+    const pos = decode(query.cursor);
+    let after: { t: string; id: string } | undefined;
+    if (pos) {
+      if (pos['q'] !== q || typeof pos['id'] !== 'string' || typeof pos['t'] !== 'string' || Number.isNaN(Date.parse(pos['t'])))
+        throw invalidCursor();
+      after = { t: pos['t'], id: pos['id'] };
+    }
+    const limit = Math.min(48, Math.max(1, query.limit ?? 48));
+    const page = await run(() => listDealDeskPublic(s, tenantId, c.get('correlationId'), filter, limit, after));
+    cacheable(c);
+    c.header('x-robots-tag', 'noindex, follow');
+    return c.json({ items: page.items, nextCursor: page.next ? encode({ q, ...page.next }) : null } as never);
+  });
 
   svc.op('publicListChanges', async (c, { query }) => {
     const tenantId = await website(c);

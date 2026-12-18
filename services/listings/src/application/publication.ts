@@ -44,7 +44,7 @@ export interface PublicationView {
 
 const RERA_REASONS: readonly ReasonCode[] = ['agent_rera_missing', 'project_rera_missing'];
 
-/** Scan finding kinds as the offer.privacy_blocked.v1 event names them (CR-014 step 6). */
+/** Scan finding kinds as the offer.privacy_blocked.v1 event names them (CR-019 step 6). */
 const EVENT_KIND: Partial<Record<FindingKind, 'phone' | 'email' | 'link' | 'handle' | 'unit' | 'address' | 'building'>> = {
   phone: 'phone',
   email: 'email',
@@ -115,7 +115,7 @@ export async function getPublicationState(
 }
 
 /**
- * CR-014 step 4 (S4-6): what the scan reads — the generated public text, plus the staff-typed public fields that the
+ * CR-019 step 4 (S4-6): what the scan reads — the generated public text, plus the staff-typed public fields that the
  * Anonymous text leaves out (amenities). Never the raw ad, which always holds a phone number.
  */
 function scanTextOf(o: OfferFacts, level: 'Public' | 'Anonymous', showPrice: boolean): string {
@@ -125,10 +125,10 @@ function scanTextOf(o: OfferFacts, level: 'Public' | 'Anonymous', showPrice: boo
 
 export interface SetLevelInput {
   level: Level;
-  /** Ignored since CR-014 step 4 (S4-3): the public text is generated only. */
+  /** Ignored since CR-019 step 4 (S4-3): the public text is generated only. */
   publicDescription?: string | null | undefined;
   ifMatch?: number | undefined;
-  /** CR-014 step 4: Show price (§17.4) and Show photos (§32.6, null = the level's default); undefined keeps. */
+  /** CR-019 step 4: Show price (§17.4) and Show photos (§32.6, null = the level's default); undefined keeps. */
   showPrice?: boolean | undefined;
   showPhotos?: boolean | null | undefined;
 }
@@ -165,7 +165,7 @@ export async function setPublicationLevel(
           { field: 'publicDescription', code: 'not-allowed' },
         ]);
       }
-      // CR-014 step 4: the switches first (rule L5 depends on Show price); a staff description is never used again.
+      // CR-019 step 4: the switches first (rule L5 depends on Show price); a staff description is never used again.
       const switchesBefore = `${pub.showPrice}|${pub.showPhotos}`;
       if (input.showPrice !== undefined) pub.showPrice = input.showPrice;
       if (input.showPhotos !== undefined) pub.showPhotos = input.showPhotos;
@@ -240,7 +240,7 @@ export async function setPublicationLevel(
           pub.descriptionSource = before.source;
           await savePublication(s, store, pub);
           if (facts.type === 'offer') {
-            // CR-014 step 6 (brief 15.4): records puts the offer in Review, group 5
+            // CR-019 step 6 (brief 15.4): records puts the offer in Review, group 5
             const found = [...new Set(scan.record.findings.filter((f) => f.severity === 'block').map((f) => EVENT_KIND[f.kind]).filter((k): k is NonNullable<typeof k> => !!k))];
             if (found.length) await store.emitPrivacyBlocked({ publication: pub, offerId: id, found });
           }

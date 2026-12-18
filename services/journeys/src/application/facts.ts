@@ -32,7 +32,7 @@ export function offerFacts(d: OfferFacts, occurredAt: Date): Omit<OfferViewRow, 
     micromarket: text(d.micromarket),
     locality: text(d.locality),
     city: text(d.city),
-    // CR-014 step 2: Other opportunities never reach Calls (brief §13.4); Unsure records are kept off the ranked list
+    // CR-019 step 2: Other opportunities never reach Calls (brief §13.4); Unsure records are kept off the ranked list
     outside_launch_area: d.outsideLaunchArea === true || d.inScope === false,
     side_confirmed: d.sideConfirmed !== false,
     possession_status: text(d.possessionStatus),
@@ -78,7 +78,7 @@ export function demandFacts(d: DemandFacts, occurredAt: Date): Omit<DemandViewRo
     area_sqft_max: num(d.areaSqftMax),
     move_in_from: asDate(d.moveInFrom),
     move_in_by: asDate(d.moveInBy),
-    // CR-014 step 2: Other opportunities never reach Calls (brief §13.4); Unsure records are kept off the ranked list
+    // CR-019 step 2: Other opportunities never reach Calls (brief §13.4); Unsure records are kept off the ranked list
     outside_launch_area: d.outsideLaunchArea === true || d.inScope === false,
     side_confirmed: d.sideConfirmed !== false,
     record_stage: d.recordStage ?? 'Captured',

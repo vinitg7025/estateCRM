@@ -246,7 +246,7 @@ function makeQueries(db: Db, t: string): Queries {
       return rowsOf(
         sql<SectionItem>`select qi.*, lc.stage as life_stage, lc.day_count as day_count,
             case when ov.id is null then null else json_build_object('deal_type', ov.deal_type, 'property_types', ov.property_types,
-              'micromarket', ov.micromarket, 'area_sqft_min', ov.area_sqft_min, 'sale_price_inr_min', ov.sale_price_inr_min,
+              'micromarket', ov.micromarket, 'locality', ov.locality, 'area_sqft_min', ov.area_sqft_min, 'sale_price_inr_min', ov.sale_price_inr_min,
               'rent_monthly_inr_min', ov.rent_monthly_inr_min) end as summary_offer,
             case when dv.id is null then null else json_build_object('deal_types', dv.deal_types, 'property_types', dv.property_types,
               'micromarkets', dv.micromarkets, 'budget_inr_max', dv.budget_inr_max, 'rent_monthly_inr_max', dv.rent_monthly_inr_max) end as summary_demand
@@ -674,7 +674,7 @@ function makeQueries(db: Db, t: string): Queries {
                 when q.reason = 'enquiry' then 1
                 when q.reason in ('match', 'open_matches') then 2
                 when q.team = 'demand' then 3
-                -- CR-014 step 3 (brief §8.1, §14.5): supply below the score threshold, owners first
+                -- CR-019 step 3 (brief §8.1, §14.5): supply below the score threshold, owners first
                 when q.subject_type = 'offer' and ov.advertiser_type = 'Owner' and coalesce(ov.completeness, 0) < ${CALL_SCORE_BELOW} then 4
                 when q.subject_type = 'offer' and coalesce(ov.completeness, 0) < ${CALL_SCORE_BELOW} then 5
                 when q.reason in ('reconfirm', 'stale_public') or lc.stage in ('Ageing', 'Stale') then 6
@@ -698,7 +698,7 @@ function makeQueries(db: Db, t: string): Queries {
               and coalesce(ov.has_contact, dv.has_contact, true)
               and coalesce(ov.side_confirmed, dv.side_confirmed, true)
               and not coalesce(ov.outside_launch_area, dv.outside_launch_area, false)
-              -- CR-014 step 5: Not interested and Unreachable records leave Calls; a Next call date hides a record until that day
+              -- CR-019 step 5: Not interested and Unreachable records leave Calls; a Next call date hides a record until that day
               and not coalesce(ov.source_unwilling, false)
               and q.reason <> 'unreachable'
               and (q.next_call_date is null or q.next_call_date <= ${f.today}::date)
@@ -1013,7 +1013,7 @@ function makeQueries(db: Db, t: string): Queries {
       return Number(r.numAffectedRows ?? 0) > 0;
     },
 
-    // ------------------------------------------------------------------------------------------ staff notes (CR-015)
+    // ------------------------------------------------------------------------------------------ staff notes (CR-020)
     async listSubjectNotes(subjectId, after, limit) {
       const at = after ? new Date(String(after['k'])) : null;
       const id = after ? String(after['id']) : null;

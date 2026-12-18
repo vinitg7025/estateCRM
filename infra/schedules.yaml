@@ -37,7 +37,7 @@ jobs:
     retention-purge: '30 22 * * 6' # Sunday 04:00 IST
     expire-idempotency-keys: '20 * * * *' # hourly
     reconcile-counters: '0 22 * * *' # nightly 03:30 IST
-    republish-offer-facts: on-demand # one-time back fill when offer facts gain a field (CR-014 step 2)
+    republish-offer-facts: on-demand # one-time back fill when offer facts gain a field (CR-019 step 2)
   journeys:
     life-curve-nightly: '30 20 * * *' # 02:00 IST, must finish by 04:00 IST (NFR-9)
     demand-gap-refresh: '15 21 * * *' # 02:45 IST
@@ -62,7 +62,7 @@ jobs:
     export-expire: '*/15 * * * *' # every 15 min
     conversation-purge: '45 22 * * *' # daily 04:15 IST
     rollup-reconcile: '0 23 * * *' # 04:30 IST
-    vocabulary-refresh: on-demand # after vocabulary.released.v1 / micromarkets.updated.v1
+    vocabulary-refresh: '*/5 * * * *' # every 5 min; a no-op unless vocabulary.released.v1 / micromarkets.updated.v1 marked it pending (nothing else starts it)
     idempotency-prune: '15 * * * *' # hourly
     hf-credit-reset: '30 18 1 * *' # monthly, 1st 00:00 IST
 

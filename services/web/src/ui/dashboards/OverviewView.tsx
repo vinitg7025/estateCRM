@@ -1,5 +1,5 @@
 'use client';
-// Dashboards (CR-014 step 6, brief §12): one page, four blocks (Stock, Listings, Pipeline, Data health) with a period
+// Dashboards (CR-019 step 6, brief §12): one page, four blocks (Stock, Listings, Pipeline, Data health) with a period
 // switch, the change against the previous period on every period tile, "Updated X min ago" with a grey Stale tag past
 // an hour, the funnel strip, Source quality and the Rejected rows list. Every tile opens its filtered list.
 import { useState } from 'react';
@@ -28,7 +28,7 @@ const PERIODS: { value: Period; label: string; versus: string }[] = [
 const LINK_PATH: Record<NonNullable<Tile['link']>, string> = {
   inbox: '/',
   calls: '/calls',
-  listings: '/listings',
+  listings: '/deal-desk',
   matches: '/matches',
   'rejected-rows': '#rejected-rows',
   'other-opportunities': '/other',

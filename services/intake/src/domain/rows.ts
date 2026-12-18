@@ -318,7 +318,7 @@ function setClassification(f: Record<string, unknown>, c: Classification): void 
 
 /** LLD §4.4 (R-11): controlled values in the list, cross-field rules, types, ranges; any error rejects the row. */
 /**
- * CR-014 step 2 rule S2-2, applied to desk scopes (master file of 2026-12-04): a side written as "None" means no side.
+ * CR-019 step 2 rule S2-2, applied to desk scopes (master file of 2026-12-04): a side written as "None" means no side.
  * Property rows keep "None" (they become Unsure, as before); Business, Capital, Equipment and the other desk scopes
  * take it as blank instead of rejecting the row.
  */
@@ -399,7 +399,7 @@ export function normaliseStrict(
   const crmNote = finishCommon(fields, options, get);
   fields['reviewReason'] = reviewText;
   const extractorNeedsReview = flag.ok && flag.value === true;
-  // CR-014 step 2: side source, tags, flags, localities, Other opportunities, blank prices from the text.
+  // CR-019 step 2: side source, tags, flags, localities, Other opportunities, blank prices from the text.
   enrichRow(fields, {
     strict: true,
     fileSide: !!cell.text(get('side')) && cell.text(get('side'))!.toLowerCase() !== 'none',
@@ -540,7 +540,7 @@ export function normaliseMapping(
       ...(fromText.length ? fromText : [{ code: 'other' as const, detail: 'extractor_flag' as const }]),
     );
   }
-  // CR-014 step 2: side by the brief's text rules when the file has no side, plus tags, flags, localities, scope.
+  // CR-019 step 2: side by the brief's text rules when the file has no side, plus tags, flags, localities, scope.
   const fileSide = !!cell.text(get('side')) && cell.text(get('side'))!.toLowerCase() !== 'none';
   const sideBefore = fields['side'];
   enrichRow(fields, { strict: false, fileSide, fileSideDefaulted: /side defaulted/i.test(reviewText ?? ''), get: (n) => get(n as TargetField) });

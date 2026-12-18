@@ -109,7 +109,7 @@ export function registerPrivacyRoutes(svc: Service<Ops>, deps: AppDeps): void {
     }),
   );
 
-  // CR-014 step 4 (brief §32.6): Undo, Checked, and the order (cover first)
+  // CR-019 step 4 (brief §32.6): Undo, Checked, and the order (cover first)
   svc.op(
     'restorePhoto',
     wrap(async (c, { params }) => {

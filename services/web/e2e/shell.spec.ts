@@ -1,4 +1,4 @@
-// Shell and sign-in (WEB-01, WEB-02; CR-014 step 1): Inbox home, 12-item sidebar opening screens, "/" commands, answer
+// Shell and sign-in (WEB-01, WEB-02; CR-019 step 1): Inbox home, 12-item sidebar opening screens, "/" commands, answer
 // drawer, theme, accessibility. Owner tests T1, T2, T27, T28, T29 (brief §20).
 import { test as base } from '@playwright/test';
 import { expect, expectAccessible, send, test } from './fixtures';
@@ -20,7 +20,7 @@ base('API calls without a session are 401 RFC 7807 problems with a correlation i
 });
 
 const SIDEBAR = ['Inbox', 'Calls', 'Matches', 'Contacts', 'Lists', 'Listings', 'Dashboards', 'Quick add', 'Upload', 'Review', 'Other opportunities', 'Settings'];
-// CR-015: Seen in and Matches left the table (Seen in is on the record screen).
+// CR-020: Seen in and Matches left the table (Seen in is on the record screen).
 const COLUMNS = ['Side', 'Type', 'Locality', 'Config', 'Area', 'Price', 'Advertiser', 'Phone', 'Complete', 'State', 'Flag', 'Open'];
 
 test('T1 home is the Inbox: tiles and table, no chat thread; accessible in light and dark', async ({ as }) => {
@@ -36,7 +36,7 @@ test('T1 home is the Inbox: tiles and table, no chat thread; accessible in light
   await expectAccessible(page);
 });
 
-test('T27 the Inbox table has the brief §7.3 columns in order (CR-015: without Seen in and Matches)', async ({ as }) => {
+test('T27 the Inbox table has the brief §7.3 columns in order (CR-020: without Seen in and Matches)', async ({ as }) => {
   const page = await as('admin');
   const headers = page.locator('table.inbox-table thead th');
   await expect(headers).toHaveCount(COLUMNS.length + 1);

@@ -1,7 +1,7 @@
-# CR-014 step 5: Call screen, outcomes, Calls list, notes box
+# CR-019 step 5: Call screen, outcomes, Calls list, notes box
 
-Status: **APPROVED 2026-12-04** (owner replied `APPROVED: CR-014 step 5`; S5-1 to S5-9 as recommended). **Built 2026-12-05** (S5-01 to S5-08; owner tests in STATUS). Work stays local; nothing is committed.
-Parent: [CR-014](CR-014.md) (approved 2026-12-03). Brief step 5 (§21.2): sections 8.1 to 8.5. Owner tests: T35 to T40.
+Status: **APPROVED 2026-12-04** (owner replied `APPROVED: CR-019 step 5`; S5-1 to S5-9 as recommended). **Built 2026-12-05** (S5-01 to S5-08; owner tests in STATUS). Work stays local; nothing is committed.
+Parent: [CR-019](CR-019.md) (approved 2026-12-03). Brief step 5 (§21.2): sections 8.1 to 8.5. Owner tests: T35 to T40.
 Split agreed in step 1 (S1-4): step 1 built the layout, the Calls list rows and the six buttons wired to today's
 outcomes. Step 5 adds the full outcome effects, the notes box that fills fields, Save and next ranking, and
 Unreachable after 3 attempts.
@@ -15,7 +15,7 @@ When approved, this one approval re-approves Stages 2, 3 and 4 for these changes
 | Calls list (§8.1) | Eight ranks, Must call (1–3) and Should call (4–8), a reason per row, Calls done and Calls left, Queue of. Rows with no contact are left out. Ranks 4 and 5 use the score (step 3). | Reason texts are generic for ranks 4, 5 and 7 ("Not yet called", "Details to confirm", "Due for a call"). The brief wants the actual reason, e.g. "Price missing", "Owner, not yet called". Demands that reached Unreachable stay in the list as "Tried before, not reached". |
 | Call screen (§8.2) | Header with phone, dial and WhatsApp; Complete bar; Missing now as inputs; Known details collapsed with pencils; "Unknown" mark; Add another; Same phone link. | The Complete bar updates only after saving (T37 wants it at once). Price input does not accept "55cr" everywhere; rent deals do not ask for rent and deposit separately. |
 | Fields (§8.3, §8.4) | records holds locality, deal type, config, area with basis, price, owner/broker, name, available from, furnishing, photos, floor and total floors, parking, negotiable, building name, RERA number; demand budget, localities, move in, buyer type, financing, decision maker. | Missing: Facing, Age of building, "Ready now" button, area units sq m, sq yd, acre, gunta in the input, "RERA carpet" area type. Demand value lists differ from the brief (buyer type: End user, Investor, Company; financing: Own funds, Home loan, Not known yet). |
-| Notes box (§8.2 block 4) | The CR-015 Notes box: typed notes with a 24 h edit window. It fills no fields. | The brief's box reads the sentence and fills fields with Keep or Undo (T38). |
+| Notes box (§8.2 block 4) | The CR-020 Notes box: typed notes with a 24 h edit window. It fills no fields. | The brief's box reads the sentence and fills fields with Keep or Undo (T38). |
 | Outcomes (§8.5) | journeys knows four outcomes: confirmed, no_answer, already_gone, unwilling. The screen maps "Price changed" to confirmed and "Wrong number" to no_answer. | Wrong number counts as an unanswered attempt (wrong: 3 wrong numbers make a record Unreachable). Price changed keeps no old price. A confirmed offer's Next call date is stored on the call but schedules nothing. Not interested retires the offer (Inactive), which takes it out of matching. The History line holds the outcome name, not the user's notes. |
 | Already sold | journeys retires the offer, listings unlists on `offer.retired.v1`, crm-engine closes its matches, the known price is kept. | No notice to the owners of matched demands. |
 | Save and next | Opens the next code from the order the Calls list had when it was opened. | Uses a stale order: a record that moved, or was called by a colleague, still opens. |
@@ -25,7 +25,7 @@ When approved, this one approval re-approves Stages 2, 3 and 4 for these changes
 | # | Question | My recommendation |
 |---|---|---|
 | S5-1 | **How the notes box reads text.** §25.4 uses the Claude API for everything except phones, prices, areas and BHK. The Claude API is on hold (B-3). | Fixed rules only, run by intake (which already parses prices, areas and dates for uploads): price and rent, deposit, area, BHK, available from (month names and "ready", "immediate"), parking count, floor, furnishing, negotiable, owner or broker. Anything else is left in the note. T38 passes with rules alone. The Claude part can be added when B-3 is decided. |
-| S5-2 | **One notes box or two.** CR-015 already added a Notes box; the brief's call screen has one text area. | One box. In call mode it reads the text and offers fields; on Save the text is stored as a note (CR-015 list, 24 h edit) and its first 500 characters go into the History line of the call. |
+| S5-2 | **One notes box or two.** CR-020 already added a Notes box; the brief's call screen has one text area. | One box. In call mode it reads the text and offers fields; on Save the text is stored as a note (CR-020 list, 24 h edit) and its first 500 characters go into the History line of the call. |
 | S5-3 | **Next call date** (§8.5, §30.3). Today it is stored and ignored for offers. | Every outcome except Already sold and Not interested schedules the record for that date: it leaves today's list and comes back on the date with the reason "Call back as agreed". Defaults: Confirmed and Price changed in 14 days, No answer tomorrow (Sunday skipped), Wrong number tomorrow. |
 | S5-4 | **Not interested** (§8.5): "kept for matching information and never listed". Today it retires the offer to Inactive, which also stops matching. | Do not retire. Keep the commercial status, mark the source `unwilling`, block listing (a new L-reason "Owner not willing to work with us"), leave matching on, and take it out of Calls. Matches against it show "Owner not willing" so the demand agent knows. |
 | S5-5 | **Wrong number** (§8.5). | Its own outcome, not an attempt. It flags the number invalid on the Person and asks for the correct number. If one is typed, it is added to the Person and the record stays in Calls for the next day; if not, the record gets the No contact tag and leaves Calls. |
@@ -100,4 +100,4 @@ Estimated build time: about 1.5 days.
 - Facing and Age of building are stored and shown in records but are not part of the events, as no other service needs them.
 
 ## Approval
-Reply with exactly `APPROVED: CR-014 step 5`, and answer S5-1 to S5-9 (or say "as recommended").
+Reply with exactly `APPROVED: CR-019 step 5`, and answer S5-1 to S5-9 (or say "as recommended").

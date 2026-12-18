@@ -1,5 +1,5 @@
 'use client';
-// Layout (ADR-0009, CR-014 step 1): sidebar | screen in the main area, with the command bar and answer drawer at the
+// Layout (ADR-0009, CR-019 step 1): sidebar | screen in the main area, with the command bar and answer drawer at the
 // bottom. Registers the cards and panels.
 import type { ReactNode } from 'react';
 import '../cards/all';

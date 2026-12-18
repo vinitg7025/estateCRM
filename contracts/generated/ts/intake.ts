@@ -12,7 +12,7 @@ export interface paths {
         put?: never;
         /**
          * Create an upload and get a signed storage URL
-         * @description Validates name, type and size (≤ 50 MB). anonymise and importCrmNotes are optional and default from the tenant settings (CR-014 step 1, Pilot mode and Keep crm_notes); the upload form no longer shows them.
+         * @description Validates name, type and size (≤ 50 MB). anonymise and importCrmNotes are optional and default from the tenant settings (CR-019 step 1, Pilot mode and Keep crm_notes); the upload form no longer shows them.
          */
         post: operations["createUpload"];
         delete?: never;
@@ -40,7 +40,7 @@ export interface paths {
         head?: never;
         /**
          * Change pre-start options (anonymise switch, source detail, sheet)
-         * @description Only the uploader, Admin or Manager. 409 upload-not-editable after start. Changing anonymise or importCrmNotes needs Admin (CR-014 step 1).
+         * @description Only the uploader, Admin or Manager. 409 upload-not-editable after start. Changing anonymise or importCrmNotes needs Admin (CR-019 step 1).
          */
         patch: operations["patchUpload"];
         trace?: never;
@@ -388,7 +388,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Read a call note and propose field values (CR-014 step 5, brief 8.2 block 4)
+         * Read a call note and propose field values (CR-019 step 5, brief 8.2 block 4)
          * @description Fixed rules only (S5-1; no model, nothing leaves the service). Reads price, rent, deposit, budget, area, BHK, available from / move in (month names take their next occurrence; "ready", "immediate" → ready now), parking, floor, furnishing, negotiable, owner or broker. Words it cannot place are left in the note. The text is never stored or logged. The caller shows each proposal with Keep or Undo; nothing is saved here.
          */
         post: operations["parseCallNote"];
@@ -636,9 +636,9 @@ export interface components {
             sourceDetail?: string;
             /** Format: uuid */
             templateId?: string | null;
-            /** @description Optional; defaults to the tenant Pilot mode (CR-014 step 1). Only Admin may set it against the setting. */
+            /** @description Optional; defaults to the tenant Pilot mode (CR-019 step 1). Only Admin may set it against the setting. */
             anonymise?: boolean;
-            /** @description Optional; defaults to the tenant setting Keep crm_notes as notes (CR-014 step 1) */
+            /** @description Optional; defaults to the tenant setting Keep crm_notes as notes (CR-019 step 1) */
             importCrmNotes?: boolean;
         };
         UploadCreated: {
@@ -1067,17 +1067,17 @@ export interface components {
             enquiryReceivedAt?: string | null;
             photoUrls?: string[];
             /**
-             * @description CR-014 step 2 - File = the file's side column; Rule = brief 15.1 text rules; null = unknown (Unsure)
+             * @description CR-019 step 2 - File = the file's side column; Rule = brief 15.1 text rules; null = unknown (Unsure)
              * @enum {string|null}
              */
             sideSource?: "File" | "Rule" | null;
-            /** @description CR-014 step 2 (brief 15.7, 15.8, 16.1) */
+            /** @description CR-019 step 2 (brief 15.7, 15.8, 16.1) */
             tags?: ("Starting price" | "Auction" | "Tenanted" | "Under construction" | "Mandate" | "Broker advert" | "Sea view" | "Vastu" | "Parking")[];
-            /** @description CR-014 step 2 row flags shown as the Inbox Flag */
+            /** @description CR-019 step 2 row flags shown as the Inbox Flag */
             flags?: ("low_confidence" | "phone_incomplete" | "price_truncated" | "price_uncertain" | "location_unclear" | "deal_conflict")[];
-            /** @description CR-014 step 2 (brief 13.2) - JV, Equity, Partnership, e-auction or business row */
+            /** @description CR-019 step 2 (brief 13.2) - JV, Equity, Partnership, e-auction or business row */
             otherOpportunity?: boolean;
-            /** @description CR-014 step 2 (brief 15.5) - every locality the ad names, cleaned; the first is the primary */
+            /** @description CR-019 step 2 (brief 15.5) - every locality the ad names, cleaned; the first is the primary */
             localities?: string[];
             parkingCount?: number | null;
             anonymised: boolean;

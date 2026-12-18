@@ -54,6 +54,8 @@ export function offer(over: Partial<OfferFacts> = {}): OfferFacts {
     sourceUnwilling: false,
     tags: [],
     advertiserType: null,
+    yieldPct: null,
+    ownerUserId: null,
     ...over,
   };
 }
