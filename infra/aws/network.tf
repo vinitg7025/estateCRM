@@ -71,6 +71,7 @@ resource "aws_route_table" "private" {
     ipv6_cidr_block            = null
     local_gateway_id           = null
     network_interface_id       = null
+    odb_network_arn            = null
     transit_gateway_id         = null
     vpc_endpoint_id            = null
     vpc_peering_connection_id  = null
