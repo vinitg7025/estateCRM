@@ -8,13 +8,13 @@ output "certificate_validation" {
 }
 
 output "load_balancer_dns" {
-  description = "Point the domain (CNAME, or an alias record on Route 53) at this name"
-  value       = aws_lb.main.dns_name
+  description = "Point the domain (CNAME, or an alias record on Route 53) at this name; null while public_edge is false"
+  value       = one(aws_lb.main[*].dns_name)
 }
 
 output "nat_egress_ip" {
-  description = "Fixed outbound IP of the tasks (for allow-lists, e.g. Supabase network restrictions)"
-  value       = aws_eip.nat.public_ip
+  description = "Fixed outbound IP of the tasks (for allow-lists, e.g. Supabase network restrictions); null while public_edge is false"
+  value       = one(aws_eip.nat[*].public_ip)
 }
 
 output "ecr_repositories" {
