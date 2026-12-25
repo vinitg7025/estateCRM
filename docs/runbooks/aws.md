@@ -2,7 +2,8 @@
 
 > **Since CR-025 (2026-12-25) this ECS setup is switched off.** The CRM runs on one EC2 server (`estatecrm`, t4g.small,
 > Elastic IP `65.0.213.31`) at `https://crm.11estates.com`. The load balancer and NAT gateway no longer exist. `aws-deploy` still
-> builds and stores images, but it does **not** update the server; those steps aren't written down yet. The
+> builds and stores images, but it does **not** update the server; see
+> [live-server.md](live-server.md) for how it runs and what is still unknown. The
 > address is permanent since 2026-12-25 (DNS: the `crm` A record at name.com). Never release or disassociate it. Stopping the
 > server still takes the CRM offline. The live database is Supabase `11e-crm-pilot` (`uflcrwgxiwqunhjsixdw`). The rest of this page applies only if ECS is brought back
 > (`public_edge = true`, then launch on).
