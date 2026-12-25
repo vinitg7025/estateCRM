@@ -1,5 +1,11 @@
 # Runbook: hosting on AWS (CR-018, option A)
 
+> **Since CR-025 (2026-12-25) this ECS setup is switched off.** The CRM runs on one EC2 server (`estatecrm`, t4g.small,
+> `65.2.129.233`) at `https://crm.11estates.com`. The load balancer and NAT gateway no longer exist. `aws-deploy` still
+> builds and stores images, but it does **not** update the server; those steps aren't written down yet. Don't stop the
+> server: its address is temporary and would change. The rest of this page applies only if ECS is brought back
+> (`public_edge = true`, then launch on).
+
 The seven apps run on **ECS Fargate in Mumbai (`ap-south-1`)**. Supabase keeps the database, sign-in, file storage, queues
 and the scheduler. Everything AWS is in `infra/aws/` (Terraform). It is built and deployed only by GitHub Actions through
 a short-lived role, so nobody needs AWS access keys.
