@@ -1,5 +1,10 @@
 # Environment variables (pilot)
 
+> **Retired 2026-12-25.** This page describes the old Vercel pilot. Its Vercel project `estatecrm` is deleted, and its database
+> `estatesCRM` is no longer used. Don't copy the fixed addresses below into the live CRM. That runs on AWS at
+> `https://crm.11estates.com` with the Supabase project `11e-crm-pilot` (`uflcrwgxiwqunhjsixdw`); see [aws.md](aws.md).
+> The variable names and what they are for still apply.
+
 Every variable the deployed pilot uses, one row each: the exact name, what it is for, and **exactly** where its value
 comes from (a fixed value to copy, a dashboard page, or a terminal command from section 3).
 
