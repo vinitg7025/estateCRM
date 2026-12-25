@@ -56,7 +56,7 @@ resource "aws_ecs_cluster" "main" {
   name = "estatecrm-${var.environment_name}"
   setting {
     name  = "containerInsights"
-    value = "enabled"
+    value = "disabled" # billed per metric; CR-025
   }
   service_connect_defaults {
     namespace = aws_service_discovery_http_namespace.main.arn

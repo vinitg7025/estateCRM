@@ -16,6 +16,7 @@ resource "aws_acm_certificate_validation" "main" {
 }
 
 resource "aws_lb" "main" {
+  count                      = var.public_edge ? 1 : 0
   name                       = "estatecrm-${var.environment_name}"
   load_balancer_type         = "application"
   security_groups            = [aws_security_group.alb.id]
@@ -25,7 +26,7 @@ resource "aws_lb" "main" {
 }
 
 resource "aws_lb_target_group" "app" {
-  for_each             = local.apps
+  for_each             = var.public_edge ? local.apps : {}
   name                 = "estatecrm-${each.key}"
   port                 = each.value.port
   protocol             = "HTTP"
@@ -42,7 +43,8 @@ resource "aws_lb_target_group" "app" {
 }
 
 resource "aws_lb_listener" "http" {
-  load_balancer_arn = aws_lb.main.arn
+  count             = var.public_edge ? 1 : 0
+  load_balancer_arn = aws_lb.main[0].arn
   port              = 80
   protocol          = "HTTP"
   default_action {
@@ -57,7 +59,7 @@ resource "aws_lb_listener" "http" {
 
 resource "aws_lb_listener" "https" {
   count             = var.launch ? 1 : 0
-  load_balancer_arn = aws_lb.main.arn
+  load_balancer_arn = aws_lb.main[0].arn
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"

@@ -30,6 +30,16 @@ variable "launch" {
   description = "false on the first apply (network, registry, secrets, certificate request); true once images are pushed, secrets written and the certificate DNS record added"
   type        = bool
   default     = false
+  validation {
+    condition     = !var.launch || var.public_edge
+    error_message = "launch = true needs public_edge = true: the ECS services run behind the load balancer and the NAT gateway."
+  }
+}
+
+variable "public_edge" {
+  description = "Load balancer, target groups, their alarms, NAT gateway and its address (about US$69 a month before tax). false while the CRM runs on the EC2 server instead of ECS (CR-025)"
+  type        = bool
+  default     = false
 }
 
 variable "min_tasks" {
